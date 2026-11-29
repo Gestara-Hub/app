@@ -53,7 +53,7 @@ describe("visão de suporte", () => {
   it("abre com motivo, mostra só totais e registra nos dois lugares", async () => {
     const admin = await as("platform_support", "Suporte Visão");
     const actions = await import("./actions");
-    expect(await actions.startAccessAction({}, form({ spaceId: orgId, reason: "abc" }))).toEqual({ error: "Diga o motivo (pelo menos 5 letras)." });
+    expect(await actions.startAccessAction({}, form({ spaceId: orgId, reason: "abc" }))).toMatchObject({ error: "Diga o motivo (pelo menos 5 letras).", field: "reason" });
     const url = await redirectedTo(() => actions.startAccessAction({}, form({ spaceId: orgId, reason: "Dono não consegue cobrar" })));
     expect(url).toMatch(/^\/support-view\/[0-9a-f-]{36}$/);
     const sessionId = url!.split("/").pop()!;
