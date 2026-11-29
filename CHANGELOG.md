@@ -2,6 +2,24 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.11.29 (2026-11-29)
+
+Desde v2026.11.27-3.
+
+### Correções
+
+- forms: erro abaixo do campo, em vermelho e com foco, nos formulários fora do padrão
+- admin: erro do servidor abaixo do campo, com foco, em todos os formulários do painel
+
+### Testes
+
+- e2e: botões sempre ativos, erro conferido abaixo do campo
+
+### Novo
+
+- subscription: Pix pendente do checkout volta ao reabrir, sem caixas aninhadas e com o nome do cartão em linha própria
+- subscription: validade do cartão conferida (mês, vencido) no checkout
+
 ## 2026.11.27-3 (2026-11-27)
 
 Desde v2026.11.27-2.
