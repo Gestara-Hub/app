@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { handleFormApiError } from "@/lib/form-errors";
 import type {
   TeacherPayoutAdjustment,
   TeacherPayoutStatus,
@@ -205,20 +206,14 @@ function DetailContent({
   const upcomingCount = data.upcomingSessions.length;
   const shownTotal = Math.max(0, rawTotal);
 
+  // Falha volta para quem chamou: o formulario do ajuste mostra no campo.
   const saveAdjustments = async (next: TeacherPayoutAdjustment[], success: string) => {
-    try {
-      await adjustMut.mutateAsync({
-        professionalId: data.professionalId,
-        competence: data.competence,
-        adjustments: next,
-      });
-      toast.success(success);
-      return true;
-    } catch (error) {
-      // Erro de campo (desconto maior que o mes) diz o motivo, nao "verifique os campos".
-      toast.error(getFieldErrors(error)?.[0]?.message ?? getErrorMessage(error, "Não foi possível salvar o ajuste."));
-      return false;
-    }
+    await adjustMut.mutateAsync({
+      professionalId: data.professionalId,
+      competence: data.competence,
+      adjustments: next,
+    });
+    toast.success(success);
   };
 
   const removeAdjustment = async (index: number) => {
@@ -231,10 +226,15 @@ function DetailContent({
       variant: "destructive",
     });
     if (!ok) return;
-    await saveAdjustments(
-      adjustments.filter((_, j) => j !== index),
-      "Ajuste removido.",
-    );
+    try {
+      await saveAdjustments(
+        adjustments.filter((_, j) => j !== index),
+        "Ajuste removido.",
+      );
+    } catch (error) {
+      // Erro de campo (desconto maior que o mes) diz o motivo, nao "verifique os campos".
+      toast.error(getFieldErrors(error)?.[0]?.message ?? getErrorMessage(error, "Não foi possível salvar o ajuste."));
+    }
   };
 
   const closeMonth = async () => {
@@ -291,15 +291,12 @@ function DetailContent({
     }
   };
 
+  // Erro de gravacao volta para o PaymentDialog: erro de campo no campo, o resto em aviso.
   const pay = async ({ method, paidOn, receipts }: PaymentDialogResult) => {
     if (!data.payout) return;
-    try {
-      await paidMut.mutateAsync({ id: data.payout.id, method, paidOn, receipts });
-      toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
-      setPayOpen(false);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Não foi possível registrar o pagamento."));
-    }
+    await paidMut.mutateAsync({ id: data.payout.id, method, paidOn, receipts });
+    toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
+    setPayOpen(false);
   };
 
   const undoPayment = async () => {
@@ -560,7 +557,7 @@ function DetailContent({
         totalCents={data.totalCents}
         isPending={paidMut.isPending}
         onOpenChange={setPayOpen}
-        onConfirm={(payment) => void pay(payment)}
+        onConfirm={(payment) => pay(payment)}
       />
     </>
   );
@@ -704,13 +701,29 @@ function SessionsSection({
 
 const ADJUSTMENT_OPTIONS = ADJUSTMENT_TYPES.map((t) => ({ value: t, label: ADJUSTMENT_TYPE_LABEL[t] }));
 
+/**
+ * Erro do servidor nos ajustes ("adjustments.0.label", "adjustments" quando o
+ * desconto deixa o mes negativo) apontado para o campo do formulario do ajuste.
+ */
+function adjustmentFieldError(error: unknown): unknown {
+  const fields = getFieldErrors(error);
+  if (!fields || fields.length === 0) return error;
+  return {
+    ...(error as object),
+    fields: fields.map((f) => ({
+      ...f,
+      field: f.field.endsWith(".label") ? "label" : "amountCents",
+    })),
+  };
+}
+
 function AdjustmentForm({
   disabled,
   onAdd,
 }: {
   disabled: boolean;
-  /** Resolve `true` quando o ajuste foi salvo (so entao o formulario fecha). */
-  onAdd: (adjustment: TeacherPayoutAdjustment) => Promise<boolean>;
+  /** Rejeita quando o ajuste nao foi salvo (o formulario fica aberto, com o erro no campo). */
+  onAdd: (adjustment: TeacherPayoutAdjustment) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const form = useForm<AdjustmentFormValues>({
@@ -730,8 +743,12 @@ function AdjustmentForm({
   }
 
   const submit = form.handleSubmit(async (values) => {
-    const saved = await onAdd({ label: values.label.trim(), amountCents: signedAdjustment(values) });
-    if (!saved) return;
+    try {
+      await onAdd({ label: values.label.trim(), amountCents: signedAdjustment(values) });
+    } catch (error) {
+      handleFormApiError(adjustmentFieldError(error), form, "Não foi possível salvar o ajuste.");
+      return;
+    }
     form.reset({ type: values.type, label: "", amountCents: 0 });
     setOpen(false);
   });

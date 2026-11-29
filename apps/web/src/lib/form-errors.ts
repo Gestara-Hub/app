@@ -37,7 +37,14 @@ export function handleFormApiError<T extends FieldValues>(
       const active = document.activeElement;
       if (active?.closest("[data-field-error]")) return;
       const scope = document.querySelector('[role="dialog"][data-state="open"]') ?? document;
-      scope.querySelector("[data-field-error]")?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+      const marked = scope.querySelector("[data-field-error]");
+      if (marked) {
+        marked.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+        return;
+      }
+      // Erro de um campo que a tela nao mostra (escondido ou sem lugar no
+      // formulario): nao pode ficar mudo, vira aviso.
+      if (!scope.querySelector('[aria-invalid="true"]')) toast.error(fields[0].message);
     });
   } else {
     toast.error(getErrorMessage(error, fallbackMessage));

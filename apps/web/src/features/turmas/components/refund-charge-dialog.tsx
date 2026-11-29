@@ -8,7 +8,6 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Info, ShieldCheck } from "lu
 import type { ChargeView } from "@gestarahub/contracts";
 import { dateInSpace } from "@gestarahub/core/date";
 import { formatCents } from "@gestarahub/core/format";
-import { getErrorMessage } from "@gestarahub/core/api-error";
 import { DateField, FileDropField, InputText, PaymentMethodField, SegmentedChoiceField } from "@/components/form";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,7 @@ import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { RECEIPT_FILE_RULES, uploadedAttachments, uploadsSchema } from "@/lib/files";
 import { paymentMethodLabel } from "@/lib/labels";
+import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCurrentUser } from "@/features/auth";
@@ -153,7 +153,8 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
         void balance.refetch();
         return;
       }
-      toast.error(getErrorMessage(err, "Não foi possível estornar o pagamento."));
+      // Erro de campo fica no campo; o resto vira aviso.
+      handleFormApiError(err, form, "Não foi possível estornar o pagamento.");
     }
   });
 

@@ -85,6 +85,12 @@ export function TwoFactorForm({
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // Codigo incompleto: avisa embaixo do campo e volta o foco (doc 07 §2.10).
+    if (method === "recovery" ? code.replace(/-/g, "").length !== 8 : code.length !== 6) {
+      setError(method === "recovery" ? "Digite o código de recuperação de 8 caracteres." : "Digite o código de 6 números.");
+      focusField("two-factor-code");
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const result = await verifyTwoFactorSignInAction({ code, method, remember, from });
@@ -151,9 +157,10 @@ export function TwoFactorForm({
           }
           disabled={pending}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? "two-factor-code-error" : undefined}
         />
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p id="two-factor-code-error" role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
@@ -173,7 +180,7 @@ export function TwoFactorForm({
 
       <Button
         type="submit"
-        disabled={pending || (method === "recovery" ? code.replace(/-/g, "").length !== 8 : code.length !== 6)}
+        disabled={pending}
         className="w-full gap-2 font-semibold"
       >
         {pending ? <Loader2 className="size-4 animate-spin" /> : null}

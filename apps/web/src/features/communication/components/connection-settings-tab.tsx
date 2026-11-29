@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCan } from "@/features/auth";
 import { useUnit } from "@/features/settings";
+import { focusField } from "@/lib/form-errors";
 import { whatsappNumber } from "@/lib/whatsapp";
 import {
   useConnectOfficialWhatsApp,
@@ -65,6 +66,12 @@ function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectio
   const [start, setStart] = useState(connection.allowedSendHours.start);
   const [end, setEnd] = useState(connection.allowedSendHours.end);
   const changed = start !== connection.allowedSendHours.start || end !== connection.allowedSendHours.end;
+  // Erro do servidor no horario (inicio depois do fim): embaixo dos dois campos (doc 07 §2.10).
+  const [hoursError, setHoursError] = useState<string | null>(null);
+  const hoursAria = {
+    "aria-invalid": hoursError ? true : undefined,
+    "aria-describedby": hoursError ? "send-hours-error" : undefined,
+  } as const;
 
   return (
     <div className="space-y-2">
@@ -78,8 +85,12 @@ function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectio
             id="send-start"
             type="time"
             value={start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={(e) => {
+              setStart(e.target.value);
+              setHoursError(null);
+            }}
             disabled={disabled}
+            {...hoursAria}
             className="w-32 text-base md:text-sm"
           />
         </div>
@@ -91,8 +102,12 @@ function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectio
             id="send-end"
             type="time"
             value={end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => {
+              setEnd(e.target.value);
+              setHoursError(null);
+            }}
             disabled={disabled}
+            {...hoursAria}
             className="w-32 text-base md:text-sm"
           />
         </div>
@@ -100,21 +115,33 @@ function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectio
           type="button"
           variant="outline"
           disabled={disabled || !changed || updateMut.isPending}
-          onClick={() =>
+          onClick={() => {
+            setHoursError(null);
             updateMut.mutate(
               { allowedSendHours: { start, end } },
               {
                 onSuccess: () => toast.success("Horário salvo."),
-                // Sem campo destacado na tela: mostra a regra (nao "Verifique os campos").
-                onError: (err) =>
-                  toast.error(getFieldErrors(err)?.[0]?.message ?? getErrorMessage(err, "Não foi possível salvar o horário.")),
+                onError: (err) => {
+                  const fieldMessage = getFieldErrors(err)?.[0]?.message;
+                  if (fieldMessage) {
+                    setHoursError(fieldMessage);
+                    focusField("send-start");
+                  } else {
+                    toast.error(getErrorMessage(err, "Não foi possível salvar o horário."));
+                  }
+                },
               },
-            )
-          }
+            );
+          }}
         >
           {updateMut.isPending ? "Salvando..." : "Salvar"}
         </Button>
       </div>
+      {hoursError ? (
+        <p id="send-hours-error" role="alert" className="text-xs text-destructive">
+          {hoursError}
+        </p>
+      ) : null}
       <p className="text-xs text-muted-foreground">Fora desse horário, as mensagens automáticas esperam.</p>
     </div>
   );

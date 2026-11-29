@@ -33,6 +33,8 @@ import {
   trackUsesAges,
 } from "@/lib/progression-tracks";
 import { cn } from "@/lib/utils";
+import { focusField } from "@/lib/form-errors";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { GoalRow, StageGradeRows } from "./progression-ui";
 
@@ -57,6 +59,7 @@ export function LevelSelect({
   age,
   usesAges,
   placeholder,
+  invalid,
 }: {
   id: string;
   levels: ProgressionLevelStep[];
@@ -66,11 +69,13 @@ export function LevelSelect({
   age: number | null;
   usesAges: boolean;
   placeholder: string;
+  /** Escolha que nao vale (igual a de hoje): marca o campo em vermelho. */
+  invalid?: boolean;
 }) {
   const selected = levels.find((l) => l.id === value);
   return (
     <Select value={value} onValueChange={(v) => v && onChange(v)}>
-      <SelectTrigger id={id} className="h-9 w-full bg-background text-sm">
+      <SelectTrigger id={id} aria-invalid={invalid ? true : undefined} className="h-9 w-full bg-background text-sm">
         <SelectValue placeholder={placeholder}>
           {selected ? (
             <span className="flex items-center gap-2">
@@ -260,6 +265,8 @@ export function GraduatePanel({
   const [otherSub, setOtherSub] = useState(0);
   const [examiner, setExaminer] = useState("");
   const [notes, setNotes] = useState("");
+  const [dateError, setDateError] = useState<string | null>(null);
+  const dateMessage = dateError ?? (date > todayISO() ? "A data não pode ser futura." : null);
 
   const target: { level: ProgressionLevelStep; sub: number } | null =
     choice === "degree"
@@ -362,6 +369,7 @@ export function GraduatePanel({
               age={age}
               usesAges={usesAges}
               placeholder={vocabulary.selectLevel}
+              invalid={unchanged}
             />
             {usesAges ? (
               age === null ? (
@@ -469,20 +477,26 @@ export function GraduatePanel({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="graduate-date" className="text-sm font-medium text-foreground">
-            {vocabulary.promotionDate}
+            <span>
+              {vocabulary.promotionDate}
+              <RequiredMark />
+            </span>
           </label>
           <Input
             id="graduate-date"
             type="date"
             value={date}
             max={todayISO()}
-            onChange={(e) => setDate(e.target.value)}
-            aria-invalid={date > todayISO() ? true : undefined}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setDateError(null);
+            }}
+            {...fieldAria("graduate-date", dateMessage ?? undefined)}
             className="text-base md:text-sm"
           />
-          {date > todayISO() ? (
-            <p role="alert" className="text-xs text-destructive">
-              A data não pode ser futura.
+          {dateMessage ? (
+            <p id={fieldErrorId("graduate-date")} role="alert" className="text-xs text-destructive">
+              {dateMessage}
             </p>
           ) : null}
         </div>
@@ -520,9 +534,23 @@ export function GraduatePanel({
         </Button>
         <Button
           type="button"
-          disabled={isPending || !target || !date || date > todayISO() || unchanged}
+          disabled={isPending || !target}
           onClick={async () => {
             if (!target) return;
+            // Valida ao salvar, na ordem da tela (doc 07 §2.10).
+            if (unchanged) {
+              focusField("graduate-other-level");
+              return;
+            }
+            if (!date) {
+              setDateError("Informe a data.");
+              focusField("graduate-date");
+              return;
+            }
+            if (date > todayISO()) {
+              focusField("graduate-date");
+              return;
+            }
             // "Escolher outra" que volta ou pula niveis confirma antes (ALU-36).
             const targetIndex = track.levels.findIndex((l) => l.id === target.level.id);
             const goesBack =

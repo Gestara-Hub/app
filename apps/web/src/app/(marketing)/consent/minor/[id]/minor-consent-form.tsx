@@ -1,6 +1,6 @@
 "use client";
 
-import { RequiredMark } from "@/components/form";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -48,6 +48,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
   const [phone, setPhone] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [nameError, setNameError] = useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(
     student.minorConsentStatus === "confirmed_whatsapp" ||
@@ -57,13 +58,14 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Na ordem da tela: o nome vem antes do aceite; o foco vai para o que falta.
-    if (!guardianName.trim()) {
-      toast.error("Informe seu nome completo como responsável.");
+    const nameMissing = !guardianName.trim();
+    setNameError(nameMissing ? "Informe seu nome completo." : undefined);
+    if (!agreed) setHasError(true);
+    if (nameMissing) {
       focusField("guardian-name");
       return;
     }
     if (!agreed) {
-      setHasError(true);
       focusField("minor-agree");
       return;
     }
@@ -180,7 +182,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {/* Identificação do Responsável */}
         <div className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -198,11 +200,19 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
               <Input
                 id="guardian-name"
                 value={guardianName}
-                onChange={(e) => setGuardianName(e.target.value)}
+                onChange={(e) => {
+                  setGuardianName(e.target.value);
+                  if (nameError && e.target.value.trim()) setNameError(undefined);
+                }}
                 placeholder="Informe seu nome completo"
-                required
                 disabled={isSubmitting}
+                {...fieldAria("guardian-name", nameError)}
               />
+              {nameError ? (
+                <p id={fieldErrorId("guardian-name")} role="alert" className="text-xs text-destructive">
+                  {nameError}
+                </p>
+              ) : null}
               {primaryGuardian ? (
                 <p className="text-xs text-muted-foreground">Responsável cadastrado no espaço: {primaryGuardian.nameMasked}</p>
               ) : null}
@@ -271,6 +281,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
                 if (checked) setHasError(false);
               }}
               className="mt-0.5 shrink-0"
+              {...fieldAria("minor-agree", hasError ? "error" : undefined)}
             />
             <Label
               htmlFor="minor-agree"
@@ -280,7 +291,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
             </Label>
           </div>
           {hasError && (
-            <p className="text-xs font-medium text-destructive px-1">
+            <p id={fieldErrorId("minor-agree")} role="alert" className="text-xs font-medium text-destructive px-1">
               É necessário marcar a caixa de confirmação para autorizar.
             </p>
           )}

@@ -95,6 +95,8 @@ export function EnrollStudentsDialog({
     packageStudentIds.has(c.id) && (paymentChoice.get(c.id) ?? !c.planId);
   const [selected, setSelected] = useState<Set<Id>>(new Set());
   const [pending, setPending] = useState(false);
+  // Salvar sem aluno: erro abaixo da lista, com foco na busca (doc 07 §2.10).
+  const [selectionError, setSelectionError] = useState<string | null>(null);
   const rows = useMemo<StudentPickRow[]>(
     () =>
       (clients ?? []).map((c) => ({
@@ -139,6 +141,7 @@ export function EnrollStudentsDialog({
   const overCapacity = selected.size > remaining;
 
   const toggle = (id: Id) => {
+    setSelectionError(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -149,6 +152,7 @@ export function EnrollStudentsDialog({
 
   const reset = () => {
     setSelected(new Set());
+    setSelectionError(null);
     setPaymentChoice(new Map());
     setCancelPrevious(true);
     courseForm.reset(coursePaymentDefaults(turma));
@@ -159,9 +163,25 @@ export function EnrollStudentsDialog({
 
   const close = () => onOpenChange(false);
 
+  /** Sem aluno escolhido: mostra o erro abaixo da lista e foca a busca. */
+  const requireSelection = (): boolean => {
+    if (selected.size > 0) return true;
+    setSelectionError("Selecione ao menos um aluno.");
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById("enroll-students-list")
+          ?.querySelector<HTMLElement>("input:not([disabled]),button:not([disabled])")
+          ?.focus();
+      });
+    }
+    return false;
+  };
+
   // Sequencial (nao Promise.all): cada matricula reavalia a capacidade no
   // "servidor", e o resumo precisa contar quantas de fato entraram.
   const submitEnroll = async () => {
+    if (!requireSelection()) return;
     let course: EnrollmentCourseChoice | undefined;
     if (isCourse) {
       const choice = await readCourseChoice(courseForm);
@@ -203,6 +223,7 @@ export function EnrollStudentsDialog({
   };
 
   const submitWaitlist = async () => {
+    if (!requireSelection()) return;
     setPending(true);
     let ok = 0;
     let lastError: unknown = null;
@@ -263,7 +284,25 @@ export function EnrollStudentsDialog({
           </p>
         ) : null}
 
-        <StudentMultiSelect rows={rows} selected={selected} onToggle={toggle} disabled={pending} />
+        <div
+          id="enroll-students-list"
+          data-field-error={selectionError ? "" : undefined}
+          className="space-y-1.5"
+        >
+          <StudentMultiSelect
+            rows={rows}
+            selected={selected}
+            onToggle={toggle}
+            disabled={pending}
+            invalid={Boolean(selectionError)}
+            errorId="enroll-students-error"
+          />
+          {selectionError ? (
+            <p id="enroll-students-error" role="alert" className="text-xs text-destructive">
+              {selectionError}
+            </p>
+          ) : null}
+        </div>
 
         {isCourse ? (
           <CoursePaymentFields
@@ -361,7 +400,7 @@ export function EnrollStudentsDialog({
           {isFull ? (
             <Button
               variant="outline"
-              disabled={selected.size === 0 || pending}
+              disabled={pending}
               onClick={submitWaitlist}
             >
               <ListPlus className="size-4" />
@@ -369,7 +408,7 @@ export function EnrollStudentsDialog({
             </Button>
           ) : null}
           <Button
-            disabled={selected.size === 0 || pending}
+            disabled={pending}
             onClick={submitEnroll}
           >
             {pending

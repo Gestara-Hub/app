@@ -4,6 +4,9 @@ import { useState, type ReactNode } from "react";
 import { FileText, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
+import { focusField } from "@/lib/form-errors";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +26,9 @@ import { isSupabaseOrganization } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/features/auth";
 import { dateInSpace } from "@gestarahub/core/date";
+
+/** Campo do nome de quem assinou o termo fisico (foco e erro, doc 07 §2.10). */
+const PAPER_GUARDIAN_ID = "paper-guardian-name";
 
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
@@ -77,6 +83,7 @@ export function StudentDataTab({
     guardians[0]?.name ? guardians[0].name : "__custom__",
   );
   const [customGuardian, setCustomGuardian] = useState<string>("");
+  const [guardianError, setGuardianError] = useState<string | undefined>();
 
   // Termo em PDF: gerado no servidor (conta real).
   const serverDocuments = isSupabaseOrganization(useCurrentUser().organizationId);
@@ -95,6 +102,12 @@ export function StudentDataTab({
       : selectedGuardian.trim() || guardians[0]?.name || "Responsável legal";
 
   const handleConfirmPaper = async () => {
+    if (!resolvedGuardianName) {
+      setGuardianError("Informe o responsável.");
+      focusField(PAPER_GUARDIAN_ID);
+      return;
+    }
+    setGuardianError(undefined);
     try {
       const res = await confirmPaperMutation.mutateAsync({
         studentId: student.id,
@@ -217,6 +230,7 @@ export function StudentDataTab({
                 onClick={() => {
                   setSelectedGuardian(guardians[0]?.name ? guardians[0].name : "__custom__");
                   setCustomGuardian("");
+                  setGuardianError(undefined);
                   setConfirmPaperOpen(true);
                 }}
                 disabled={confirmPaperMutation.isPending}
@@ -295,8 +309,14 @@ export function StudentDataTab({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-foreground">
-                Quem assinou o termo na recepção?
+              <label
+                htmlFor={guardians.length > 0 ? undefined : PAPER_GUARDIAN_ID}
+                className="block text-xs font-medium text-foreground"
+              >
+                <span>
+                  Quem assinou o termo na recepção?
+                  <RequiredMark />
+                </span>
               </label>
               {guardians.length > 0 ? (
                 <div className="space-y-1.5">
@@ -317,6 +337,7 @@ export function StudentDataTab({
                         onChange={() => {
                           setSelectedGuardian(g.name);
                           setCustomGuardian("");
+                          setGuardianError(undefined);
                         }}
                         className="size-3.5 text-primary focus:ring-primary"
                       />
@@ -344,26 +365,39 @@ export function StudentDataTab({
                     <span>Outro responsável</span>
                   </label>
                   {selectedGuardian === "__custom__" ? (
-                    <input
+                    <Input
+                      id={PAPER_GUARDIAN_ID}
                       type="text"
-                      placeholder="Nome completo do responsável que assinou..."
+                      aria-label="Nome do responsável"
+                      placeholder="Informe o nome do responsável"
                       value={customGuardian}
-                      onChange={(e) => setCustomGuardian(e.target.value)}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                      onChange={(e) => {
+                        setCustomGuardian(e.target.value);
+                        if (e.target.value.trim()) setGuardianError(undefined);
+                      }}
                       autoFocus
+                      {...fieldAria(PAPER_GUARDIAN_ID, guardianError)}
                     />
                   ) : null}
                 </div>
               ) : (
-                <input
+                <Input
+                  id={PAPER_GUARDIAN_ID}
                   type="text"
-                  placeholder="Nome completo do responsável que assinou..."
+                  placeholder="Informe o nome do responsável"
                   value={customGuardian}
-                  onChange={(e) => setCustomGuardian(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                  autoFocus
+                  onChange={(e) => {
+                    setCustomGuardian(e.target.value);
+                    if (e.target.value.trim()) setGuardianError(undefined);
+                  }}
+                  {...fieldAria(PAPER_GUARDIAN_ID, guardianError)}
                 />
               )}
+              {guardianError ? (
+                <p id={fieldErrorId(PAPER_GUARDIAN_ID)} role="alert" className="text-xs text-destructive">
+                  {guardianError}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -379,11 +413,7 @@ export function StudentDataTab({
             <Button
               type="button"
               onClick={handleConfirmPaper}
-              disabled={
-                confirmPaperMutation.isPending ||
-                (selectedGuardian === "__custom__" && !customGuardian.trim()) ||
-                (guardians.length === 0 && !customGuardian.trim())
-              }
+              disabled={confirmPaperMutation.isPending}
             >
               {confirmPaperMutation.isPending ? "Registrando..." : "Confirmar arquivamento"}
             </Button>

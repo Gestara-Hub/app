@@ -205,18 +205,24 @@ export function OnlinePaymentsSettingsTab({
                     name={opt.name}
                     render={({ field }) => (
                       <Switch
+                        ref={field.ref}
                         id={opt.name}
                         checked={Boolean(field.value)}
                         onCheckedChange={field.onChange}
                         disabled={disabled}
-                        className="shrink-0"
+                        className="shrink-0 aria-invalid:ring-2 aria-invalid:ring-destructive/40"
+                        // O erro "ao menos uma forma" vale para o grupo (fica em acceptPix).
+                        aria-invalid={form.formState.errors.acceptPix ? true : undefined}
+                        aria-describedby={form.formState.errors.acceptPix ? "acceptPix-error" : undefined}
                       />
                     )}
                   />
                 </div>
               ))}
               {form.formState.errors.acceptPix ? (
-                <p className="text-xs text-destructive">{form.formState.errors.acceptPix.message}</p>
+                <p id="acceptPix-error" role="alert" className="text-xs text-destructive">
+                  {form.formState.errors.acceptPix.message}
+                </p>
               ) : null}
             </div>
 

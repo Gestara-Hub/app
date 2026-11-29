@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch, FormProvider, type Path } from "react-hook-form";
+import { useForm, useWatch, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
 import Link from "next/link";
@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter, DialogBody } from "@/components/ui/dialog";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { isPastSlot } from "@gestarahub/core/date";
 import { format, parseISO } from "date-fns";
 import { formatCents } from "@gestarahub/core/format";
@@ -205,16 +205,8 @@ export function AppointmentForm({
         setConfirmBreak(values);
         return;
       }
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        // Erro com campo (slot/expediente/inativo/validacao) aparece inline no
-        // input correspondente — sem toast para nao duplicar a mensagem.
-        for (const f of fields) {
-          form.setError(f.field as Path<AppointmentFormValues>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível salvar o agendamento."));
-      }
+      // Erro com campo (slot/expediente/inativo/validacao) aparece no campo, com foco.
+      handleFormApiError(error, form, "Não foi possível salvar o agendamento.");
     }
   };
 

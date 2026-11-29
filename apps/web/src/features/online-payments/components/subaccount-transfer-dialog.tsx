@@ -75,8 +75,10 @@ export function SubaccountTransferDialog({
   const submit = async (values: FormValues) => {
     if (sendingRef.current) return;
     if (values.amountCents > availableCents) {
-      toast.error(
-        `O valor solicitado é maior que o saldo disponível (${formatCents(availableCents)}).`,
+      form.setError(
+        "amountCents",
+        { message: `O valor é maior que o saldo disponível (${formatCents(availableCents)}).` },
+        { shouldFocus: true },
       );
       return;
     }

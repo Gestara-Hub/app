@@ -7,7 +7,6 @@ import {
   useWatch,
   FormProvider,
   Controller,
-  type Path,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
@@ -31,7 +30,7 @@ import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { AlertCircle, Copy, Lock, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { plural } from "@gestarahub/core/format";
 import { classBillingMode, MAX_INSTALLMENTS } from "@gestarahub/core/billing";
 import {
@@ -594,7 +593,7 @@ function MeetingSlotsEditor({
               </div>
 
               {blockError && (
-                <div className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
                   <AlertCircle className="size-4 shrink-0" />
                   <span>{blockError}</span>
                 </div>
@@ -605,7 +604,7 @@ function MeetingSlotsEditor({
 
         {/* Erro do campo (ex.: devolvido pelo servidor) que nenhum bloco explica sozinho. */}
         {error && !hasBlockError ? (
-          <div className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+          <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
             <AlertCircle className="size-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -1003,14 +1002,7 @@ export function TurmaForm({
         onSuccess?.(created);
       }
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<TurmaFormValues>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível salvar a turma."));
-      }
+      handleFormApiError(error, form, "Não foi possível salvar a turma.");
     }
   });
 

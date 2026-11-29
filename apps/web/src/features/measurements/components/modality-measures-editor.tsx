@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import type { MeasureDirection } from "@gestarahub/contracts";
-import { MAX_MEASURES } from "@gestarahub/core/measurements";
+import { MAX_MEASURE_NAME_LENGTH, MAX_MEASURE_UNIT_LENGTH, MAX_MEASURES } from "@gestarahub/core/measurements";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MeasureSuggestion } from "@/lib/business-segment-presets";
@@ -36,12 +37,15 @@ export function ModalityMeasuresEditor({
   suggestions,
   disabled,
   error,
+  focusRef,
 }: {
   value: MeasureDraft[];
   onChange: (next: MeasureDraft[]) => void;
   suggestions: readonly MeasureSuggestion[];
   disabled?: boolean;
   error?: string;
+  /** `field.ref` do formulario: ao salvar com erro, o foco vai para a linha que o causa. */
+  focusRef?: (target: { focus: () => void } | null) => void;
 }) {
   const names = new Set(value.map((m) => m.name.trim().toLocaleLowerCase("pt-BR")));
   const pending = suggestions.filter((s) => !names.has(s.name.toLocaleLowerCase("pt-BR")));
@@ -50,9 +54,35 @@ export function ModalityMeasuresEditor({
     onChange(value.map((m) => (m.key === key ? { ...m, ...patch } : m)));
   const add = (draft: Omit<MeasureDraft, "key" | "id">) =>
     onChange([...value, { key: newMeasureKey(), id: "", ...draft }]);
+  // Com erro na lista, marca a linha que o causa (as mesmas regras de `validateMeasures`).
+  const nameCount = new Map<string, number>();
+  for (const m of value) {
+    const key = m.name.trim().toLocaleLowerCase("pt-BR");
+    if (key) nameCount.set(key, (nameCount.get(key) ?? 0) + 1);
+  }
+  const nameWrong = (m: MeasureDraft) => {
+    const name = m.name.trim();
+    return !name || name.length > MAX_MEASURE_NAME_LENGTH || (nameCount.get(name.toLocaleLowerCase("pt-BR")) ?? 0) > 1;
+  };
+  const unitWrong = (m: MeasureDraft) => m.unit.trim().length > MAX_MEASURE_UNIT_LENGTH;
+  const nameInvalid = (m: MeasureDraft) => Boolean(error) && nameWrong(m);
+  const unitInvalid = (m: MeasureDraft) => Boolean(error) && unitWrong(m);
+
+  // O foco do erro vai para o campo da linha errada (doc 07 §2.10). Calculado
+  // dos dados: quando o formulario pede o foco, o vermelho ainda nao renderizou.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wrongSelector = (() => {
+    const nameIndex = value.findIndex(nameWrong);
+    if (nameIndex >= 0) return `[data-measure-name="${nameIndex}"]`;
+    const unitIndex = value.findIndex(unitWrong);
+    return unitIndex >= 0 ? `[data-measure-unit="${unitIndex}"]` : "input, button";
+  })();
+  useEffect(() => {
+    focusRef?.({ focus: () => rootRef.current?.querySelector<HTMLElement>(wrongSelector)?.focus() });
+  }, [focusRef, wrongSelector]);
 
   return (
-    <div className="space-y-2.5">
+    <div ref={rootRef} className="space-y-2.5">
       {value.length > 0 ? (
         <ul className="space-y-2">
           {value.map((m, index) => {
@@ -67,6 +97,8 @@ export function ModalityMeasuresEditor({
                   onChange={(e) => update(m.key, { name: e.target.value })}
                   placeholder="Nome da medida"
                   aria-label={`Nome da medida ${index + 1}`}
+                  aria-invalid={nameInvalid(m) || undefined}
+                  data-measure-name={index}
                   maxLength={40}
                   disabled={disabled}
                   className={INPUT}
@@ -76,6 +108,8 @@ export function ModalityMeasuresEditor({
                   onChange={(e) => update(m.key, { unit: e.target.value })}
                   placeholder="Unidade"
                   aria-label={`Unidade de ${label}`}
+                  aria-invalid={unitInvalid(m) || undefined}
+                  data-measure-unit={index}
                   maxLength={10}
                   disabled={disabled}
                   className={INPUT}

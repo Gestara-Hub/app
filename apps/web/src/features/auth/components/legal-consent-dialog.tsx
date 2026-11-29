@@ -34,6 +34,7 @@ import { useLegalConsent } from "../hooks/use-legal-consent";
 import { CURRENT_PLATFORM_TERMS_VERSION } from "@gestarahub/contracts";
 import { useCurrentUser } from "../session-provider";
 import { logError } from "@/lib/log";
+import { focusField } from "@/lib/form-errors";
 
 type LegalTab = "lgpd" | "payments" | "audit";
 
@@ -69,6 +70,7 @@ export function LegalConsentDialog() {
   const handleAccept = async () => {
     if (!agreed) {
       setHasError(true);
+      focusField("terms-consent-checkbox");
       return;
     }
     setHasError(false);
@@ -284,7 +286,8 @@ export function LegalConsentDialog() {
                     setHasError(false);
                   }
                 }}
-                aria-invalid={hasError}
+                aria-invalid={hasError || undefined}
+                aria-describedby={hasError ? "terms-consent-error" : undefined}
                 className={cn("mt-0.5 shrink-0", hasError && "border-destructive")}
               />
               <Label
@@ -315,7 +318,11 @@ export function LegalConsentDialog() {
               </Label>
             </div>
             {hasError && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-destructive animate-in fade-in slide-in-from-top-1">
+              <p
+                id="terms-consent-error"
+                role="alert"
+                className="flex items-center gap-1.5 text-xs font-medium text-destructive animate-in fade-in slide-in-from-top-1"
+              >
                 <AlertCircle className="size-3.5 shrink-0" />
                 Marque a caixa para aceitar os termos.
               </p>

@@ -30,6 +30,7 @@ import {
 } from "@gestarahub/core/certificate";
 import { todayISO } from "@gestarahub/core/date";
 import {
+  FieldShell,
   FileDropField,
   InputText,
   SegmentedChoiceField,
@@ -46,7 +47,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FeatureLocked } from "@/components/shared/feature-locked";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { CERTIFICATE_ARTWORK_RULES, CERTIFICATE_LOGO_RULES, fileIssue, uploadedAttachments, uploadsSchema } from "@/lib/files";
-import { handleFormApiError } from "@/lib/form-errors";
+import { focusFirstInvalid, handleFormApiError } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import { useCan, useCurrentUser, useHasFeature } from "@/features/auth";
 import { useCategories } from "@/features/categories";
@@ -628,9 +629,11 @@ function CertificateTemplateForm({
 
   /** PDF da previa com o modelo como esta agora (sem salvar); logo e arte so as ja salvas. */
   async function previewPdf() {
-    const ok = await form.trigger();
+    const ok = await form.trigger(undefined, { shouldFocus: true });
     if (!ok) {
       openErrorBlocks(form.formState.errors);
+      // Campo dentro de um bloco que estava fechado so aparece depois de abrir.
+      focusFirstInvalid();
       toast.error("Revise os campos destacados.");
       return;
     }
@@ -811,7 +814,11 @@ function CertificateTemplateForm({
                     <Label className="text-sm">Cor do texto</Label>
                     <SegmentedChoiceField<Values> name="ink" options={INK_OPTIONS} ariaLabel="Cor do texto" disabled={pending} />
                   </div>
-                  <div className="space-y-2">
+                  <FieldShell
+                    id="artwork-parts"
+                    invalid={Boolean(form.formState.errors.hidden?.message)}
+                    className="space-y-2"
+                  >
                     <Label className="text-sm">Partes que aparecem</Label>
                     <p className="text-xs text-muted-foreground">Desligue o que a sua arte já traz impresso.</p>
                     <ul className="divide-y rounded-lg border">
@@ -826,6 +833,8 @@ function CertificateTemplateForm({
                               id={`artwork-part-${part}`}
                               checked={shown}
                               disabled={pending}
+                              aria-invalid={form.formState.errors.hidden?.message ? true : undefined}
+                              aria-describedby={form.formState.errors.hidden?.message ? "artwork-parts-error" : undefined}
                               onCheckedChange={(next) => togglePart(part, next)}
                             />
                           </li>
@@ -833,11 +842,11 @@ function CertificateTemplateForm({
                       })}
                     </ul>
                     {form.formState.errors.hidden?.message ? (
-                      <p role="alert" className="text-xs text-destructive">
+                      <p id="artwork-parts-error" role="alert" className="text-xs text-destructive">
                         {String(form.formState.errors.hidden.message)}
                       </p>
                     ) : null}
-                  </div>
+                  </FieldShell>
                   <div className="space-y-2">
                     <Label className="text-sm">Blocos</Label>
                     <p className="text-xs text-muted-foreground">Na prévia, arraste cada bloco para onde a arte deixa espaço.</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, useWatch, FormProvider, type Path } from "react-hook-form";
+import { useForm, useWatch, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
 import {
@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { frequencyLabel } from "@/lib/labels";
 import type { CreateRecurrenceSeries, Frequency } from "@gestarahub/contracts";
 import { useClients } from "@/features/clients";
@@ -105,14 +105,7 @@ function SeriesForm({
       }
       onSuccess();
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<SeriesFormValues>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível criar a série."));
-      }
+      handleFormApiError(error, form, "Não foi possível criar a série.");
     }
   });
 

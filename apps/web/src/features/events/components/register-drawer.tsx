@@ -9,7 +9,7 @@ import { MAX_INSTALLMENTS } from "@gestarahub/core/billing";
 import { todayISO } from "@gestarahub/core/date";
 import { formatCents, plural } from "@gestarahub/core/format";
 import { getErrorMessage } from "@gestarahub/core/api-error";
-import { DateField, DialogFormFooter, FieldShell, InputCurrency, SegmentedChoiceField, SelectField } from "@/components/form";
+import { DateField, DialogFormFooter, FieldShell, fieldErrorId, InputCurrency, SegmentedChoiceField, SelectField } from "@/components/form";
 import { StudentMultiSelect, type StudentPickRow } from "@/components/shared/student-multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogBody } from "@/components/ui/dialog";
@@ -206,7 +206,7 @@ function RegisterForm({ event, registrations, promote, onClose }: Omit<RegisterD
               <span className="font-medium">{promote.studentName}</span> sai da lista de espera.
             </p>
           ) : (
-            <FieldShell label="Alunos" required error={form.formState.errors.studentIds?.message}>
+            <FieldShell id="event-register-students" label="Alunos" required error={form.formState.errors.studentIds?.message}>
               {showAptos && modalityCandidates ? (
                 aptoIds.length > 0 ? (
                   <Button type="button" variant="outline" className="mb-2" onClick={markAptos} disabled={busy}>
@@ -216,7 +216,15 @@ function RegisterForm({ event, registrations, promote, onClose }: Omit<RegisterD
                   <p className="mb-2 text-xs text-muted-foreground">Ninguém apto em {event.modalityName ?? "modalidade"} agora.</p>
                 )
               ) : null}
-              <StudentMultiSelect rows={rows} selected={selected} onToggle={toggleStudent} disabled={busy} listClassName="max-h-64" />
+              <StudentMultiSelect
+                rows={rows}
+                selected={selected}
+                onToggle={toggleStudent}
+                disabled={busy}
+                listClassName="max-h-64"
+                invalid={Boolean(form.formState.errors.studentIds)}
+                errorId={fieldErrorId("event-register-students")}
+              />
               {overCapacity && !toWaitlist ? (
                 <p className="text-xs text-amber-700 dark:text-amber-500">
                   {`Você escolheu ${studentIds.length} para ${plural(remaining ?? 0, "vaga", "vagas")}. Quem passar da lotação entra na lista de espera.`}

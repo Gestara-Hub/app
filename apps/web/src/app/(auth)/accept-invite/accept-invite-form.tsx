@@ -1,6 +1,6 @@
 "use client";
 
-import { RequiredMark } from "@/components/form";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
 import { useState } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useForm } from "react-hook-form";
@@ -124,10 +124,13 @@ export function AcceptInviteForm({
             type="password"
             autoComplete="new-password"
             placeholder={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres`}
+            {...fieldAria("password", form.formState.errors.password?.message)}
             {...form.register("password")}
           />
           {form.formState.errors.password ? (
-            <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
+            <p id={fieldErrorId("password")} role="alert" className="text-sm text-destructive">
+              {form.formState.errors.password.message}
+            </p>
           ) : null}
         </div>
 
@@ -143,10 +146,13 @@ export function AcceptInviteForm({
             type="password"
             autoComplete="new-password"
             placeholder="Repita a nova senha"
+            {...fieldAria("confirmPassword", form.formState.errors.confirmPassword?.message)}
             {...form.register("confirmPassword")}
           />
           {form.formState.errors.confirmPassword ? (
-            <p className="text-sm text-destructive">{form.formState.errors.confirmPassword.message}</p>
+            <p id={fieldErrorId("confirmPassword")} role="alert" className="text-sm text-destructive">
+              {form.formState.errors.confirmPassword.message}
+            </p>
           ) : null}
         </div>
 

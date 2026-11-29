@@ -3,7 +3,7 @@
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useAfterDialogClose } from "@/lib/use-dialog-presence";
 import { useState } from "react";
-import { useForm, useWatch, FormProvider, type Path } from "react-hook-form";
+import { useForm, useWatch, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "@/lib/toast";
@@ -27,7 +27,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { isPastSlot } from "@gestarahub/core/date";
 import { addMinutesToTime } from "@gestarahub/core/scheduling";
 import type { AppointmentView, SeriesScope } from "@gestarahub/contracts";
@@ -120,15 +121,13 @@ function RescheduleForm({
       }
       onDone();
     } catch (error) {
+      // Erro de campo fica embaixo dele; so vira aviso quando o campo nao esta nesta tela.
       const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<RescheduleValues>, { message: f.message });
-        }
+      if (fields && fields.length > 0 && !fields.some((f) => f.field in schema.shape)) {
         toast.error(fields[0].message);
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível remarcar o agendamento."));
+        return;
       }
+      handleFormApiError(error, form, "Não foi possível remarcar o agendamento.");
     }
   };
 

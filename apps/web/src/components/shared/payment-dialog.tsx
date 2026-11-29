@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { DateISO, FileAttachment, PaymentMethod } from "@gestarahub/contracts";
 import { DateField, FileDropField, PaymentMethodField } from "@/components/form";
@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { RECEIPT_FILE_RULES, uploadedAttachments } from "@/lib/files";
+import { handleFormApiError } from "@/lib/form-errors";
 import { paymentFormSchema, type PaymentFormValues } from "@/lib/payment-form";
 import { dateInSpace } from "@gestarahub/core/date";
 
@@ -39,7 +40,11 @@ interface PaymentDialogProps {
   confirmLabel: string;
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (payment: PaymentDialogResult) => void;
+  /**
+   * Devolvendo a promessa da gravacao, o erro do servidor por campo (forma, data,
+   * comprovante) aparece no campo, com foco (doc 07 §2.10); o resto vira aviso.
+   */
+  onConfirm: (payment: PaymentDialogResult) => void | Promise<unknown>;
 }
 
 /**
@@ -71,12 +76,14 @@ export function PaymentDialog({
     if (open) form.reset(defaults());
   }, [open, form]);
 
-  // Sem forma escolhida o botao fica desabilitado (evita baixa por clique acidental).
-  const method = useWatch({ control: form.control, name: "method" });
-
-  const submit = form.handleSubmit((values) =>
-    onConfirm({ method: values.method, paidOn: values.paidOn, receipts: uploadedAttachments(values.receipts) }),
-  );
+  // Sem forma escolhida, salvar mostra o erro no campo (evita baixa por clique acidental).
+  const submit = form.handleSubmit(async (values) => {
+    try {
+      await onConfirm({ method: values.method, paidOn: values.paidOn, receipts: uploadedAttachments(values.receipts) });
+    } catch (error) {
+      handleFormApiError(error, form, "Não foi possível registrar o pagamento.");
+    }
+  });
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -117,7 +124,7 @@ export function PaymentDialog({
                   Cancelar
                 </Button>
               </SheetClose>
-              <Button type="submit" disabled={isPending || !method}>
+              <Button type="submit" disabled={isPending}>
                 {isPending ? "Registrando..." : confirmLabel}
               </Button>
             </div>

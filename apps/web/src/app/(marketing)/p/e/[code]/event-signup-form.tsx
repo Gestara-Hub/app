@@ -280,7 +280,7 @@ export function EventSignupForm({ event }: { event: PublicEventView }) {
                   checked={field.value}
                   onCheckedChange={(v) => field.onChange(v === true)}
                   disabled={pending}
-                  aria-invalid={Boolean(termsError)}
+                  aria-invalid={termsError ? true : undefined}
                   aria-describedby={termsError ? "acceptTerms-error" : undefined}
                   className={cn("mt-0.5", termsError && "border-destructive")}
                 />
@@ -296,7 +296,7 @@ export function EventSignupForm({ event }: { event: PublicEventView }) {
             </div>
           </div>
           {termsError ? (
-            <p id="acceptTerms-error" className="text-xs text-destructive">
+            <p id="acceptTerms-error" role="alert" className="text-xs text-destructive">
               {termsError}
             </p>
           ) : null}

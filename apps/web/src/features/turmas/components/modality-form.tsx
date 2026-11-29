@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Controller, useForm, useWatch, FormProvider, type Path } from "react-hook-form";
+import { Controller, useForm, useWatch, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Award,
@@ -53,7 +53,8 @@ import {
   trackUsesAges,
 } from "@/lib/progression-tracks";
 import { cn } from "@/lib/utils";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import {
   CONCEPT_GRADES,
   defaultPassingGrade,
@@ -196,6 +197,8 @@ export function ModalityForm({
   const { data: clients } = useClients(undefined, isEdit);
 
   const [showLevelsEditor, setShowLevelsEditor] = useState(false);
+  // Trilha ligada sem etapa: erro no bloco da trilha, conferido ao salvar (doc 07 §2.10).
+  const [trackChecked, setTrackChecked] = useState(false);
   const [isCustomizePulsing, setIsCustomizePulsing] = useState(false);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -408,11 +411,19 @@ export function ModalityForm({
     }));
   };
 
+  const trackMissingSteps = track.enabled && track.levels.length === 0;
+  const trackError =
+    trackChecked && trackMissingSteps
+      ? `Adicione pelo menos 1 etapa na ${vocabulary.trackTitle.toLowerCase()} ou desligue a trilha.`
+      : undefined;
+  const checkTrack = () => {
+    setTrackChecked(true);
+    if (trackMissingSteps) setShowLevelsEditor(true);
+    return !trackMissingSteps;
+  };
+
   const onSubmit = form.handleSubmit(async (values) => {
-    if (track.enabled && track.levels.length === 0) {
-      toast.error(`Adicione pelo menos 1 etapa na ${vocabulary.trackTitle.toLowerCase()} ou desligue a trilha.`);
-      return;
-    }
+    if (!checkTrack()) return;
 
     const sanitizedTrack: ModalityProgressionTrack = {
       ...track,
@@ -496,27 +507,29 @@ export function ModalityForm({
       }
       onSuccess();
     } catch (error) {
+      // Campos do servico com nome diferente no formulario: traduz e deixa o
+      // helper marcar e focar o primeiro (doc 07 §2.10).
       const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          const field =
-            f.field === "assessments.minAttendancePercent"
-              ? "minAttendance"
-              : f.field === "measurements"
-                ? "measures"
-                : f.field.startsWith("assessments.")
-                  ? "passingGrade"
-                  : f.field;
-          form.setError(field as Path<ModalityFormValues>, {
-            message: f.message,
-          });
-        }
-      } else {
-        toast.error(
-          getErrorMessage(error, "Não foi possível salvar a modalidade."),
-        );
-      }
+      const mapped = fields
+        ? {
+            ...(error as object),
+            fields: fields.map((f) => ({
+              ...f,
+              field:
+                f.field === "assessments.minAttendancePercent"
+                  ? "minAttendance"
+                  : f.field === "measurements"
+                    ? "measures"
+                    : f.field.startsWith("assessments.")
+                      ? "passingGrade"
+                      : f.field,
+            })),
+          }
+        : error;
+      handleFormApiError(mapped, form, "Não foi possível salvar a modalidade.");
     }
+  }, () => {
+    checkTrack();
   });
 
   const showAttendanceGoal =
@@ -588,6 +601,7 @@ export function ModalityForm({
           />
 
           {/* Bloco da trilha de progresso (titulo conforme a area) */}
+          <FieldShell error={trackError}>
           <div className={toggleSectionClass(track.enabled)}>
             <SectionBar visible={track.enabled} />
             <div className="flex items-center justify-between gap-3">
@@ -1257,6 +1271,7 @@ export function ModalityForm({
               </div>
             ) : null}
           </div>
+          </FieldShell>
 
           {/* Avaliacoes e notas (doc 21 §2.1) */}
           <div className={toggleSectionClass(assessmentsOn)}>
@@ -1403,13 +1418,16 @@ export function ModalityForm({
                   control={form.control}
                   name="measures"
                   render={({ field, fieldState }) => (
-                    <ModalityMeasuresEditor
-                      value={field.value}
-                      onChange={field.onChange}
-                      suggestions={measureSuggestionsFor(segment)}
-                      disabled={pending}
-                      error={fieldState.error?.message}
-                    />
+                    <FieldShell invalid={Boolean(fieldState.error)}>
+                      <ModalityMeasuresEditor
+                        focusRef={field.ref}
+                        value={field.value}
+                        onChange={field.onChange}
+                        suggestions={measureSuggestionsFor(segment)}
+                        disabled={pending}
+                        error={fieldState.error?.message}
+                      />
+                    </FieldShell>
                   )}
                 />
               </div>

@@ -84,9 +84,10 @@ function CodeField({
         className="text-center font-mono text-lg tracking-[0.5em] md:text-lg"
         disabled={disabled}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -127,9 +128,10 @@ function RecoveryField({
         className="text-center font-mono text-lg tracking-widest md:text-lg"
         disabled={disabled}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -265,6 +267,13 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (view.kind !== "enroll-app" && view.kind !== "enroll-email" && view.kind !== "disable" && view.kind !== "regenerate" && view.kind !== "remove") return;
+    // Codigo incompleto: avisa embaixo do campo e volta o foco (doc 07 §2.10).
+    const recovery = view.kind === "disable" && view.method === "recovery";
+    if (recovery ? code.replace(/-/g, "").length !== 8 : code.length !== 6) {
+      setError(recovery ? "Digite o código de recuperação de 8 caracteres." : "Digite o código de 6 números.");
+      focusFirstInvalid();
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const result =
@@ -279,7 +288,7 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
                 : await disableTwoFactorAction({ code, method: view.method });
       if (!result.ok) {
         setError(result.message);
-      focusFirstInvalid();
+        focusFirstInvalid();
         setCode("");
         return;
       }
@@ -355,7 +364,6 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
     ((view.kind === "disable" || view.kind === "regenerate") && view.method === "email") ||
     (view.kind === "remove" && view.method === "app");
   const emailPurpose = view.kind === "disable" || view.kind === "remove" ? "disable" : view.kind === "regenerate" ? "recovery" : "enable";
-  const codeReady = view.kind === "disable" && view.method === "recovery" ? code.replace(/-/g, "").length === 8 : code.length === 6;
   const waitingSend = emailStep && !sentTo;
 
   return (
@@ -709,7 +717,7 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
                   <Button
                     type="submit"
                     variant={view.kind === "disable" || view.kind === "remove" ? "destructive" : "default"}
-                    disabled={pending || !codeReady}
+                    disabled={pending}
                   >
                     {pending
                       ? "Conferindo..."

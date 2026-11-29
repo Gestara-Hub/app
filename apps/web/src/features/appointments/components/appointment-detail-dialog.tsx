@@ -51,6 +51,7 @@ import {
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { formatCents } from "@gestarahub/core/format";
 import { userInitials } from "@/lib/session";
+import { focusField } from "@/lib/form-errors";
 import type { AppointmentStatus, AppointmentView } from "@gestarahub/contracts";
 import { useCan } from "@/features/auth";
 import {
@@ -172,6 +173,7 @@ export function AppointmentDetailDialog({
     const reason = cancelReason.trim();
     if (!reason) {
       setCancelReasonError("Informe o motivo do cancelamento.");
+      focusField("cancel-reason");
       return;
     }
     try {
@@ -403,7 +405,8 @@ export function AppointmentDetailDialog({
                 if (cancelReasonError) setCancelReasonError(null);
               }}
               disabled={pending}
-              aria-invalid={Boolean(cancelReasonError)}
+              aria-invalid={cancelReasonError ? true : undefined}
+              aria-describedby={cancelReasonError ? "cancel-reason-error" : undefined}
             />
           </FieldShell>
           <AlertDialogFooter>

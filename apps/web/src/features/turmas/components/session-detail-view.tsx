@@ -50,7 +50,7 @@ import { ageAt, currentLevelOf, resolveModalityTrack, resolveTrackStyle } from "
 import { cn } from "@/lib/utils";
 import { useModalityVocabulary } from "@/features/settings";
 import { useAudioFeedback } from "@/features/preferences";
-import { getErrorMessage } from "@gestarahub/core/api-error";
+import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
 import { formatCents, plural } from "@gestarahub/core/format";
 import {
   isApiError,
@@ -474,11 +474,14 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const addDisabledReason =
     availableClients.length === 0 ? "Todos os alunos ativos já estão nesta aula." : null;
 
-  const handleAddStudent = (input: {
-    studentId: string;
-    kind: ReservationKind;
-    amountCents: number;
-  }) => {
+  const handleAddStudent = (
+    input: {
+      studentId: string;
+      kind: ReservationKind;
+      amountCents: number;
+    },
+    onFieldError: (message: string) => void,
+  ) => {
     reserveMut.mutate(
       {
         classGroupId: session.classGroupId,
@@ -501,7 +504,10 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
           setAddOpen(false);
         },
         onError: (err) => {
-          toast.error(getErrorMessage(err, "Erro ao adicionar aluno."));
+          // Erro do servidor por campo fica abaixo do aluno, com foco (doc 07 §2.10).
+          const fieldError = getFieldErrors(err)?.[0];
+          if (fieldError) onFieldError(fieldError.message);
+          else toast.error(getErrorMessage(err, "Erro ao adicionar aluno."));
         },
       },
     );
@@ -1052,11 +1058,14 @@ function AddStudentSessionDialog({
   onOpenChange: (open: boolean) => void;
   session: ClassSessionDetail;
   availableClients: { id: string; name: string }[];
-  onAdd: (input: {
-    studentId: string;
-    kind: ReservationKind;
-    amountCents: number;
-  }) => void;
+  onAdd: (
+    input: {
+      studentId: string;
+      kind: ReservationKind;
+      amountCents: number;
+    },
+    onFieldError: (message: string) => void,
+  ) => void;
   isPending: boolean;
 }) {
   const [studentId, setStudentId] = useState("");
@@ -1111,11 +1120,17 @@ function AddStudentSessionDialog({
       focusField("session-add-student");
       return;
     }
-    onAdd({
-      studentId,
-      kind,
-      amountCents: kind === "dropin" ? defaultPrice : 0,
-    });
+    onAdd(
+      {
+        studentId,
+        kind,
+        amountCents: kind === "dropin" ? defaultPrice : 0,
+      },
+      (message) => {
+        setStudentError(message);
+        focusField("session-add-student");
+      },
+    );
   };
 
   // Substantivos no mesmo formato (11/11/2026): "Entra como pelo pacote" quebrava
@@ -1161,9 +1176,11 @@ function AddStudentSessionDialog({
                 searchPlaceholder="Buscar aluno..."
                 emptyMessage="Nenhum aluno encontrado."
                 ariaLabel="Aluno"
+                invalid={Boolean(studentError)}
+                ariaDescribedBy={studentError ? "session-add-student-error" : undefined}
               />
               {studentError ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p id="session-add-student-error" role="alert" className="text-xs text-destructive">
                   {studentError}
                 </p>
               ) : null}

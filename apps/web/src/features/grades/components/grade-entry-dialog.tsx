@@ -182,6 +182,11 @@ function SheetForm({ sheet, onDone }: { sheet: AssessmentSheet; onDone: () => vo
               d.status === "graded" && check?.ok ? isGradeBelowPassing(settings, check.value, maxGrade) : false;
             const error = errors.get(row.studentId) ?? (check && !check.ok ? check.message : undefined);
             const inputId = `grade-${row.studentId}`;
+            const errorId = `${inputId}-error`;
+            // Grupo de opcoes com erro: marcado e focavel, para o foco ir a ele ao salvar (doc 07 §2.10).
+            const groupAria = error
+              ? ({ "aria-invalid": true, "aria-describedby": errorId, tabIndex: -1 } as const)
+              : {};
             const isNumeric = scale === "zero_ten" || scale === "zero_hundred";
             return (
               <div
@@ -223,13 +228,14 @@ function SheetForm({ sheet, onDone }: { sheet: AssessmentSheet; onDone: () => vo
                         disabled={pending}
                         onChange={(e) => update(row.studentId, { status: "graded", raw: e.target.value })}
                         aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? errorId : undefined}
                         className={cn(
                           "h-9 w-20 text-center text-base tabular-nums md:text-sm",
                           below && "border-red-300 text-red-700 dark:text-red-400",
                         )}
                       />
                     ) : scale === "concept" ? (
-                      <div role="radiogroup" aria-label={`Conceito de ${row.studentName}`} className="flex gap-1">
+                      <div role="radiogroup" aria-label={`Conceito de ${row.studentName}`} {...groupAria} className="flex gap-1">
                         {CONCEPT_GRADES.map((letter) => {
                           const on = d.status === "graded" && d.raw === letter;
                           return (
@@ -250,7 +256,7 @@ function SheetForm({ sheet, onDone }: { sheet: AssessmentSheet; onDone: () => vo
                         })}
                       </div>
                     ) : (
-                      <div role="radiogroup" aria-label={`Resultado de ${row.studentName}`} className="flex gap-1">
+                      <div role="radiogroup" aria-label={`Resultado de ${row.studentName}`} {...groupAria} className="flex gap-1">
                         {(["pass", "fail"] as const).map((value) => {
                           const on = d.status === "graded" && d.raw === value;
                           return (
@@ -301,7 +307,11 @@ function SheetForm({ sheet, onDone }: { sheet: AssessmentSheet; onDone: () => vo
                     </button>
                   </div>
                 </div>
-                {error ? <p className="mt-1.5 text-xs text-destructive">{error}</p> : null}
+                {error ? (
+                  <p id={errorId} role="alert" className="mt-1.5 text-xs text-destructive">
+                    {error}
+                  </p>
+                ) : null}
               </div>
             );
           })
