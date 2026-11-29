@@ -17,7 +17,15 @@ import { sql } from "./db";
  * trancas (nao mexer em si, nunca ficar sem proprietario ativo) valem aqui e
  * nao dependem da tela.
  */
-export class TeamError extends Error {}
+export class TeamError extends Error {
+  /** Campo do formulario a que o erro pertence (ex.: "email"), para a tela mostrar abaixo dele. */
+  constructor(
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
 
 export interface TeamMember {
   id: string;
@@ -104,7 +112,7 @@ async function sendInvite(input: { email: string; name: string; inviterName: str
 export async function inviteAdmin(input: { name: string; email: string; role: AdminRole; inviter: { id: string; name: string } }) {
   const email = input.email.trim().toLowerCase();
   const [taken] = await sql()<{ taken: boolean }[]>`select exists(select 1 from platform.admins where lower(email) = ${email}) as taken`;
-  if (taken.taken) throw new TeamError("Já existe um administrador com este e-mail.");
+  if (taken.taken) throw new TeamError("Já existe um administrador com este e-mail.", "email");
   const authUserId = await createLogin({ email, name: input.name });
   try {
     const [row] = await sql()<{ id: string }[]>`
@@ -117,7 +125,7 @@ export async function inviteAdmin(input: { name: string; email: string; role: Ad
     await deleteLogin(authUserId).catch(() => undefined);
     const pg = error as { code?: string; message?: string };
     // 23505: e-mail ja e de usuario de espaco (gatilho do banco).
-    if (pg.code === "23505") throw new TeamError(pg.message ?? "Este e-mail já está em uso.");
+    if (pg.code === "23505") throw new TeamError(pg.message ?? "Este e-mail já está em uso.", "email");
     throw error;
   }
 }

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import type { FormState } from "@/app/actions/auth";
 import { recordAudit } from "@/lib/server/audit";
 import { sql } from "@/lib/server/db";
@@ -31,7 +32,7 @@ const schema = z
  */
 export async function acceptInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = schema.safeParse({ token: formData.get("token"), password: formData.get("password"), confirm: formData.get("confirm") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
 
   const { ip } = await requestInfo();
   if (!(await allow(`accept:${ip}`, 10, 60))) return { error: "Muitas tentativas. Aguarde 1 minuto antes de tentar de novo." };

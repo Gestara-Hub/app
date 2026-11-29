@@ -16,6 +16,8 @@ import {
 
 export interface AnnouncementFormState {
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
   preview?: string;
 }
 
@@ -55,7 +57,7 @@ function brasilia(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function parse(formData: FormData): { input: AnnouncementInput } | { error: string } {
+function parse(formData: FormData): { input: AnnouncementInput } | { error: string; field?: string } {
   const parsed = schema.safeParse({
     title: formData.get("title"),
     body: formData.get("body"),
@@ -67,19 +69,22 @@ function parse(formData: FormData): { input: AnnouncementInput } | { error: stri
     startsAt: String(formData.get("startsAt") ?? ""),
     endsAt: String(formData.get("endsAt") ?? ""),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { error: issue?.message ?? "Confira os campos.", field: issue?.path[0] === undefined ? undefined : String(issue.path[0]) };
+  }
   const v = parsed.data;
   const spaces = v.spaces
     .split(/[\s,;]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (spaces.some((s) => !uuid.safeParse(s).success)) return { error: "Informe os espaços pelo código (um por linha)." };
-  if (v.audience === "tier" && v.tiers.length === 0) return { error: "Escolha ao menos um plano." };
-  if (v.audience === "area" && v.areas.length === 0) return { error: "Escolha ao menos uma área." };
-  if (v.audience === "spaces" && spaces.length === 0) return { error: "Informe ao menos um espaço." };
+  if (spaces.some((s) => !uuid.safeParse(s).success)) return { error: "Informe os espaços pelo código (um por linha).", field: "spaces" };
+  if (v.audience === "tier" && v.tiers.length === 0) return { error: "Escolha ao menos um plano.", field: "tiers" };
+  if (v.audience === "area" && v.areas.length === 0) return { error: "Escolha ao menos uma área.", field: "areas" };
+  if (v.audience === "spaces" && spaces.length === 0) return { error: "Informe ao menos um espaço.", field: "spaces" };
   const startsAt = brasilia(v.startsAt);
   const endsAt = brasilia(v.endsAt);
-  if (endsAt && endsAt <= (startsAt ?? new Date())) return { error: "O fim precisa ser depois do início." };
+  if (endsAt && endsAt <= (startsAt ?? new Date())) return { error: "O fim precisa ser depois do início.", field: "endsAt" };
   const filter = v.audience === "tier" ? { tiers: v.tiers } : v.audience === "area" ? { areas: v.areas } : v.audience === "spaces" ? { spaces } : {};
   return { input: { title: v.title, body: v.body, severity: v.severity, audience: v.audience, filter, startsAt, endsAt } };
 }
@@ -88,7 +93,7 @@ function parse(formData: FormData): { input: AnnouncementInput } | { error: stri
 export async function previewAudienceAction(_prev: AnnouncementFormState, formData: FormData): Promise<AnnouncementFormState> {
   await requireAdmin("announcements:manage");
   const result = parse(formData);
-  if ("error" in result) return { error: result.error };
+  if ("error" in result) return { error: result.error, field: result.field };
   const count = await audienceCount(result.input.audience, result.input.filter);
   return { preview: count === 1 ? "1 espaço receberá este comunicado." : `${count} espaços receberão este comunicado.` };
 }
@@ -96,7 +101,7 @@ export async function previewAudienceAction(_prev: AnnouncementFormState, formDa
 export async function saveAnnouncementAction(_prev: AnnouncementFormState, formData: FormData): Promise<AnnouncementFormState> {
   const { admin } = await requireAdmin("announcements:manage");
   const result = parse(formData);
-  if ("error" in result) return { error: result.error };
+  if ("error" in result) return { error: result.error, field: result.field };
   const rawId = formData.get("id");
   if (rawId) {
     const id = uuid.safeParse(rawId);

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import { REQUEST_KINDS, REQUEST_STATUS, PrivacyError, createRequest, updateRequest, type RequestKind, type RequestStatus } from "@/lib/server/privacy";
@@ -10,6 +11,8 @@ import { getSpace } from "@/lib/server/spaces";
 export interface PrivacyFormState {
   ok?: boolean;
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
   message?: string;
 }
 
@@ -27,9 +30,9 @@ export async function createRequestAction(_prev: PrivacyFormState, formData: For
       spaceId: z.string().trim().optional(),
     })
     .safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   const spaceId = parsed.data.spaceId || null;
-  if (spaceId && !(await getSpace(spaceId))) return { error: "Espaço não encontrado. Confira o código." };
+  if (spaceId && !(await getSpace(spaceId))) return { error: "Espaço não encontrado. Confira o código.", field: "spaceId" };
   const id = await createRequest({ ...parsed.data, organizationId: spaceId, adminName: admin.name });
   // Sem nome nem e-mail do titular na auditoria: so o tipo e o numero do pedido.
   await recordAudit({ admin, action: "privacy.create", organizationId: spaceId, target: { requestId: id, kind: parsed.data.kind } });

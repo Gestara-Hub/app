@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import { renderSupportConversationEmail } from "@gestarahub/core/email-layouts";
@@ -23,6 +24,8 @@ import { BUG_STATUSES, type BugStatus } from "@/lib/support-types";
 export interface SupportFormState {
   ok?: boolean;
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
 }
 
 const body = z.string().trim().min(1, "Escreva a mensagem.").max(4000, "Use no máximo 4000 caracteres.");
@@ -32,7 +35,7 @@ const id = z.string().uuid();
 export async function replyAction(_prev: SupportFormState, formData: FormData): Promise<SupportFormState> {
   const { admin } = await requireAdmin("support:reply");
   const parsed = z.object({ threadId: id, body }).safeParse({ threadId: formData.get("threadId"), body: formData.get("body") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira a mensagem." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira a mensagem.");
   const thread = await getThread(parsed.data.threadId);
   if (!thread) return { error: "Conversa não encontrada." };
 
@@ -71,7 +74,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
 export async function noteAction(_prev: SupportFormState, formData: FormData): Promise<SupportFormState> {
   const { admin } = await requireAdmin("support:reply");
   const parsed = z.object({ threadId: id, body }).safeParse({ threadId: formData.get("threadId"), body: formData.get("body") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira a nota." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira a nota.");
   const thread = await getThread(parsed.data.threadId);
   if (!thread) return { error: "Conversa não encontrada." };
   await addInternalNote({ threadId: thread.id, adminId: admin.id, adminName: admin.name, body: parsed.data.body });
@@ -126,7 +129,7 @@ export async function saveMacroAction(_prev: SupportFormState, formData: FormDat
     title: formData.get("title"),
     body: formData.get("body"),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   await saveMacro({ ...parsed.data, adminId: admin.id });
   await recordAudit({ admin, action: parsed.data.id ? "support.macro_update" : "support.macro_create", target: { title: parsed.data.title } });
   revalidatePath("/support/macros");

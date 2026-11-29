@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { ADMIN_ROLES } from "@/lib/permissions";
 import { AuthAdminUnavailable } from "@/lib/server/auth-admin";
 import { recordAudit } from "@/lib/server/audit";
@@ -11,6 +12,8 @@ import { TeamError, changeRole, inviteAdmin, resendInvite, resetMfa, setActive }
 export interface TeamFormState {
   ok?: boolean;
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
   message?: string;
   /** Sem e-mail configurado: o link para repassar (aparece uma vez, nao e gravado). */
   link?: string;
@@ -19,7 +22,8 @@ export interface TeamFormState {
 const id = z.string().uuid();
 
 function fail(error: unknown): TeamFormState {
-  if (error instanceof TeamError || error instanceof AuthAdminUnavailable) return { error: error.message };
+  if (error instanceof TeamError) return { error: error.message, field: error.field };
+  if (error instanceof AuthAdminUnavailable) return { error: error.message };
   throw error;
 }
 
@@ -32,7 +36,7 @@ export async function inviteAction(_prev: TeamFormState, formData: FormData): Pr
       role: z.enum(ADMIN_ROLES),
     })
     .safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   try {
     const result = await inviteAdmin({ ...parsed.data, inviter: admin });
     await recordAudit({ admin, action: "admin.invited", target: { adminId: result.id, email: parsed.data.email, role: parsed.data.role, emailed: result.emailed } });

@@ -26,10 +26,13 @@ export function CheckboxGroupField<T extends FieldValues = FieldValues>({ name, 
           <fieldset aria-describedby={fieldState.error ? fieldErrorId(fieldId) : undefined}>
             <legend className="sr-only">{legend}</legend>
             <div className={cn(columns ? "grid gap-2 sm:grid-cols-2" : "flex flex-wrap gap-4")}>
-              {options.map(([value, text]) => (
+              {options.map(([value, text], index) => (
                 <label key={value} className="flex items-center gap-2 text-sm">
                   <input
+                    // O primeiro recebe o foco quando o grupo tem erro (doc 07 §2.10).
+                    ref={index === 0 ? field.ref : undefined}
                     type="checkbox"
+                    aria-invalid={fieldState.error ? true : undefined}
                     checked={selected.includes(value)}
                     onChange={(event) => field.onChange(event.target.checked ? [...selected, value] : selected.filter((v) => v !== value))}
                     onBlur={field.onBlur}

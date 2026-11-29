@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type DefaultValues, type FieldValues, type UseFormReturn } from "react-hook-form";
+import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
 
 /** Resposta padrao das server actions do painel. */
 export interface ActionState {
   ok?: boolean;
   error?: string;
+  /** Campo do formulario a que o erro pertence: aparece abaixo dele, com foco (doc 07 §2.10). */
+  field?: string;
   message?: string;
 }
 
@@ -67,8 +69,14 @@ export function useActionForm<S extends z.ZodType<FieldValues, FieldValues>, Sta
         new Promise<void>((resolve, reject) => {
           startTransition(async () => {
             try {
-              const result = await (override ?? action)(state, toFormData(form.getValues() as Record<string, unknown>));
-              setState(result);
+              const values = form.getValues() as Record<string, unknown>;
+              const result = await (override ?? action)(state, toFormData(values));
+              // Erro de um campo do formulario fica abaixo dele e recebe o foco;
+              // so o erro sem campo (ou de campo que a tela nao tem) fica no fim.
+              if (result.error && result.field && result.field in values) {
+                form.setError(result.field as Path<z.input<S>>, { type: "server", message: result.error }, { shouldFocus: true });
+                setState({ ...result, error: undefined });
+              } else setState(result);
               if (result.ok && resetOnSuccess) form.reset();
               if (result.ok) onSuccess?.(result);
               resolve();
