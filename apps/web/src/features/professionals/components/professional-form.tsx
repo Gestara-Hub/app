@@ -6,7 +6,6 @@ import {
   useForm,
   FormProvider,
   useWatch,
-  type Path,
   type FieldErrors,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,6 +24,7 @@ import {
 } from "@/components/form";
 import { SectionSpotlight } from "@/components/shared/section-spotlight";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { userProfileLabel } from "@/lib/labels";
 import { normalizeText } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -403,24 +403,11 @@ export function ProfessionalForm({
       }
       onSuccess();
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<ProfessionalFormValues>, {
-            message: f.message,
-          });
-          if (f.field.startsWith("address")) {
-            setAddressOpen(true);
-          }
-          if (f.field.startsWith("workingHours")) {
-            setWorkingHoursOpen(true);
-          }
-        }
-      } else {
-        toast.error(
-          getErrorMessage(error, `Não foi possível salvar o ${team.lower}.`),
-        );
-      }
+      // Campo numa secao fechada: abre antes de marcar e focar.
+      const fields = getFieldErrors(error) ?? [];
+      if (fields.some((f) => f.field.startsWith("address"))) setAddressOpen(true);
+      if (fields.some((f) => f.field.startsWith("workingHours"))) setWorkingHoursOpen(true);
+      handleFormApiError(error, form, `Não foi possível salvar o ${team.lower}.`);
     }
   };
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useForm, FormProvider, type Path } from "react-hook-form";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -36,6 +36,7 @@ import {
   RecordStatusBadge,
 } from "@/components/shared/list";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import type { RecordStatus } from "@gestarahub/contracts";
 import { useConfirmAction } from "./confirm-action-dialog";
 
@@ -116,14 +117,7 @@ function CreateForm({
       toast.success(labels.createdToast);
       form.reset({ name: "" });
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<Values>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, labels.saveError));
-      }
+      handleFormApiError(error, form, labels.saveError);
     }
   });
 
@@ -166,6 +160,13 @@ function RowEditor<T extends ManagedEntity>({
   const [name, setName] = useState(entity.name);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = `${useId()}-error`;
+  // Erro do nome: aparece embaixo e o foco volta para o campo (doc 07 §2.10).
+  const showError = (message: string) => {
+    setError(message);
+    // Depois de desenhar: durante a gravacao o campo fica travado.
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  };
   const pending = updateMut.isPending;
 
   // Foca via rAF (apos o restore de foco do menu); senao o context menu rouba.
@@ -180,7 +181,7 @@ function RowEditor<T extends ManagedEntity>({
   async function save() {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError(labels.nameRequired);
+      showError(labels.nameRequired);
       return;
     }
     if (trimmed === entity.name) {
@@ -193,7 +194,7 @@ function RowEditor<T extends ManagedEntity>({
       onSaved();
     } catch (err) {
       const nameError = getFieldErrors(err)?.find((f) => f.field === "name");
-      if (nameError) setError(nameError.message);
+      if (nameError) showError(nameError.message);
       else toast.error(getErrorMessage(err, labels.saveError));
     }
   }
@@ -205,7 +206,8 @@ function RowEditor<T extends ManagedEntity>({
           ref={inputRef}
           value={name}
           aria-label={labels.editAriaLabel}
-          aria-invalid={Boolean(error)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           disabled={pending}
           className="h-8 flex-1"
           onChange={(event) => {
@@ -244,7 +246,11 @@ function RowEditor<T extends ManagedEntity>({
           <X className="size-4" />
         </Button>
       </div>
-      {error ? <p className="mt-1 text-xs text-destructive">{error}</p> : null}
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1 text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

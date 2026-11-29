@@ -2,13 +2,13 @@
 
 import { packageExpiresAt } from "@gestarahub/core/packages";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import {
   useFieldArray,
   useForm,
   FormProvider,
   useWatch,
-  type Path,
   type FieldErrors,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,6 +52,7 @@ import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { formatCents, plural } from "@gestarahub/core/format";
 import type {
   Address,
@@ -1361,38 +1362,17 @@ export function ClientForm({
     } catch (error) {
       const fields = getFieldErrors(error);
       if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<ClientFormValues>, {
-            message: f.message,
-          });
-          if (f.field.startsWith("address")) {
-            setAddressOpen(true);
-          }
-          if (
-            f.field === "planId" ||
-            f.field === "planStartDate" ||
-            f.field === "billingStrategy" ||
-            f.field === "firstChargeAmount" ||
-            f.field === "firstChargeDueDate" ||
-            f.field === "dueDay" ||
-            f.field.startsWith("discount")
-          ) {
-            setPlanOpen(true);
-          }
-          if (f.field === "notes") {
-            setNotesOpen(true);
-          }
-        }
-      } else {
-        toast.error(
-          getErrorMessage(
-            error,
-            isClasses
-              ? "Não foi possível salvar o aluno."
-              : "Não foi possível salvar o cliente.",
-          ),
-        );
+        // Abre o bloco recolhido do campo antes de marcar e focar (doc 07 §2.9/§2.10).
+        const byRoot = Object.fromEntries(
+          fields.map((f) => [f.field.split(".")[0], { type: "server", message: f.message }]),
+        ) as FieldErrors<ClientFormValues>;
+        flushSync(() => onInvalid(byRoot));
       }
+      handleFormApiError(
+        error,
+        form,
+        isClasses ? "Não foi possível salvar o aluno." : "Não foi possível salvar o cliente.",
+      );
     }
   };
 

@@ -601,7 +601,6 @@ test.describe("anexos", () => {
     // Reabre sem forma e sem comprovantes.
     pay = await openMarkPaid(page, "Kimonos para revenda");
     await expect(attached(pay)).toHaveCount(0);
-    await expect(pay.getByRole("button", { name: "Marcar como pago" })).toBeDisabled();
 
     await pay.getByRole("radio", { name: "Pix" }).click();
     await input().setInputFiles([files.txt, files.pdf]);

@@ -818,6 +818,8 @@ export interface PlanDailyResult {
   invoicesRetried: number;
   /** Notas paradas em emissao conferidas no Asaas (aviso perdido). */
   invoicesSynced: number;
+  /** Pix de checkout esquecido (3 dias): cancelados no Asaas, ou ligados se pagos. */
+  pendingCheckouts?: { activated: number; canceled: number };
   failures: number;
   /** Codigos do registro de erros das falhas. */
   errorReferences: string[];
@@ -863,6 +865,14 @@ export async function runPlanDailyTasks(
         errorReference: reference,
       });
     }
+  }
+  // Pix de checkout esquecido (27/11/2026): sai do Asaas antes de virar cobranca todo mes.
+  try {
+    const { expireStalePendingCheckouts } = await import("./pendingCheckout");
+    result.pendingCheckouts = await expireStalePendingCheckouts(admin, Date.now(), options);
+  } catch (err) {
+    result.failures += 1;
+    result.errorReferences.push(await reportError("cron.daily.pix-do-checkout", err, { source: "cron" }));
   }
   // Notas fiscais que falharam ao pedir (rotina de todos os espacos, nao a dos testes).
   if (!options.organizationIds) {

@@ -52,6 +52,11 @@ export function AnnouncementForm({ values }: { values: FormValues }) {
   const audience = useWatch({ control: form.control, name: "audience" });
   const showPreview = (_prev: AnnouncementFormState, formData: FormData) =>
     previewAudienceAction(_prev, formData).then((result) => {
+      // Erro de um campo (plano, area, espacos, datas) vai para o campo, com foco.
+      if (result.field) {
+        setPreview({});
+        return { error: result.error, field: result.field };
+      }
       setPreview(result);
       return {} as AnnouncementFormState;
     });

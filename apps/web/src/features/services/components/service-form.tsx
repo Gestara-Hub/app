@@ -1,12 +1,13 @@
 "use client";
 
-import { useForm, useWatch, FormProvider, type Path } from "react-hook-form";
+import { useForm, useWatch, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
 import {
   InputCurrency,
   InputNumber,
   InputText,
+  RequiredMark,
   SelectField,
   TextArea,
 } from "@/components/form";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import type { CreateService, Service } from "@gestarahub/contracts";
 import { useCategories } from "@/features/categories";
 import { useCreateService, useUpdateService } from "../hooks/use-services";
@@ -87,16 +88,7 @@ export function ServiceForm({ service, onSuccess, onCancel, formId }: ServiceFor
       }
       onSuccess();
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<ServiceFormValues>, {
-            message: f.message,
-          });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível salvar o serviço."));
-      }
+      handleFormApiError(error, form, "Não foi possível salvar o serviço.");
     }
   });
 
@@ -131,9 +123,7 @@ export function ServiceForm({ service, onSuccess, onCancel, formId }: ServiceFor
             <Label className="text-sm">
               <span>
                 Duração
-                <span className="ml-0.5 text-destructive" aria-hidden>
-                  *
-                </span>
+                <RequiredMark />
               </span>
             </Label>
             <div className="flex flex-wrap gap-1.5">

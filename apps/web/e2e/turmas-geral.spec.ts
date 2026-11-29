@@ -226,7 +226,9 @@ test.describe("aula", () => {
     await pageAction(page, "Mais ações da aula", "Trocar instrutor");
     const dialog = page.getByRole("dialog", { name: "Trocar instrutor desta aula" });
     await expect(dialog).toContainText("21/09/2026");
-    await expect(dialog.getByRole("button", { name: "Confirmar alteração" })).toBeDisabled();
+    // Sem escolher: o botao valida e o erro aparece no campo (27/11/2026, doc 07 §2.10).
+    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("substituto");
     await dialog.getByRole("combobox", { name: "Instrutor substituto" }).click();
     await page.getByRole("option", { name: /Paula Souza/ }).click();
     await dialog.getByLabel("Motivo (opcional)").fill("Carlos em viagem");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, FormProvider, type Path } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
 import { ComboboxField, DateField, TextArea, TimeField } from "@/components/form";
@@ -17,7 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import type { CreateTimeBlock } from "@gestarahub/contracts";
 import { useProfessionals } from "@/features/professionals";
 import { useCreateTimeBlock } from "../hooks/use-time-blocks";
@@ -67,14 +67,7 @@ function BlockForm({
       toast.success("Bloqueio criado.");
       onSuccess();
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<BlockFormValues>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível criar o bloqueio."));
-      }
+      handleFormApiError(error, form, "Não foi possível criar o bloqueio.");
     }
   });
 

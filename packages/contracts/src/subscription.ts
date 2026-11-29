@@ -46,6 +46,18 @@ export interface Subscription {
   scheduledChange?: ScheduledPlanChange;
   /** Upgrade esperando o pagamento da diferenca (Pix): liga ao confirmar. */
   pendingChange?: PendingPlanChange;
+  /**
+   * Pix do 1o pagamento gerado no checkout e ainda nao pago (27/11/2026): o
+   * checkout reabre o QR em vez de criar outra assinatura; gerar outro (ou
+   * pagar outro) cancela este no Asaas; esquecido por 3 dias, a rotina cancela.
+   */
+  pendingCheckout?: {
+    asaasSubscriptionId: string;
+    paymentId: string;
+    tier: SubscriptionTier;
+    interval: SubscriptionInterval;
+    createdAt: DateTimeISO;
+  };
   /** Cobranca da renovacao em aberto no Asaas (para o aviso "pagar agora"). */
   pendingPayment?: { id: string; dueDate: DateISO; invoiceUrl?: string };
   /**

@@ -9,6 +9,7 @@ import { PaymentDialog, type PaymentDialogResult } from "@/components/shared/pay
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
+import { focusField } from "@/lib/form-errors";
 import { useAudioFeedback } from "@/features/preferences";
 import { useMarkChargePaid } from "@/features/turmas";
 import { eventsService } from "@/services/events";
@@ -68,6 +69,8 @@ export function TicketScanner({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
+  // Conferir sem codigo: erro abaixo do campo, com foco (doc 07 §2.10).
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   // Lista do dia guardada no aparelho e a fila do que entrou sem internet.
   const [list, setList] = useState<CheckInList | undefined>();
@@ -355,22 +358,42 @@ export function TicketScanner({
           </>
         ) : typing ? (
           <form
-            className="flex gap-2"
+            noValidate
+            className="space-y-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (typed.trim()) void handleCode(typed.trim());
+              if (!typed.trim()) {
+                setCodeError("Informe o código.");
+                focusField("ticket-code");
+                return;
+              }
+              setCodeError(null);
+              void handleCode(typed.trim());
               setTyped("");
             }}
           >
-            <Input
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder="Código do ingresso"
-              autoCapitalize="characters"
-              className="text-base md:text-sm"
-              aria-label="Código do ingresso"
-            />
-            <Button type="submit">Conferir</Button>
+            <div className="flex gap-2">
+              <Input
+                id="ticket-code"
+                value={typed}
+                onChange={(e) => {
+                  setTyped(e.target.value);
+                  setCodeError(null);
+                }}
+                placeholder="Código do ingresso"
+                autoCapitalize="characters"
+                className="text-base md:text-sm"
+                aria-label="Código do ingresso"
+                aria-invalid={codeError ? true : undefined}
+                aria-describedby={codeError ? "ticket-code-error" : undefined}
+              />
+              <Button type="submit">Conferir</Button>
+            </div>
+            {codeError ? (
+              <p id="ticket-code-error" role="alert" className="text-xs text-destructive">
+                {codeError}
+              </p>
+            ) : null}
           </form>
         ) : (
           <div className="flex items-center justify-between gap-3">

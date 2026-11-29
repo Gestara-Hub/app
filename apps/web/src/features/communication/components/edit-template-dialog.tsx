@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { focusField } from "@/lib/form-errors";
 import { fillMessage, isManualTrigger } from "@/lib/whatsapp";
 import { useHasFeature } from "@/features/auth";
 import { useOrganization } from "@/features/settings";
@@ -58,6 +59,7 @@ function TemplateConfigForm({
   const [daysInput, setDaysInput] = useState(() =>
     String(offsetConfig?.negative ? Math.abs(template.daysOffset) : template.daysOffset),
   );
+  const [daysError, setDaysError] = useState<string | null>(null);
 
   // Modelo só de envio manual (sem rotina automática nem horário).
   const automatic = official && !isManualTrigger(template.trigger);
@@ -78,10 +80,13 @@ function TemplateConfigForm({
   );
 
   async function save() {
-    if (automatic && offsetConfig && !isValidDays) {
-      toast.error(`Informe um prazo entre ${offsetConfig.min} e ${offsetConfig.max} (${offsetConfig.suffix}).`);
+    // Com o envio desligado o prazo fica travado e nao vai junto (vale o salvo).
+    if (automatic && enabled && offsetConfig && !isValidDays) {
+      setDaysError(`Informe um prazo entre ${offsetConfig.min} e ${offsetConfig.max}.`);
+      focusField("template-days-offset");
       return;
     }
+    setDaysError(null);
     try {
       if (automatic) {
         await updateMut.mutateAsync({
@@ -148,12 +153,22 @@ function TemplateConfigForm({
                     min={offsetConfig.min}
                     max={offsetConfig.max}
                     value={daysInput}
-                    onChange={(e) => setDaysInput(e.target.value)}
+                    onChange={(e) => {
+                      setDaysInput(e.target.value);
+                      setDaysError(null);
+                    }}
                     disabled={!enabled || updateMut.isPending}
+                    aria-invalid={daysError ? true : undefined}
+                    aria-describedby={daysError ? "template-days-offset-error" : undefined}
                     className="h-8 w-20 text-base md:text-sm bg-background"
                   />
                   <span className="text-xs text-muted-foreground">{offsetConfig.suffix}</span>
                 </div>
+                {daysError ? (
+                  <p id="template-days-offset-error" role="alert" className="basis-full text-xs text-destructive">
+                    {daysError}
+                  </p>
+                ) : null}
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/40">

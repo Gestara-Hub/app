@@ -2,12 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { requireAdmin } from "@/lib/server/context";
 import { SupportAccessError, endAccess, startAccess } from "@/lib/server/support-access";
 import { getSpace } from "@/lib/server/spaces";
 
 export interface AccessFormState {
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
 }
 
 const schema = z.object({
@@ -19,7 +22,7 @@ const schema = z.object({
 export async function startAccessAction(_prev: AccessFormState, formData: FormData): Promise<AccessFormState> {
   const { admin } = await requireAdmin("support:access");
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
   let sessionId: string;
   try {

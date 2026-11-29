@@ -124,17 +124,12 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
     return limit !== undefined && c.amountCents > limit ? limit : undefined;
   };
 
-  const pay = (c: ChargeView, { method, paidOn, receipts }: PaymentDialogResult) =>
-    paidMut.mutate(
-      { id: c.id, method, paidOn, receipts },
-      {
-        onSuccess: () => {
-          toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
-          setChargeToPay(null);
-        },
-        onError: (err) => toast.error(getErrorMessage(err, "Não foi possível registrar o pagamento.")),
-      },
-    );
+  // Erro de gravacao volta para o PaymentDialog: erro de campo no campo, o resto em aviso.
+  const pay = async (c: ChargeView, { method, paidOn, receipts }: PaymentDialogResult) => {
+    await paidMut.mutateAsync({ id: c.id, method, paidOn, receipts });
+    toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
+    setChargeToPay(null);
+  };
 
   const undoPayment = async (c: ChargeView) => {
     const ok = await confirmAction({

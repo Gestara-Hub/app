@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
+import { focusField } from "@/lib/form-errors";
 import type { ChargeInvoiceView } from "@/services/server/paymentPage";
 import {
   checkPublicChargeStatusAction,
@@ -80,10 +82,12 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
     if (!invoice.hasPayerCpf) {
       if (!cpf.trim()) {
         setCpfError("Informe o CPF para prosseguir com o pagamento.");
+        focusField("payer-cpf");
         return;
       }
       if (!isValidCpf(cpf)) {
         setCpfError("CPF inválido. Confira os números digitados.");
+        focusField("payer-cpf");
         return;
       }
     }
@@ -260,7 +264,10 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
           </p>
           <div className="space-y-1">
             <Label htmlFor="payer-cpf" className="text-xs font-medium text-foreground">
-              CPF do Pagador
+              <span>
+                CPF do Pagador
+                <RequiredMark />
+              </span>
             </Label>
             <Input
               id="payer-cpf"
@@ -270,11 +277,15 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
                 setCpf(formatCpf(e.target.value));
                 if (cpfError) setCpfError(null);
               }}
-              className={cn("bg-background text-sm font-mono", cpfError && "border-destructive")}
+              inputMode="numeric"
+              className={cn("bg-background text-base md:text-sm font-mono", cpfError && "border-destructive")}
               maxLength={14}
+              {...fieldAria("payer-cpf", cpfError ?? undefined)}
             />
             {cpfError ? (
-              <p className="text-[11px] font-medium text-destructive">{cpfError}</p>
+              <p id={fieldErrorId("payer-cpf")} role="alert" className="text-[11px] font-medium text-destructive">
+                {cpfError}
+              </p>
             ) : null}
           </div>
         </div>

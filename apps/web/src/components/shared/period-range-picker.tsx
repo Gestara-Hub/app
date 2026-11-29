@@ -229,7 +229,7 @@ export function PeriodRangePicker({
             />
           </label>
         </div>
-        {invalid ? <p className="text-xs text-destructive">A data final vem antes da inicial.</p> : null}
+        {invalid ? <p role="alert" className="text-xs text-destructive">A data final vem antes da inicial.</p> : null}
         <Button type="button" className="w-full" disabled={invalid || (!draftFrom && !draftTo)} onClick={applyCustom}>
           Aplicar
         </Button>

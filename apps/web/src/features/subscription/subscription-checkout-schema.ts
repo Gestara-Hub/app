@@ -1,5 +1,22 @@
 import { z } from "zod";
+import { todayISO } from "@gestarahub/core/date";
 import { isValidCpfOrCnpj } from "@gestarahub/core/payer";
+
+/**
+ * Validade do cartao (27/11/2026): formato MM/AA, mes de 01 a 12 e nao vencida
+ * (o cartao vale ate o fim do mes impresso). Ate 20 anos a frente.
+ */
+export function cardExpiryIssue(value: string, today: string): string | null {
+  const match = /^(\d{2})\/(\d{2})$/.exec(value.trim());
+  if (!match) return "Use o formato MM/AA.";
+  const month = Number(match[1]);
+  if (month < 1 || month > 12) return "Mês inválido: use de 01 a 12.";
+  const year = 2000 + Number(match[2]);
+  const [thisYear, thisMonth] = today.split("-").map(Number);
+  if (year < thisYear || (year === thisYear && month < thisMonth)) return "Cartão vencido.";
+  if (year > thisYear + 20) return "Confira o ano da validade.";
+  return null;
+}
 
 export const subscriptionCheckoutSchema = z
   .object({
@@ -68,18 +85,9 @@ export const subscriptionCheckoutSchema = z
         });
       }
 
-      const expiry = (data.cardExpiry || "").trim();
-      const parts = expiry.split("/");
-      if (
-        parts.length !== 2 ||
-        !/^\d{2}$/.test(parts[0] || "") ||
-        !/^\d{2}$/.test(parts[1] || "")
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["cardExpiry"],
-          message: "Validade inválida (use o formato MM/AA).",
-        });
+      const expiryIssue = cardExpiryIssue(data.cardExpiry || "", todayISO());
+      if (expiryIssue) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["cardExpiry"], message: expiryIssue });
       }
 
       const cvv = (data.cardCvv || "").trim();
@@ -87,7 +95,7 @@ export const subscriptionCheckoutSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["cardCvv"],
-          message: "Código de segurança (CVV) inválido (3 ou 4 dígitos).",
+          message: "Use 3 ou 4 dígitos.",
         });
       }
     }

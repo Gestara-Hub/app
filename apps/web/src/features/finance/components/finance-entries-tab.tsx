@@ -288,17 +288,12 @@ export function FinanceEntriesTab({
 
   // --- Acoes (todas com dinheiro confirmam) -------------------------------
 
-  const pay = (row: FinanceEntryView, { method, paidOn, receipts }: PaymentDialogResult) =>
-    paidMut.mutate(
-      { id: row.id, method, paidOn, receipts },
-      {
-        onSuccess: () => {
-          toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
-          setPaying(null);
-        },
-        onError: (err) => toast.error(getErrorMessage(err, "Não foi possível registrar o pagamento.")),
-      },
-    );
+  // Erro de gravacao volta para o PaymentDialog: erro de campo no campo, o resto em aviso.
+  const pay = async (row: FinanceEntryView, { method, paidOn, receipts }: PaymentDialogResult) => {
+    await paidMut.mutateAsync({ id: row.id, method, paidOn, receipts });
+    toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
+    setPaying(null);
+  };
 
   const undoPayment = async (row: FinanceEntryView) => {
     const ok = await confirm({

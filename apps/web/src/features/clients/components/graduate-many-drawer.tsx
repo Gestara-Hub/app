@@ -25,6 +25,8 @@ import {
   resolveTrackStyle,
   trackUsesAges,
 } from "@/lib/progression-tracks";
+import { focusField } from "@/lib/form-errors";
+import { RequiredMark, fieldAria, fieldErrorId } from "@/components/form/field-shell";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { cn } from "@/lib/utils";
@@ -125,6 +127,7 @@ function GraduateManyForm({
   const [checked, setChecked] = useState<Set<Id> | null>(null);
   const [choices, setChoices] = useState<Record<Id, Choice>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     if (!data || !track?.enabled) return [];
@@ -147,15 +150,32 @@ function GraduateManyForm({
   };
 
   const futureDate = Boolean(date) && date > todayISO();
+  const dateMessage = dateError ?? (futureDate ? "A data não pode ser futura." : null);
   const isPending = promoteMut.isPending;
   useReportDialogSaving(isPending);
 
   const submit = async () => {
+    // Na ordem da tela (doc 07 §2.10): a lista vem antes da data.
     if (picked.length === 0) {
       setSubmitError("Marque ao menos um aluno.");
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>('#graduate-many-list button[role="checkbox"]:not([disabled])')
+            ?.focus(),
+        );
+      }
       return;
     }
-    if (!date || futureDate) return;
+    if (!date) {
+      setDateError("Informe a data.");
+      focusField("graduate-many-date");
+      return;
+    }
+    if (futureDate) {
+      focusField("graduate-many-date");
+      return;
+    }
     const notReady = picked.filter((r) => !r.readiness.ready).length;
     // No evento: quem ainda deve entra, mas a confirmacao avisa (doc product/30 §4).
     const owing = picked.filter((r) => extraOf?.(r.candidate.studentId)?.owes).length;
@@ -218,7 +238,7 @@ function GraduateManyForm({
         ) : !track?.enabled ? (
           <p className="text-sm text-muted-foreground">Esta modalidade não tem trilha de níveis.</p>
         ) : (
-          <ul className="divide-y divide-border/60 rounded-lg border">
+          <ul id="graduate-many-list" className="divide-y divide-border/60 rounded-lg border">
             {rows.map((row) => {
               const id = row.candidate.studentId;
               const option = row.options.length > 0 ? optionOf(row) : undefined;
@@ -318,20 +338,26 @@ function GraduateManyForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="graduate-many-date" className="text-sm font-medium text-foreground">
-              {vocabulary.promotionDate}
+              <span>
+                {vocabulary.promotionDate}
+                <RequiredMark />
+              </span>
             </label>
             <Input
               id="graduate-many-date"
               type="date"
               value={date}
               max={todayISO()}
-              onChange={(e) => setDate(e.target.value)}
-              aria-invalid={futureDate ? true : undefined}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setDateError(null);
+              }}
+              {...fieldAria("graduate-many-date", dateMessage ?? undefined)}
               className="text-base md:text-sm"
             />
-            {futureDate ? (
-              <p role="alert" className="text-xs text-destructive">
-                A data não pode ser futura.
+            {dateMessage ? (
+              <p id={fieldErrorId("graduate-many-date")} role="alert" className="text-xs text-destructive">
+                {dateMessage}
               </p>
             ) : null}
           </div>
@@ -369,7 +395,7 @@ function GraduateManyForm({
             Cancelar
           </Button>
         </SheetClose>
-        <Button type="button" onClick={submit} disabled={isPending || loading || !track?.enabled || futureDate}>
+        <Button type="button" onClick={submit} disabled={isPending || loading || !track?.enabled}>
           <Award className="size-4" />
           {isPending
             ? "Salvando..."

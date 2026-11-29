@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { requireAdmin } from "@/lib/server/context";
 import { AuthAdminUnavailable } from "@/lib/server/auth-admin";
 import { PrivacyError, setSpaceStatus } from "@/lib/server/privacy";
@@ -19,7 +20,7 @@ const schema = z.object({
 async function change(formData: FormData, status: "active" | "inactive"): Promise<PlanFormState> {
   const { admin } = await requireAdmin("lgpd:manage");
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
   try {
     await setSpaceStatus({ organizationId: parsed.data.spaceId, status, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
@@ -46,7 +47,7 @@ const userSchema = schema.extend({ userId: z.string().min(1, "Escolha a pessoa."
 export async function resetUserTwoFactorAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
   const { admin } = await requireAdmin("lgpd:manage");
   const parsed = userSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
   try {
     const { name, emailed } = await resetUserTwoFactor({ organizationId: parsed.data.spaceId, userId: parsed.data.userId, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
@@ -65,7 +66,7 @@ export async function resetUserTwoFactorAction(_prev: PlanFormState, formData: F
 export async function changeUserAccessEmailAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
   const { admin } = await requireAdmin("lgpd:manage");
   const parsed = userAccessEmailSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
   try {
     const { name, emailed } = await changeUserAccessEmail({

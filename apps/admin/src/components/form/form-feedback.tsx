@@ -1,6 +1,9 @@
 import type { ActionState } from "./use-action-form";
 
-/** Erro (vermelho) ou confirmacao (verde) que a server action devolveu, abaixo dos campos. */
+/**
+ * Erro (vermelho) ou confirmacao (verde) que a server action devolveu, abaixo
+ * dos campos. Erro com `field` ja aparece no proprio campo (`useActionForm`).
+ */
 export function FormFeedback({ state, okText }: { state: ActionState; okText?: string }) {
   return (
     <>

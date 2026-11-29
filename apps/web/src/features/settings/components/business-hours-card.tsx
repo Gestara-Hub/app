@@ -240,7 +240,8 @@ function DayShiftsDialog({
                     step={300}
                     value={shift.start}
                     aria-label={`${label} turno ${idx + 1} início`}
-                    aria-invalid={startInvalid}
+                    aria-invalid={startInvalid || undefined}
+                    aria-describedby={startInvalid ? "shifts-error" : undefined}
                     className={cn(
                       "w-28 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2",
                       startInvalid && "border-destructive",
@@ -256,7 +257,8 @@ function DayShiftsDialog({
                     step={300}
                     value={shift.end}
                     aria-label={`${label} turno ${idx + 1} fim`}
-                    aria-invalid={endInvalid}
+                    aria-invalid={endInvalid || undefined}
+                    aria-describedby={endInvalid ? "shifts-error" : undefined}
                     className={cn(
                       "w-28 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2",
                       endInvalid && "border-destructive",
@@ -288,7 +290,9 @@ function DayShiftsDialog({
           </span>
 
           {validation.message ? (
-            <p className="text-xs font-medium text-destructive">{validation.message}</p>
+            <p id="shifts-error" role="alert" className="text-xs font-medium text-destructive">
+              {validation.message}
+            </p>
           ) : null}
         </div>
 

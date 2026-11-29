@@ -18,6 +18,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.11.29",
+    date: "2026-11-29",
+    items: [
+      { text: "Pix do plano volta na tela se você sair antes de pagar." },
+      { text: "Cartão: nome em linha própria e validade conferida." },
+      { text: "Erros aparecem abaixo do campo, com o cursor nele." },
+      { text: "Botões de salvar sempre ativos, dizendo o que falta." },
+    ],
+  },
+  {
     version: "2026.11.27-3",
     date: "2026-11-27",
     items: [

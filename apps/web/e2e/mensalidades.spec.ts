@@ -12,7 +12,9 @@ async function rowAction(page: Page, name: string, action: string) {
 
 async function payWith(page: Page, method: string) {
   const dialog = page.getByRole("dialog", { name: "Registrar pagamento" });
-  await expect(dialog.getByRole("button", { name: "Registrar pagamento" })).toBeDisabled();
+  // Sem a forma: o botao valida e o erro aparece no campo (27/11/2026, doc 07 §2.10).
+  await dialog.getByRole("button", { name: "Registrar pagamento" }).click();
+  await expect(dialog.getByText("Selecione a forma de pagamento.")).toBeVisible();
   await dialog.getByRole("radio", { name: method }).click();
   await dialog.getByRole("button", { name: "Registrar pagamento" }).click();
 }

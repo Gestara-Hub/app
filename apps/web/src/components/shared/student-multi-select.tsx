@@ -26,6 +26,10 @@ interface StudentMultiSelectProps {
   disabled?: boolean;
   /** Altura maxima da lista (padrao segue a matricula em turma). */
   listClassName?: string;
+  /** Erro da escolha (nenhum aluno): marca a busca como invalida e aponta a mensagem. */
+  invalid?: boolean;
+  /** `id` do texto de erro que o formulario mostra abaixo. */
+  errorId?: string;
 }
 
 /**
@@ -34,7 +38,7 @@ interface StudentMultiSelectProps {
  * Quem nao pode entrar aparece DESABILITADO com o motivo, em vez de sumir:
  * some da lista faz o atendente achar que o aluno nao existe e cadastrar duplicado.
  */
-export function StudentMultiSelect({ rows, selected, onToggle, disabled, listClassName }: StudentMultiSelectProps) {
+export function StudentMultiSelect({ rows, selected, onToggle, disabled, listClassName, invalid, errorId }: StudentMultiSelectProps) {
   const [search, setSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [listContainer, setListContainer] = useState<HTMLDivElement | null>(null);
@@ -116,6 +120,8 @@ export function StudentMultiSelect({ rows, selected, onToggle, disabled, listCla
           className="px-8"
           autoComplete="off"
           aria-label="Buscar aluno"
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? errorId : undefined}
           disabled={disabled}
         />
         {search ? (

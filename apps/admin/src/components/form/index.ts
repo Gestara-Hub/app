@@ -1,4 +1,4 @@
-export { FieldShell, fieldAria } from "./field-shell";
+export { FieldShell, RequiredMark, fieldAria } from "./field-shell";
 export { FormFeedback } from "./form-feedback";
 export { InputText } from "./input-text";
 export { SelectField } from "./select-field";

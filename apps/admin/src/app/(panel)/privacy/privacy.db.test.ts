@@ -59,7 +59,7 @@ describe("pedidos do titular", () => {
       select id, status, round(extract(epoch from (due_at - received_at)) / 86400)::int as days from platform.privacy_requests where requester_email = 'titular@lgpd.teste'`;
     expect(req).toMatchObject({ status: "open", days: 15 });
 
-    expect(await actions.updateRequestAction({}, form({ id: req.id, status: "done", resolution: "" }))).toEqual({ error: "Descreva o que foi feito para concluir ou recusar." });
+    expect(await actions.updateRequestAction({}, form({ id: req.id, status: "done", resolution: "" }))).toMatchObject({ error: "Descreva o que foi feito para concluir ou recusar." });
     expect(await actions.updateRequestAction({}, form({ id: req.id, status: "done", resolution: "Arquivo enviado ao titular." }))).toMatchObject({ ok: true });
     const [after] = await owner<{ status: string; closed_at: Date | null }[]>`select status, closed_at from platform.privacy_requests where id = ${req.id}`;
     expect(after.status).toBe("done");
@@ -75,6 +75,7 @@ describe("pedidos do titular", () => {
     const actions = await import("../privacy/actions");
     expect(await actions.createRequestAction({}, form({ requesterName: "Alguém", requesterEmail: "alguem@lgpd.teste", kind: "other", description: "Pedido", spaceId: "00000000-0000-4000-8000-000000000000" }))).toEqual({
       error: "Espaço não encontrado. Confira o código.",
+      field: "spaceId",
     });
     jar.clear();
     vi.resetModules();
@@ -105,10 +106,10 @@ describe("espaço", () => {
   it("inativa e reativa com motivo, sem apagar nada", async () => {
     await as("platform_owner", "Dono Inativa");
     const actions = await import("../spaces/[id]/privacy-actions");
-    expect(await actions.inactivateSpaceAction({}, form({ spaceId: orgId, reason: "abc" }))).toEqual({ error: "Diga o motivo (pelo menos 5 letras)." });
+    expect(await actions.inactivateSpaceAction({}, form({ spaceId: orgId, reason: "abc" }))).toMatchObject({ error: "Diga o motivo (pelo menos 5 letras).", field: "reason" });
     expect(await actions.inactivateSpaceAction({}, form({ spaceId: orgId, reason: "Encerramento a pedido do dono" }))).toMatchObject({ ok: true });
     expect((await owner<{ status: string }[]>`select status from public.organizations where id = ${orgId}`)[0].status).toBe("inactive");
-    expect(await actions.inactivateSpaceAction({}, form({ spaceId: orgId, reason: "Encerramento a pedido do dono" }))).toEqual({ error: "O espaço já está inativo." });
+    expect(await actions.inactivateSpaceAction({}, form({ spaceId: orgId, reason: "Encerramento a pedido do dono" }))).toMatchObject({ error: "O espaço já está inativo." });
     expect(await actions.reactivateSpaceAction({}, form({ spaceId: orgId, reason: "O dono voltou a usar" }))).toMatchObject({ ok: true });
     expect((await owner<{ status: string }[]>`select status from public.organizations where id = ${orgId}`)[0].status).toBe("active");
     expect(await owner`select 1 from platform.audit_logs where organization_id = ${orgId} and action in ('space.inactivate', 'space.reactivate')`).toHaveLength(2);
@@ -141,7 +142,7 @@ describe("2FA de usuário de espaço", () => {
       expect(before).toMatchObject({ email2fa: true, recoveryLeft: 2 });
 
       const actions = await import("../spaces/[id]/privacy-actions");
-      expect(await actions.resetUserTwoFactorAction({}, form({ spaceId: orgId, userId: "", reason: "Perdeu o celular" }))).toEqual({ error: "Escolha a pessoa." });
+      expect(await actions.resetUserTwoFactorAction({}, form({ spaceId: orgId, userId: "", reason: "Perdeu o celular" }))).toMatchObject({ error: "Escolha a pessoa." });
       const result = await actions.resetUserTwoFactorAction({}, form({ spaceId: orgId, userId: "usr-2fa-1", reason: "Perdeu o celular, confirmado pelo suporte" }));
       expect(result).toMatchObject({ ok: true });
 
@@ -153,7 +154,7 @@ describe("2FA de usuário de espaço", () => {
       expect(await owner`select 1 from public.audit_logs where organization_id = ${orgId} and source = 'platform' and summary like '%reiniciou a verificação em duas etapas de Pessoa Dois Fatores%'`).toHaveLength(1);
 
       // Sem 2FA, nada a reiniciar.
-      expect(await actions.resetUserTwoFactorAction({}, form({ spaceId: orgId, userId: "usr-2fa-1", reason: "Tentando de novo" }))).toEqual({ error: "Esta pessoa não usa a verificação em duas etapas." });
+      expect(await actions.resetUserTwoFactorAction({}, form({ spaceId: orgId, userId: "usr-2fa-1", reason: "Tentando de novo" }))).toMatchObject({ error: "Esta pessoa não usa a verificação em duas etapas." });
     } finally {
       await owner`delete from public.users where id = 'usr-2fa-1'`;
       await authAdmin().auth.admin.deleteUser(authId);

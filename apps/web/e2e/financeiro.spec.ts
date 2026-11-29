@@ -109,7 +109,9 @@ test.describe("lançamentos", () => {
 
     const pay = page.getByRole("dialog", { name: "Registrar pagamento" });
     await expect(pay).toContainText("R$ 320,00");
-    await expect(pay.getByRole("button", { name: "Marcar como pago" })).toBeDisabled();
+    // Sem a forma: o botao fica ativo e o erro aparece abaixo do campo.
+    await pay.getByRole("button", { name: "Marcar como pago" }).click();
+    await expect(pay.getByRole("alert")).toContainText("Selecione a forma de pagamento.");
     await pay.getByRole("radio", { name: "Pix" }).click();
     await pay.getByRole("button", { name: "Marcar como pago" }).click();
     await expect(page.getByText("Pagamento registrado (Pix).")).toBeVisible();
@@ -263,7 +265,8 @@ test("professor: regra, ajuste, fechar o mês, pagar via Pix e desfazer", { tag:
   await detail.getByRole("button", { name: "Pagar" }).click();
   const pay = page.getByRole("dialog", { name: "Registrar pagamento" });
   await expect(pay).toContainText("Agosto de 2026");
-  await expect(pay.getByRole("button", { name: "Registrar pagamento" })).toBeDisabled();
+  await pay.getByRole("button", { name: "Registrar pagamento" }).click();
+  await expect(pay.getByText("Selecione a forma de pagamento.")).toBeVisible();
   await pay.getByRole("radio", { name: "Pix" }).click();
   await pay.getByRole("button", { name: "Registrar pagamento" }).click();
   await expect(page.getByText("Pagamento registrado (Pix).")).toBeVisible();

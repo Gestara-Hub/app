@@ -1,5 +1,6 @@
 "use server";
 
+import { dropPendingCheckout, savePendingCheckout } from "../server/pendingCheckout";
 import {
   AsaasApiError,
   asaasToday,
@@ -7,6 +8,7 @@ import {
   createOrFindCustomer,
   createSubscription,
   getAsaasConfig,
+  getPayment,
   getPixQrCode,
   getSubscriptionPayments,
   notAfterAsaasToday,
@@ -22,6 +24,7 @@ import { encodeSubscriptionReference } from "@/lib/subscription";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   confirmSubscriptionPayment,
+  PAID_STATUSES,
   readOrganizationSubscription,
   recordActivation,
   writeOrganizationSubscription,
@@ -116,6 +119,14 @@ async function saveAddressOnSpaceWithout(organizationId: string, address: Checko
   if (updateError) logError("[subscriptionCheckout] Endereço do espaço não salvo:", updateError);
 }
 
+/** Campos do checkout que um erro do Asaas pode apontar (nomes do formulario). */
+export type SubscriptionCheckoutField =
+  | "customerCpfCnpj"
+  | "customerEmail"
+  | "customerPhone"
+  | "address.postalCode"
+  | "cardNumber";
+
 export interface SubscriptionCheckoutResult {
   success: boolean;
   subscriptionId: string;
@@ -130,6 +141,8 @@ export interface SubscriptionCheckoutResult {
     expirationDate: string;
   };
   error?: string;
+  /** Campo do formulario a que o erro se refere (CPF recusado, cartao negado): mostra nele. */
+  field?: SubscriptionCheckoutField;
   /** Plano gravado quando o pagamento ja foi aprovado (cartao). */
   subscription?: Subscription;
 }
@@ -147,6 +160,22 @@ const CHECKOUT_UNAVAILABLE = "Não foi possível gerar a assinatura agora. Tente
 function customerFixableMessage(err: unknown): string | null {
   if (err instanceof AsaasApiError && err.status === 400 && err.message) return err.message;
   return null;
+}
+
+/**
+ * Campo do formulario quando o erro do Asaas aponta claramente um dado (pelo
+ * codigo, ex.: "invalid_cpfCnpj", "invalid_creditCard"). Sem correspondencia
+ * certa, nenhum: a mensagem fica no aviso.
+ */
+function customerFixableField(err: unknown): SubscriptionCheckoutField | undefined {
+  if (!(err instanceof AsaasApiError) || err.status !== 400) return undefined;
+  const code = err.code ?? "";
+  if (code === "invalid_cpfCnpj") return "customerCpfCnpj";
+  if (code === "invalid_creditCard") return "cardNumber";
+  if (code === "invalid_email") return "customerEmail";
+  if (code === "invalid_mobilePhone" || code === "invalid_phone") return "customerPhone";
+  if (code === "invalid_postalCode") return "address.postalCode";
+  return undefined;
 }
 
 /**
@@ -288,6 +317,11 @@ export async function createAsaasSubscriptionCheckoutAction(
           if (!(error instanceof AsaasApiError && error.status === 404)) throw error;
         });
       }
+      // Pix de um checkout anterior ainda nao pago (27/11/2026): sai do Asaas antes de
+      // criar outra assinatura (senao seguia gerando cobranca todo mes).
+      if (previous?.pendingCheckout) {
+        await dropPendingCheckout(admin, input.organizationId, { cancelInAsaas: true });
+      }
 
       // 1. Cria ou localiza o cliente da plataforma GestaraHub no Asaas
       const customer = await createOrFindCustomer({
@@ -387,6 +421,15 @@ export async function createAsaasSubscriptionCheckoutAction(
         };
       }
 
+      // Guarda o Pix no plano: o checkout reabre este QR em vez de criar outro.
+      await savePendingCheckout(admin, input.organizationId, {
+        asaasSubscriptionId: asaasSub.id,
+        paymentId: firstPayment.id,
+        tier: input.tier,
+        interval: input.interval,
+        createdAt: new Date().toISOString(),
+      });
+
       return {
         success: true,
         subscriptionId: asaasSub.id,
@@ -412,6 +455,7 @@ export async function createAsaasSubscriptionCheckoutAction(
         value: priceConfig.value,
         // Detalhe tecnico (chave recusada, Asaas fora) so no registro de erros.
         error: customerFixableMessage(err) ?? CHECKOUT_UNAVAILABLE,
+        field: customerFixableMessage(err) ? customerFixableField(err) : undefined,
       };
     }
   });
@@ -604,6 +648,63 @@ export async function getPendingSubscriptionPixAction(): Promise<SubscriptionPen
       invoiceUrl,
       dueDate,
       amountCents,
+    };
+  });
+}
+
+export type PendingCheckoutPixResult =
+  | { pending: false }
+  | { pending: true; paid: true }
+  | {
+      pending: true;
+      paid: false;
+      tier: Subscription["tier"];
+      interval: NonNullable<Subscription["interval"]>;
+      subscriptionId: string;
+      paymentId: string;
+      encodedImage?: string;
+      payload: string;
+    };
+
+/**
+ * Pix do checkout do plano ainda em aberto (27/11/2026): o checkout reabre o QR
+ * em vez de criar outra assinatura. Pago com a tela fechada: liga o plano.
+ * Cancelado ou apagado no Asaas: tira do plano.
+ */
+export async function getPendingCheckoutPixAction(): Promise<PendingCheckoutPixResult> {
+  return withErrorScope(async () => {
+    const ctx = await requireTenant();
+    ctx.require("subscription:manage");
+    const admin = createSupabaseAdminClient();
+    const pending = (await readOrganizationSubscription(admin, ctx.organizationId))?.pendingCheckout;
+    if (!pending || pending.paymentId.startsWith("pay_mock_")) return { pending: false };
+
+    let status: string | null;
+    try {
+      status = (await getPayment(pending.paymentId)).status;
+    } catch (error) {
+      if (!(error instanceof AsaasApiError && error.status === 404)) throw error;
+      status = null;
+    }
+    if (status && PAID_STATUSES.includes(status)) {
+      await confirmSubscriptionPayment(admin, ctx.organizationId, pending.paymentId, { actor: await userActor(admin, ctx) });
+      return { pending: true, paid: true };
+    }
+    if (status !== "PENDING" && status !== "OVERDUE") {
+      await dropPendingCheckout(admin, ctx.organizationId, { cancelInAsaas: status !== null });
+      return { pending: false };
+    }
+    const qr = await cachedPixQrCode(pending.paymentId);
+    if (!qr?.payload) return { pending: false };
+    return {
+      pending: true,
+      paid: false,
+      tier: pending.tier,
+      interval: pending.interval,
+      subscriptionId: pending.asaasSubscriptionId,
+      paymentId: pending.paymentId,
+      encodedImage: qr.encodedImage,
+      payload: qr.payload,
     };
   });
 }

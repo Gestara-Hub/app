@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
 import { BRAZIL_STATES, normalizeStateUf } from "@/lib/brazil-states";
 import { fetchAddressByCep } from "@/lib/cep";
+import { focusField } from "@/lib/form-errors";
 import { FieldShell, fieldAria } from "./field-shell";
 import { InputText } from "./input-text";
 import { SelectField } from "./select-field";
@@ -44,7 +45,7 @@ export function AddressFields<T extends FieldValues = FieldValues>({
   required = false,
   cityStateRequired = required,
 }: AddressFieldsProps<T>) {
-  const { setValue, watch, getFieldState } = useFormContext<T>();
+  const { setValue, watch, getFieldState, setError, formState } = useFormContext<T>();
   const [loading, setLoading] = useState(false);
   const lastSearchedCep = useRef<string>("");
 
@@ -57,7 +58,8 @@ export function AddressFields<T extends FieldValues = FieldValues>({
 
   const postalCodeField = getFieldName("postalCode");
   const postalCodeValue = (watch(postalCodeField) as string) ?? "";
-  const postalCodeState = getFieldState(postalCodeField);
+  // Com o formState, o erro posto pelo "Buscar CEP" (setError) redesenha o campo.
+  const postalCodeState = getFieldState(postalCodeField, formState);
 
   // UF vem de select: valor antigo digitado ("sp", "São Paulo") vira a sigla;
   // texto que nao e estado e limpo. Sem marcar o formulario como alterado.
@@ -74,7 +76,10 @@ export function AddressFields<T extends FieldValues = FieldValues>({
       const clean = rawCep.replace(/\D/g, "");
       if (clean.length !== 8) {
         if (isManual) {
-          toast.error("Informe um CEP válido com 8 dígitos.");
+          // Erro do campo fica abaixo dele, com foco (doc 07 §2.10).
+          const name = getFieldName("postalCode");
+          setError(name, { message: "Informe um CEP válido com 8 dígitos." });
+          focusField(name);
         }
         return;
       }
@@ -120,7 +125,7 @@ export function AddressFields<T extends FieldValues = FieldValues>({
         setLoading(false);
       }
     },
-    [getFieldName, setValue],
+    [getFieldName, setValue, setError],
   );
 
   const handlePostalCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {

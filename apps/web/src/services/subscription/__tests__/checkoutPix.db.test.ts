@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsaasApiError } from "@/lib/asaas";
-import { createTestTenant, type TestTenant } from "@/test/db";
+import { adminClient, createTestTenant, signInAs, type TestTenant } from "@/test/db";
 
 /**
  * Pix do checkout do plano (19/11/2026): o Asaas gera a cobranca e o QR Code
@@ -15,6 +15,7 @@ const asaas = vi.hoisted(() => ({
   getSubscriptionPayments: vi.fn(),
   getPixQrCode: vi.fn(),
   cancelSubscription: vi.fn(),
+  getPayment: vi.fn(),
 }));
 
 vi.mock("@/lib/asaas", async (importOriginal) => ({
@@ -23,7 +24,7 @@ vi.mock("@/lib/asaas", async (importOriginal) => ({
   getAsaasConfig: () => ({ apiUrl: "https://sandbox.asaas.com/api/v3", masterApiKey: "chave-de-teste" }),
 }));
 
-const { createAsaasSubscriptionCheckoutAction } = await import("../subscriptionCheckoutActions");
+const { createAsaasSubscriptionCheckoutAction, getPendingCheckoutPixAction } = await import("../subscriptionCheckoutActions");
 
 let tenant: TestTenant;
 
@@ -104,4 +105,19 @@ describe("Pix do checkout do plano", () => {
 
     expect(res).toMatchObject({ success: false, error: "O CPF/CNPJ informado é inválido." });
   });
+
+  it("Pix gerado fica guardado; a tela reabre o mesmo QR; gerar de novo cancela o anterior (27/11/2026)", async () => {
+    await signInAs(await tenant.addUser("owner"));
+    expect(await checkout()).toMatchObject({ success: true, subscriptionId: "sub_teste" });
+    const { data } = await adminClient().from("organizations").select("subscription").eq("id", tenant.organizationId).single();
+    expect(data?.subscription).toMatchObject({ tier: "free", pendingCheckout: { asaasSubscriptionId: "sub_teste", paymentId: "pay_teste", tier: "pro" } });
+
+    asaas.getPayment.mockResolvedValue({ status: "PENDING" });
+    expect(await getPendingCheckoutPixAction()).toMatchObject({ pending: true, paid: false, tier: "pro", paymentId: "pay_teste", payload: "y" });
+
+    asaas.createSubscription.mockResolvedValue({ id: "sub_novo" });
+    asaas.getSubscriptionPayments.mockResolvedValue({ data: [{ id: "pay_novo", status: "PENDING" }] });
+    expect(await checkout()).toMatchObject({ success: true, subscriptionId: "sub_novo" });
+    expect(asaas.cancelSubscription).toHaveBeenCalledWith("sub_teste");
+  }, 20_000);
 });

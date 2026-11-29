@@ -7,10 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CalendarDays, Sparkles } from "lucide-react";
 import type { Organization, Unit } from "@gestarahub/contracts";
-import { getErrorMessage } from "@gestarahub/core/api-error";
-import { InputNumber, SegmentedChoiceField, type SegmentedChoiceOption } from "@/components/form";
+import { InputNumber, RequiredMark, SegmentedChoiceField, type SegmentedChoiceOption } from "@/components/form";
 import { SectionSpotlight } from "@/components/shared/section-spotlight";
 import { Skeleton } from "@/components/ui/skeleton";
+import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useAttentionUntilInteraction } from "@/lib/use-attention-until-interaction";
 import { useBusinessSegment, useOrganization, useUnit, useUpdateOrganization } from "../hooks/use-settings";
@@ -70,11 +70,7 @@ function SettingRow({
       <div className="space-y-0.5">
         <p className="text-sm font-medium text-foreground">
           {label}
-          {required ? (
-            <span aria-hidden className="ml-0.5 text-destructive">
-              *
-            </span>
-          ) : null}
+          {required ? <RequiredMark /> : null}
         </p>
         <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
@@ -177,7 +173,7 @@ function BillingRulesForm({
         setArrival(0);
         form.reset(values);
       } catch (error) {
-        toast.error(getErrorMessage(error, "Não foi possível salvar as regras da mensalidade."));
+        handleFormApiError(error, form, "Não foi possível salvar as regras da mensalidade.");
       }
     },
     () => toast.error("Revise os campos destacados."),

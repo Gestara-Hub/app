@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { requireAdmin } from "@/lib/server/context";
 import { PlanActionError, extendGrace, forceFree, grantCourtesy, revokeCourtesy } from "@/lib/server/plans";
 import { getSpace } from "@/lib/server/spaces";
@@ -10,6 +11,8 @@ export interface PlanFormState {
   ok?: boolean;
   message?: string;
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
 }
 
 const reason = z.string().trim().min(5, "Diga o motivo (pelo menos 5 letras).").max(300, "Motivo de até 300 caracteres.");
@@ -22,7 +25,7 @@ async function run<S extends z.ZodType<{ spaceId: string }>>(
 ): Promise<PlanFormState> {
   const { admin } = await requireAdmin("plans:grant");
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
   const spaceId = parsed.data.spaceId;
   if (!(await getSpace(spaceId))) return { error: "Espaço não encontrado." };
   try {

@@ -15,6 +15,8 @@ import { SESSION_MAX_AGE_SECONDS, SESSION_STARTED_COOKIE, signSessionStart } fro
 
 export interface FormState {
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
 }
 
 const GENERIC_LOGIN_ERROR = "E-mail ou senha incorretos.";
@@ -86,7 +88,7 @@ export async function verifyMfaAction(_prev: FormState, formData: FormData): Pro
     factorId: formData.get("factorId"),
     code: String(formData.get("code") ?? "").replace(/\s/g, ""),
   });
-  if (!parsed.success) return { error: "Digite os 6 números do aplicativo." };
+  if (!parsed.success) return { error: "Digite os 6 números do aplicativo.", field: "code" };
   const next = safeNext(String(formData.get("next") ?? ""));
 
   const limitKey = `mfa:${ctx.user.id}`;
@@ -109,7 +111,7 @@ export async function verifyMfaAction(_prev: FormState, formData: FormData): Pro
   });
   if (verifyError) {
     await recordAudit({ admin: ctx.admin, action: "auth.mfa_failed", target: { enrolling } });
-    return { error: "Código incorreto ou vencido. Confira o aplicativo e tente de novo." };
+    return { error: "Código incorreto ou vencido. Confira o aplicativo e tente de novo.", field: "code" };
   }
 
   await reset(limitKey);

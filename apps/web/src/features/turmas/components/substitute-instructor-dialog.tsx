@@ -68,7 +68,7 @@ function SubstituteInstructorForm({
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!instructorId) {
-      toast.error(`Selecione o ${team.lower} substituto.`);
+      setSubmitError(`Selecione o ${team.lower} substituto.`);
       focusField("substitute-instructor");
       return;
     }
@@ -87,6 +87,7 @@ function SubstituteInstructorForm({
       const message = getErrorMessage(err, `Erro ao trocar ${team.lower}.`);
       setSubmitError(message);
       toast.error(message);
+      focusField("substitute-instructor");
     }
   };
 
@@ -146,6 +147,7 @@ function SubstituteInstructorForm({
                 className="w-full"
                 aria-label={`${team.title} substituto`}
                 aria-invalid={submitError ? true : undefined}
+                aria-describedby={submitError ? "substitute-instructor-error" : undefined}
               >
                 <SelectValue placeholder={`Selecione o ${team.lower}`} />
               </SelectTrigger>
@@ -158,7 +160,7 @@ function SubstituteInstructorForm({
               </SelectContent>
             </Select>
             {submitError ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p id="substitute-instructor-error" role="alert" className="text-xs text-destructive">
                 {submitError}
               </p>
             ) : null}
@@ -192,7 +194,7 @@ function SubstituteInstructorForm({
                 Cancelar
               </Button>
             </SheetClose>
-            <Button type="submit" disabled={isPending || !instructorId}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? "Salvando..." : "Confirmar alteração"}
             </Button>
           </div>

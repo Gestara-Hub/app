@@ -6,7 +6,6 @@ import {
   useWatch,
   FormProvider,
   Controller,
-  type Path,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
@@ -21,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Combobox } from "@/components/shared/combobox";
-import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { handleFormApiError } from "@/lib/form-errors";
 import { userProfileLabel } from "@/lib/labels";
 import type { CreateUser, UserProfile, UserView } from "@gestarahub/contracts";
 import { manageableProfiles } from "@/lib/permissions";
@@ -149,14 +148,7 @@ export function UserForm({ user, onSuccess, onCancel, formId }: UserFormProps) {
       }
       onSuccess();
     } catch (error) {
-      const fields = getFieldErrors(error);
-      if (fields && fields.length > 0) {
-        for (const f of fields) {
-          form.setError(f.field as Path<UserFormValues>, { message: f.message });
-        }
-      } else {
-        toast.error(getErrorMessage(error, "Não foi possível salvar o usuário."));
-      }
+      handleFormApiError(error, form, "Não foi possível salvar o usuário.");
     }
   });
 

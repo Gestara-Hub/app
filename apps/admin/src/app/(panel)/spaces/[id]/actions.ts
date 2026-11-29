@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/lib/server/spaces";
@@ -9,6 +10,8 @@ import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/l
 export interface SpaceFormState {
   ok?: boolean;
   error?: string;
+  /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
+  field?: string;
 }
 
 const body = z.string().trim().min(1, "Escreva a anotação.").max(2000, "Use no máximo 2000 caracteres.");
@@ -16,7 +19,7 @@ const body = z.string().trim().min(1, "Escreva a anotação.").max(2000, "Use no
 export async function addNoteAction(_prev: SpaceFormState, formData: FormData): Promise<SpaceFormState> {
   const { admin } = await requireAdmin("spaces:annotate");
   const parsed = z.object({ spaceId: z.string().min(1), body }).safeParse({ spaceId: formData.get("spaceId"), body: formData.get("body") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira a anotação." };
+  if (!parsed.success) return validationFailure(parsed.error, "Confira a anotação.");
   const space = await getSpace(parsed.data.spaceId);
   if (!space) return { error: "Espaço não encontrado." };
   await addSpaceNote({ organizationId: space.id, adminId: admin.id, adminName: admin.name, body: parsed.data.body });

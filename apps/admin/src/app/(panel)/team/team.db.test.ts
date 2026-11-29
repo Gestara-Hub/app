@@ -63,11 +63,11 @@ describe("convite", () => {
     // Convidado ainda nao entra pelo login normal.
     jar.clear();
     const { signInAction } = await import("@/app/actions/auth");
-    expect(await signInAction({}, form({ email, password: TEST_PASSWORD }))).toEqual({ error: "E-mail ou senha incorretos." });
+    expect(await signInAction({}, form({ email, password: TEST_PASSWORD }))).toMatchObject({ error: "E-mail ou senha incorretos." });
 
     const { acceptInviteAction } = await import("../../(auth)/accept/actions");
-    expect(await acceptInviteAction({}, form({ token, password: "curta", confirm: "curta" }))).toEqual({ error: "A senha precisa ter 12 ou mais caracteres." });
-    expect(await acceptInviteAction({}, form({ token, password: "Senha-nova-12345", confirm: "outra-senha-12" }))).toEqual({ error: "As senhas não conferem." });
+    expect(await acceptInviteAction({}, form({ token, password: "curta", confirm: "curta" }))).toMatchObject({ error: "A senha precisa ter 12 ou mais caracteres.", field: "password" });
+    expect(await acceptInviteAction({}, form({ token, password: "Senha-nova-12345", confirm: "outra-senha-12" }))).toMatchObject({ error: "As senhas não conferem." });
     expect(await redirectedTo(() => acceptInviteAction({}, form({ token, password: "Senha-nova-12345", confirm: "Senha-nova-12345" })))).toBe("/mfa");
     const [after] = await owner<{ status: string }[]>`select status from platform.admins where email = ${email}`;
     expect(after.status).toBe("active");
@@ -81,7 +81,7 @@ describe("convite", () => {
 
   it("recusa e-mail repetido e quem não é proprietário", async () => {
     const { admin, actions } = await asOwner();
-    expect(await actions.inviteAction({}, form({ name: "Repetido", email: admin.email, role: "platform_viewer" }))).toEqual({ error: "Já existe um administrador com este e-mail." });
+    expect(await actions.inviteAction({}, form({ name: "Repetido", email: admin.email, role: "platform_viewer" }))).toMatchObject({ error: "Já existe um administrador com este e-mail." });
     const support = await createAdminUser("platform_support", "Suporte Equipe");
     admins.push(support);
     await signInAdmin(support);
@@ -99,8 +99,8 @@ describe("trancas e acesso", () => {
 
     expect(await actions.changeRoleAction({}, form({ id: row.id, role: "platform_finance" }))).toEqual({ ok: true, message: "Papel atualizado." });
     expect((await owner<{ role: string }[]>`select role from platform.admins where id = ${row.id}`)[0].role).toBe("platform_finance");
-    expect(await actions.changeRoleAction({}, form({ id: admin.adminId, role: "platform_viewer" }))).toEqual({ error: "Você não pode mudar o seu próprio papel." });
-    expect(await actions.setActiveAction({}, form({ id: admin.adminId, active: "0" }))).toEqual({ error: "Você não pode desativar o seu próprio acesso." });
+    expect(await actions.changeRoleAction({}, form({ id: admin.adminId, role: "platform_viewer" }))).toMatchObject({ error: "Você não pode mudar o seu próprio papel." });
+    expect(await actions.setActiveAction({}, form({ id: admin.adminId, active: "0" }))).toMatchObject({ error: "Você não pode desativar o seu próprio acesso." });
 
     expect(await actions.setActiveAction({}, form({ id: row.id, active: "0" }))).toEqual({ ok: true, message: "Acesso desativado." });
     expect((await owner<{ status: string }[]>`select status from platform.admins where id = ${row.id}`)[0].status).toBe("disabled");

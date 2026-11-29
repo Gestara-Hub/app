@@ -52,11 +52,35 @@ export function useCoursePaymentForm(turma: CourseClass): UseFormReturn<CoursePa
   });
 }
 
+/** Ordem dos campos do bloco na tela (foco no primeiro com erro, doc 07 §2.10). */
+const COURSE_FIELDS = ["priceCents", "installments", "firstDueDate"] as const;
+
+/**
+ * Foco no primeiro campo do bloco com erro. O bloco fechado so abre os campos
+ * quando ha erro, entao o `ref` do RHF ainda nao existe no momento do erro:
+ * tenta de novo depois de desenhar.
+ */
+function focusFirstCourseError(form: UseFormReturn<CoursePaymentValues>): void {
+  if (typeof window === "undefined") return;
+  window.requestAnimationFrame(() => {
+    const first = COURSE_FIELDS.find((name) => form.getFieldState(name).error);
+    if (!first) return;
+    try {
+      form.setFocus(first);
+    } catch {
+      // Campo sem ref: o erro continua visivel abaixo dele.
+    }
+  });
+}
+
 /** Valida o bloco e devolve a escolha para o servico (ou `null` se ha erro na tela). */
 export async function readCourseChoice(
   form: UseFormReturn<CoursePaymentValues>,
 ): Promise<EnrollmentCourseChoice | null> {
-  if (!(await form.trigger())) return null;
+  if (!(await form.trigger(undefined, { shouldFocus: true }))) {
+    focusFirstCourseError(form);
+    return null;
+  }
   const v = form.getValues();
   return { priceCents: v.priceCents, installments: Number(v.installments), firstDueDate: v.firstDueDate };
 }
@@ -64,9 +88,14 @@ export async function readCourseChoice(
 /** Erros do servico em `course.*` voltam para o campo do bloco. Retorna se mapeou algum. */
 export function applyCourseErrors(form: UseFormReturn<CoursePaymentValues>, error: unknown): boolean {
   const fields = (getFieldErrors(error) ?? []).filter((f) => f.field.startsWith("course."));
-  for (const f of fields) {
-    form.setError(f.field.slice("course.".length) as keyof CoursePaymentValues, { message: f.message });
-  }
+  fields.forEach((f, index) => {
+    form.setError(
+      f.field.slice("course.".length) as keyof CoursePaymentValues,
+      { message: f.message },
+      { shouldFocus: index === 0 },
+    );
+  });
+  if (fields.length > 0) focusFirstCourseError(form);
   return fields.length > 0;
 }
 

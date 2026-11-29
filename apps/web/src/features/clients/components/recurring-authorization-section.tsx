@@ -6,7 +6,9 @@ import { toast } from "@/lib/toast";
 import { AlertTriangle, FlaskConical, Lock, Repeat } from "lucide-react";
 import type { RecurringAuthorizationStatus } from "@gestarahub/contracts";
 import { formatCents, formatDateTime } from "@gestarahub/core/format";
-import { getErrorMessage } from "@gestarahub/core/api-error";
+import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
+import { fieldAria, fieldErrorId } from "@/components/form/field-shell";
+import { focusField } from "@/lib/form-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,6 +89,7 @@ export function RecurringAuthorizationSection({
   const [limitCents, setLimitCents] = useState<number | null>(
     planPriceCents ?? null,
   );
+  const [limitError, setLimitError] = useState<string | undefined>();
 
   if (!hasOnline) {
     return (
@@ -122,14 +125,17 @@ export function RecurringAuthorizationSection({
 
   const startRequest = () => {
     setLimitCents(planPriceCents ?? null);
+    setLimitError(undefined);
     setRequesting(true);
   };
 
   const sendRequest = () => {
     if (!limitCents || limitCents <= 0) {
-      toast.error("Informe um limite maior que zero.");
+      setLimitError("Informe um limite maior que zero.");
+      focusField("recurring-limit");
       return;
     }
+    setLimitError(undefined);
     requestMut.mutate(
       { studentId, maxAmountCents: limitCents },
       {
@@ -139,13 +145,22 @@ export function RecurringAuthorizationSection({
             "Solicitação enviada. Aguardando a autorização do aluno.",
           );
         },
-        onError: (err) =>
+        onError: (err) => {
+          const fieldError = getFieldErrors(err)?.find(
+            (f) => f.field === "maxAmountCents",
+          );
+          if (fieldError) {
+            setLimitError(fieldError.message);
+            focusField("recurring-limit");
+            return;
+          }
           toast.error(
             getErrorMessage(
               err,
               "Não foi possível solicitar o Pix Automático.",
             ),
-          ),
+          );
+        },
       },
     );
   };
@@ -276,9 +291,10 @@ export function RecurringAuthorizationSection({
                       placeholder="0,00"
                       className="pl-9"
                       value={centsToInput(limitCents)}
-                      onChange={(e) =>
-                        setLimitCents(digitsToCents(e.target.value))
-                      }
+                      onChange={(e) => {
+                        setLimitCents(digitsToCents(e.target.value));
+                        setLimitError(undefined);
+                      }}
                       onKeyDown={(e) => {
                         // Enter aqui nao salva o cadastro do aluno.
                         if (e.key === "Enter") {
@@ -287,8 +303,18 @@ export function RecurringAuthorizationSection({
                         }
                       }}
                       disabled={requestMut.isPending}
+                      {...fieldAria("recurring-limit", limitError)}
                     />
                   </div>
+                  {limitError ? (
+                    <p
+                      id={fieldErrorId("recurring-limit")}
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
+                      {limitError}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-2">
                   <Button
