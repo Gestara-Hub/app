@@ -200,6 +200,7 @@ export const queryKeys = {
   },
   subscription: {
     detail: ["subscription"] as const,
+    pendingCheckout: ["subscription", "pending-checkout"] as const,
   },
   organization: {
     detail: ["organization"] as const,

@@ -17,7 +17,7 @@ import { recordSubscriptionEvent, systemAuthor, type PlanAuthor } from "./subscr
  * `subscription` (world/tables, SERVER_WRITTEN).
  */
 
-const PAID_STATUSES = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
+export const PAID_STATUSES = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
 
 export async function readOrganizationSubscription(
   admin: SupabaseClient,
@@ -89,6 +89,12 @@ export async function confirmSubscriptionPayment(
     changedAt: new Date().toISOString(),
   };
   await writeOrganizationSubscription(admin, organizationId, subscription);
+  // Pix de outro checkout ainda pendente (pagou um QR, o outro ficou): sai do Asaas.
+  const otherPending = current?.pendingCheckout;
+  if (otherPending && otherPending.asaasSubscriptionId !== asaasSubscription.id) {
+    const { cancelPendingCheckoutInAsaas } = await import("./pendingCheckout");
+    await cancelPendingCheckoutInAsaas(otherPending.asaasSubscriptionId);
+  }
   await recordActivation(admin, organizationId, author, current, subscription, payment.id);
   await notifyPlanPaid(admin, organizationId, "activated", subscription);
   await queuePlanInvoice(admin, invoice);

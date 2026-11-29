@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isSupabaseOrganization } from "@/lib/session";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAppRouter } from "@/lib/use-app-router";
@@ -50,7 +51,7 @@ import { useOrganization, useUnit } from "@/features/settings";
 import { subscriptionTierLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { browserPaymentsTestMode } from "@/lib/payments-test-mode";
-import { useSubscriptionCheckout } from "../hooks/use-subscription-checkout";
+import { usePendingCheckoutPix, useSubscriptionCheckout } from "../hooks/use-subscription-checkout";
 import {
   subscriptionCheckoutSchema,
   type SubscriptionCheckoutFormValues,
@@ -193,6 +194,30 @@ export function SubscriptionCheckoutView() {
     payload: string;
   } | null>(null);
 
+  // Pix gerado antes e ainda nao pago (27/11/2026): reabre o QR uma vez, em vez de
+  // mostrar o formulario e criar outra assinatura. Outro plano no link: formulario
+  // (gerar de novo cancela o pendente no Asaas).
+  const pendingPix = usePendingCheckoutPix(isSupabaseOrganization(currentUser.organizationId));
+  const [restoredPending, setRestoredPending] = useState(false);
+  // Ajuste de estado na renderizacao (sem efeito): roda uma vez, quando a resposta chega.
+  const pendingData = pendingPix.data;
+  if (!restoredPending && pendingData?.pending && step === "config") {
+    setRestoredPending(true);
+    if (pendingData.paid) {
+      setStep("success");
+    } else if (pendingData.tier === selectedTier) {
+      setInterval(pendingData.interval);
+      setBillingType("PIX");
+      setPixData({
+        subscriptionId: pendingData.subscriptionId,
+        paymentId: pendingData.paymentId,
+        encodedImage: pendingData.encodedImage ?? "",
+        payload: pendingData.payload,
+      });
+      setStep("pix_awaiting");
+    }
+  }
+
   // Confere o Pix enquanto aguarda o pagamento (pausa com a aba escondida).
   usePaymentPolling(async () => {
     if (!pixData?.paymentId) return true;
@@ -287,6 +312,11 @@ export function SubscriptionCheckoutView() {
       });
 
       if (!result.success) {
+        // Dado recusado pelo Asaas (CPF, cartao): o erro fica no campo, com foco.
+        if (result.field && result.error) {
+          form.setError(result.field, { message: result.error }, { shouldFocus: true });
+          return;
+        }
         toast.error(result.error || "Não foi possível gerar a assinatura.");
         return;
       }
@@ -366,98 +396,52 @@ export function SubscriptionCheckoutView() {
             </div>
           </div>
 
-          {/* Destaque para o Próximo Passo: WhatsApp oficial */}
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs mt-0.5">
-                <Smartphone className="size-5" />
-              </div>
+          {/* Sem caixa dentro do cartao (27/11/2026): proximo passo e beneficios em lista com divisorias. */}
+          <div className="flex flex-col gap-4 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Smartphone className="mt-0.5 size-5 shrink-0 text-primary" />
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-xs font-bold text-foreground">Próximo passo recomendado</p>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
-                  Conecte o número do seu espaço para que cobranças, avisos de aula e boas-vindas saiam sozinhos pelo WhatsApp oficial.
+                <p className="text-sm font-semibold text-foreground">Próximo passo: WhatsApp oficial</p>
+                <p className="text-sm text-muted-foreground">
+                  Conecte o número do espaço para cobranças, avisos e boas-vindas saírem sozinhos.
                 </p>
-                <p className="text-xs font-medium text-amber-700 dark:text-amber-300 leading-relaxed max-w-sm">
-                  As mensagens automáticas são cobradas pela Meta, no cartão da sua conta do WhatsApp. O GestaraHub não cobra por elas.
+                <p className="text-xs text-muted-foreground">
+                  As mensagens são cobradas pela Meta, no cartão da sua conta do WhatsApp.
                 </p>
               </div>
             </div>
-            <Button
-              type="button"
-              onClick={() => router.push("/communication?tab=connection")}
-              size="sm"
-              className="w-full sm:w-auto shrink-0 font-bold text-xs gap-1.5 shadow-xs"
-            >
+            <Button type="button" onClick={() => router.push("/communication?tab=connection")} className="w-full shrink-0 sm:w-auto">
               Conectar agora
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-4" />
             </Button>
           </div>
 
-          {/* Grid com outros benefícios liberados */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider text-left">
-              Outros superpoderes liberados:
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-              <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-1.5">
-                <div className="flex size-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Zap className="size-4" />
-                </div>
-                <p className="text-xs font-bold text-foreground">Taxa online de 1%</p>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  No lugar de 1,5% do Grátis, de R$ 0,69 a R$ 6,90 por cobrança paga online.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-1.5">
-                <div className="flex size-7 items-center justify-center rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <ShieldCheck className="size-4" />
-                </div>
-                <p className="text-xs font-bold text-foreground">Relatórios Gerenciais</p>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Acompanhamento mensal de inadimplência, retenção de alunos e DRE.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-1.5">
-                <div className="flex size-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <Crown className="size-4" />
-                </div>
-                <p className="text-xs font-bold text-foreground">Certificados em PDF</p>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Emissão de diplomas oficiais com código de validação para cursos.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-1.5">
-                <div className="flex size-7 items-center justify-center rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                  <Ticket className="size-4" />
-                </div>
-                <p className="text-xs font-bold text-foreground">Inscrição em evento por link</p>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  A pessoa se inscreve sozinha, recebe o ingresso e entra pelo QR code.
-                </p>
-              </div>
-            </div>
+          <div className="space-y-1 border-t border-border/60 pt-5">
+            <p className="text-sm font-semibold text-foreground">Também liberado</p>
+            <ul className="divide-y divide-border/60">
+              {[
+                { icon: Zap, tone: "text-emerald-600 dark:text-emerald-400", title: "Taxa online de 1%", text: "No lugar de 1,5% do Grátis, de R$ 0,69 a R$ 6,90 por cobrança." },
+                { icon: ShieldCheck, tone: "text-blue-600 dark:text-blue-400", title: "Relatórios gerenciais", text: "Inadimplência, retenção de alunos e resultado do mês." },
+                { icon: Crown, tone: "text-amber-600 dark:text-amber-400", title: "Certificados em PDF", text: "Com código de validação, para cursos e graduações." },
+                { icon: Ticket, tone: "text-violet-600 dark:text-violet-400", title: "Inscrição em evento por link", text: "A pessoa se inscreve, recebe o ingresso e entra pelo QR code." },
+              ].map(({ icon: Icon, tone, title, text }) => (
+                <li key={title} className="flex items-start gap-3 py-3">
+                  <Icon className={`mt-0.5 size-4 shrink-0 ${tone}`} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">{title}</p>
+                    <p className="text-sm text-muted-foreground">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Rodapé de navegação */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 border-t border-border/60">
-            <Button
-              type="button"
-              onClick={() => router.push("/dashboard")}
-              className="w-full sm:w-auto px-6 font-bold text-xs"
-            >
+            <Button type="button" onClick={() => router.push("/dashboard")} className="w-full sm:w-auto">
               Ir para o painel principal
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/plans")}
-              className="w-full sm:w-auto px-6 font-semibold text-xs"
-            >
+            <Button type="button" variant="outline" onClick={() => router.push("/plans")} className="w-full sm:w-auto">
               Ver detalhes do plano
             </Button>
           </div>
@@ -892,61 +876,62 @@ export function SubscriptionCheckoutView() {
                           </span>
                         </div>
 
+                        {/* Nome primeiro e inteiro; numero com validade e CVV estreitos ao lado (27/11/2026). */}
                         <div className="space-y-3">
                           <Controller
                             control={form.control}
-                            name="cardNumber"
+                            name="cardHolder"
                             render={({ field, fieldState }) => (
                               <FieldShell
-                                id="cardNumber"
-                                label="Número do Cartão"
+                                id="cardHolder"
+                                label="Nome no Cartão"
                                 error={fieldState.error?.message}
                                 required
                               >
                                 <Input
-                                  id="cardNumber"
-                                  placeholder="0000 0000 0000 0000"
-                                  maxLength={19}
-                                  className="text-base md:text-sm font-mono"
+                                  id="cardHolder"
+                                  placeholder="NOME COMO NO CARTÃO"
+                                  className="text-base md:text-sm uppercase"
                                   value={field.value || ""}
                                   onChange={(e) =>
-                                    field.onChange(maskCardNumber(e.target.value))
+                                    field.onChange(e.target.value.toUpperCase())
                                   }
                                   onBlur={field.onBlur}
                                   ref={field.ref}
-                                  {...fieldAria("cardNumber", fieldState.error?.message)}
+                                  {...fieldAria("cardHolder", fieldState.error?.message)}
                                 />
                               </FieldShell>
                             )}
                           />
 
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div className="sm:col-span-1">
-                              <Controller
-                                control={form.control}
-                                name="cardHolder"
-                                render={({ field, fieldState }) => (
-                                  <FieldShell
-                                    id="cardHolder"
-                                    label="Nome no Cartão"
-                                    error={fieldState.error?.message}
-                                    required
-                                  >
-                                    <Input
-                                      id="cardHolder"
-                                      placeholder="NOME COMO NO CARTÃO"
-                                      className="text-base md:text-sm uppercase"
-                                      value={field.value || ""}
-                                      onChange={(e) =>
-                                        field.onChange(e.target.value.toUpperCase())
-                                      }
-                                      onBlur={field.onBlur}
-                                      ref={field.ref}
-                                      {...fieldAria("cardHolder", fieldState.error?.message)}
-                                    />
-                                  </FieldShell>
-                                )}
-                              />
+                          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_6rem]">
+                            <div className="col-span-2 sm:col-span-1">
+                            <Controller
+                              control={form.control}
+                              name="cardNumber"
+                              render={({ field, fieldState }) => (
+                                <FieldShell
+                                  id="cardNumber"
+                                  label="Número do Cartão"
+                                  error={fieldState.error?.message}
+                                  required
+                                >
+                                  <Input
+                                    id="cardNumber"
+                                    placeholder="0000 0000 0000 0000"
+                                    maxLength={19}
+                                    className="text-base md:text-sm font-mono"
+                                    value={field.value || ""}
+                                    onChange={(e) =>
+                                      field.onChange(maskCardNumber(e.target.value))
+                                    }
+                                    onBlur={field.onBlur}
+                                    ref={field.ref}
+                                    {...fieldAria("cardNumber", fieldState.error?.message)}
+                                  />
+                                </FieldShell>
+                              )}
+                            />
                             </div>
 
                             <Controller
@@ -955,13 +940,13 @@ export function SubscriptionCheckoutView() {
                               render={({ field, fieldState }) => (
                                 <FieldShell
                                   id="cardExpiry"
-                                  label="Validade (MM/AA)"
+                                  label="Validade"
                                   error={fieldState.error?.message}
                                   required
                                 >
                                   <Input
                                     id="cardExpiry"
-                                    placeholder="12/28"
+                                    placeholder="MM/AA"
                                     maxLength={5}
                                     className="text-base md:text-sm font-mono"
                                     value={field.value || ""}
@@ -1048,24 +1033,23 @@ export function SubscriptionCheckoutView() {
 
           {/* MODO PIX: AGUARDANDO PAGAMENTO */}
           {step === "pix_awaiting" && pixData && (
+            // Sem caixa dentro do cartao (27/11/2026): aviso em linha, QR solto e simulacao em linha.
             <Card className="border bg-card shadow-sm p-6 sm:p-8 space-y-6">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-start gap-3">
+              <div className="flex items-start gap-3">
                 <Clock className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs">
-                  <p className="font-bold text-foreground">
-                    Aguardando confirmação do pagamento
-                  </p>
+                <div className="space-y-1 text-sm">
+                  <p className="font-semibold text-foreground">Aguardando confirmação do pagamento</p>
                   <p className="text-muted-foreground">
-                    Abra o aplicativo do seu banco, escolha <strong>Pix</strong> e escaneie o QR Code ou utilize o código Copia e Cola abaixo.
-                    A liberação ocorre automaticamente em poucos segundos após o pagamento.
+                    Abra o app do seu banco, escolha <strong>Pix</strong> e escaneie o QR Code ou use o Copia e Cola.
+                    A liberação é automática logo após o pagamento.
                   </p>
                 </div>
               </div>
 
-              {/* QR Code Container */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-8 p-6 rounded-xl border border-border/80 bg-muted/20">
+              <div className="flex flex-col sm:flex-row items-center gap-8 border-t border-border/60 pt-6">
                 <div className="flex flex-col items-center gap-2">
-                  <div className="rounded-xl border-2 border-primary/40 bg-white p-3 shadow-md">
+                  {/* Fundo branco: o QR precisa dele para ser lido no tema escuro. */}
+                  <div className="rounded-lg bg-white p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`data:image/png;base64,${pixData.encodedImage}`}
@@ -1073,48 +1057,41 @@ export function SubscriptionCheckoutView() {
                       className="size-48 sm:size-52 object-contain"
                     />
                   </div>
-                  <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <QrCode className="size-3" />
                     QR Code do Pix
                   </span>
                 </div>
 
-                <div className="flex-1 space-y-4 max-w-sm">
+                <div className="w-full flex-1 space-y-4 sm:max-w-sm">
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-foreground">
-                      Valor da Assinatura:
-                    </p>
-                    <p className="text-3xl font-extrabold text-foreground tracking-tight">
-                      {totalCharged}
-                    </p>
+                    <p className="text-sm font-medium text-muted-foreground">Valor da assinatura</p>
+                    <p className="text-3xl font-extrabold text-foreground tracking-tight">{totalCharged}</p>
                     <p className="text-xs text-muted-foreground">
-                      Plano {planName} ({isYearly ? "Faturamento Anual" : "Faturamento Mensal"})
+                      Plano {planName} ({isYearly ? "faturamento anual" : "faturamento mensal"})
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label className="text-xs font-semibold text-muted-foreground">
-                      Pix Copia e Cola:
+                  <div className="space-y-1.5">
+                    <Label htmlFor="plan-pix-payload" className="text-sm font-medium text-muted-foreground">
+                      Pix Copia e Cola
                     </Label>
-                    <div className="relative">
+                    <div className="flex gap-2">
                       <Input
+                        id="plan-pix-payload"
                         readOnly
                         value={pixData.payload}
-                        className="font-mono text-[11px] h-9 pr-24 bg-muted/60"
+                        className="min-w-0 flex-1 font-mono text-base md:text-sm"
                       />
-                      <Button
-                        type="button"
-                        onClick={handleCopyPix}
-                        className="absolute right-1 top-1 h-7 text-[11px] gap-1 font-bold shadow-2xs"
-                      >
-                        <Copy className="size-3" />
-                        <span>Copiar</span>
+                      <Button type="button" variant="outline" onClick={handleCopyPix} className="shrink-0">
+                        <Copy className="size-4" />
+                        Copiar
                       </Button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
-                    <Loader2 className="size-3.5 animate-spin text-primary" />
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin text-primary" />
                     <span>Verificando o recebimento...</span>
                   </div>
                 </div>
@@ -1122,30 +1099,28 @@ export function SubscriptionCheckoutView() {
 
               {/* Simular o pagamento: so com o Asaas de testes (lib/payments-test-mode) */}
               {browserPaymentsTestMode() ? (
-                <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs">
-                    <FlaskConical className="size-4 text-primary shrink-0" />
-                    <span className="text-muted-foreground">
-                      <strong>Ambiente de Homologação (Sandbox):</strong> Quer simular o pagamento imediatamente sem escanear pelo banco?
-                    </span>
-                  </div>
+                <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <FlaskConical className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <span>Ambiente de testes: simule o pagamento sem usar o banco.</span>
+                  </p>
 
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleSimulateSandboxPayment}
                     disabled={simulatePayment.isPending}
-                    className="text-xs font-bold gap-1.5 h-8 shrink-0 border-primary/40 hover:bg-primary/10 shadow-2xs"
+                    className="shrink-0"
                   >
                     {simulatePayment.isPending ? (
                       <>
-                        <Loader2 className="size-3.5 animate-spin" />
+                        <Loader2 className="size-4 animate-spin" />
                         <span>Confirmando...</span>
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 className="size-3.5 text-emerald-600" />
-                        <span>Simular Pagamento no Asaas</span>
+                        <CheckCircle2 className="size-4 text-emerald-600" />
+                        <span>Simular pagamento no Asaas</span>
                       </>
                     )}
                   </Button>

@@ -3,11 +3,13 @@ export { updateOrganizationSubscriptionAction } from "./subscriptionActions";
 export {
   checkAsaasSubscriptionPaymentAction,
   createAsaasSubscriptionCheckoutAction,
+  getPendingCheckoutPixAction,
   getPendingSubscriptionPixAction,
   simulateAsaasSubscriptionPaymentAction,
 } from "./subscriptionCheckoutActions";
 export type {
   CreateSubscriptionInput,
+  PendingCheckoutPixResult,
   SubscriptionCheckoutResult,
   SubscriptionPendingPixResult,
 } from "./subscriptionCheckoutActions";

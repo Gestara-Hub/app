@@ -207,6 +207,16 @@ Os gatilhos de upgrade são contextuais e aparecem no ponto exato do atrito manu
 
 - **Histórico do plano (23/10/2026):** cada mudança vira uma linha em `subscription_events` e a mesma frase na Auditoria, com quem fez (pessoa, rotina ou parceiro de pagamentos). Aparece em Configurações → Plano. Ver doc `technical/23`.
 
+### Pix do checkout pendente (27/11/2026)
+
+Antes, escolher Pix no checkout criava a assinatura no Asaas e não guardava nada no espaço: sair e voltar mostrava o formulário, gerar de novo criava outra assinatura, e as anteriores seguiam vivas no Asaas gerando cobrança todo mês (e um QR antigo pago cobrava em dobro).
+
+- O Pix gerado fica em `subscription.pendingCheckout` (assinatura e cobrança no Asaas, plano, ciclo e data), sem mudar o Grátis ou a cortesia.
+- **Voltar ao checkout:** com Pix pendente do mesmo plano e ainda em aberto, a tela abre direto no QR (`getPendingCheckoutPixAction`). Pago com a tela fechada: liga o plano e mostra a confirmação. Cancelado ou apagado no Asaas: some.
+- **Gerar outro** (outro plano, ciclo ou cartão): a assinatura pendente é cancelada no Asaas antes de criar a nova. **Pagar outro QR:** o pendente que sobrou é cancelado na ativação.
+- **Esquecido por 3 dias:** a rotina diária confere; pago (aviso perdido), liga o plano; senão, cancela no Asaas e tira do plano (`expireStalePendingCheckouts` em `services/server/pendingCheckout.ts`).
+- As assinaturas que sobraram antes disso (testes no sandbox) saem à mão no Asaas.
+
 ### Pendente
 - **Antes de produção:** cadastrar o webhook na conta principal do Asaas, com os eventos de cobrança e de assinatura e o mesmo token (`ASAAS_WEBHOOK_SECRET`). Hoje o webhook é cadastrado só nas subcontas. Sem ele, a rotina diária ainda confere a renovação, mas o upgrade pago com a tela fechada só liga na próxima conferência.
 
