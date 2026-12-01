@@ -9,7 +9,13 @@ import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";
 import { BrowserErrorReporter } from "@/features/auth/components/browser-error-reporter";
 import appIcon from "@/assets/icon.svg";
-import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/config/site";
+import {
+  GOOGLE_SITE_VERIFICATION,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SEO_TITLE,
+  SITE_URL,
+} from "@/config/site";
 import { PRE_PAINT_VIEW_MODE_SCRIPT } from "@/components/shared/list/view-mode-script";
 
 const geistSans = Geist({
@@ -24,8 +30,9 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: SITE_NAME,
-  description: `${SITE_TAGLINE}: turmas, chamada, mensalidades e evolução dos alunos.`,
+  title: `${SITE_NAME} | ${SITE_SEO_TITLE}`,
+  description: SITE_DESCRIPTION,
+  verification: GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : undefined,
   // O iPhone so aceita PNG na tela de inicio, em quadrado cheio (ele arredonda).
   icons: { icon: appIcon.src, shortcut: appIcon.src, apple: "/icons/apple-touch-icon.png" },
   // Aberto pela tela de inicio do iPhone: sem a barra do Safari (PWA, doc technical/10).

@@ -26,7 +26,9 @@ export function LandingHero() {
           <h1 className="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl text-foreground leading-[1.15]">
             <span className="block text-balance">Chega de caderno e planilha.</span>
             <span className="block">Gestão simples para</span>
-            <span className="sr-only">quem ensina.</span>
+            <span className="sr-only">
+              quem ensina: academias de luta, estúdios de pilates, aulas particulares, escolas de música, idiomas, dança e cursos livres.
+            </span>
             <span aria-hidden="true" className="block text-primary">
               <TypewriterText
                 words={[
@@ -42,6 +44,11 @@ export function LandingHero() {
               />
             </span>
           </h1>
+
+          {/* Subtitulo semantico: contexto imediato para o visitante e para buscadores */}
+          <p className="mx-auto max-w-2xl text-pretty text-sm sm:text-base md:text-lg text-muted-foreground">
+            Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix automático — para aulas em grupo ou particulares.
+          </p>
 
           {/* CTA Group */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">

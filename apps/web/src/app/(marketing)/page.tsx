@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
-import { LandingView } from "@/features/landing";
+import { buildHomeJsonLd, JsonLdScript, LandingView } from "@/features/landing";
 import { getCurrentUser } from "@/features/auth/get-current-user";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/config/site";
+import {
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_SEO_TITLE,
+} from "@/config/site";
 
-const title = `${SITE_NAME} | ${SITE_TAGLINE}`;
+const title = `${SITE_NAME} | ${SITE_SEO_TITLE}`;
 
 export const metadata: Metadata = {
   title,
   description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  robots: { index: true, follow: true },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -24,5 +31,10 @@ export const metadata: Metadata = {
 // cadastro trocava o nome e o e-mail do dono atual.
 export default async function LandingPage() {
   const user = await getCurrentUser();
-  return <LandingView signedInName={user?.name} />;
+  return (
+    <>
+      <JsonLdScript data={buildHomeJsonLd()} />
+      <LandingView signedInName={user?.name} />
+    </>
+  );
 }
