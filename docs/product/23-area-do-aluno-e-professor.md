@@ -23,7 +23,7 @@ O GestaraHub adota o modelo de **três pontas integradas**:
 - **ALU-01 (Check-in e Reserva de Vagas):** Reserva prévia de lugar na aula com limite de lotação e fila de espera automática.
 - **ALU-02 (Histórico de Frequência e Presenças):** Calendário visual de aulas concluídas, percentual de assiduidade e sequência de treinos (*streak*).
 - **ALU-03 (Cancelamento de Presença):** Cancelamento com antecedência para liberar a vaga a quem está na fila de espera.
-- **ALU-04 (Banco de Reposições):** Gestão e agendamento de aulas perdidas com créditos de reposição.
+- ~~**ALU-04 (Banco de Reposições):** Gestão e agendamento de aulas perdidas com créditos de reposição.~~ **Fora do escopo:** reposição de aula foi removida do produto (docs 11 e 15); não voltar sem nova decisão.
 - **ALU-05 (Carteirinha Digital / QR Code):** Identificação visual para catracas, totens ou conferência rápida na recepção.
 
 #### B. Graduação, Pedagogia e Evolução
@@ -57,7 +57,7 @@ O GestaraHub adota o modelo de **três pontas integradas**:
 ### 2.2 Área do Professor / Instrutor (Mobile Tatame)
 
 #### A. Operação de Aula e Tatame
-- **PRF-01 (Chamada Rápida com 1 Toque):** Presença, falta, reposição e aula avulsa em poucos segundos.
+- **PRF-01 (Chamada Rápida com 1 Toque):** Presença, falta e aula avulsa em poucos segundos (sem reposição, fora do escopo pelos docs 11 e 15).
 - **PRF-02 (Chamada com Feedback Sonoro):** Sons distintos de confirmação para agilizar a chamada no tatame.
 - **PRF-03 (Modo Offline com Sincronização):** Realização da chamada mesmo sem sinal de internet na sala; sincroniza automaticamente ao reconectar.
 - **PRF-04 (Fotos dos Alunos na Lista):** Identificação visual rápida de alunos recém-matriculados.
@@ -107,7 +107,6 @@ O GestaraHub adota o modelo de **três pontas integradas**:
 | **Pagamento com 1 clique no app (Pix e Cartão)** | — | ✅ | ✅ | **Poderoso no Pro:** sem atrito, zera a inadimplência. |
 | **Reserva antecipada de vaga e fila de espera** | — | ✅ | ✅ | Evita salas/tatames lotados em horários de pico. |
 | **Cancelamento antecipado com liberação de vaga** | — | ✅ | ✅ | Aluno que não vai avisa e libera a vaga para outro da fila. |
-| **Banco e agendamento de reposições** | — | ✅ | ✅ | O sistema controla sozinho os créditos de aula perdida. |
 | **Download de Certificados Digitais com validação QR** | — | ✅ | ✅ | Gera valor para cursos, workshops e graduações. |
 | **Lembretes e avisos automáticos no WhatsApp** | — | ✅ | ✅ | Robô da academia avisa sobre aulas, vencimentos e eventos. |
 | **Lojinha de produtos internos no app** | — | ✅ | ✅ | Aluno compra kimonos, produtos e acessórios para retirar. |
