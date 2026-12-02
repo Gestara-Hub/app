@@ -8,7 +8,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:32
 export const SITE_TAGLINE = "Gestão simples para quem ensina";
 export const SITE_SEO_TITLE = "Sistema de Gestão de Turmas, Alunos e Mensalidades";
 export const SITE_DESCRIPTION =
-  "Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix automático. Para academias de luta, pilates, dança, música, idiomas e cursos livres. Plano grátis, sem cartão.";
+  "Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix de baixa automática. Para academias de luta, pilates, dança, música, idiomas e cursos livres. Plano grátis, sem cartão.";
 export const SITE_KEYWORDS = [
   "sistema de gestão de turmas",
   "sistema para controle de alunos e mensalidades",

@@ -40,7 +40,7 @@ export const LANDING_FAQS: readonly LandingFaqItem[] = [
   {
     question: "Como funciona a evolução dos alunos?",
     answer:
-      "Você escolhe a trilha de cada modalidade: faixas, níveis, módulos ou fases. O sistema conta as aulas e avisa quem já pode avançar.",
+      "Você escolhe a trilha de cada modalidade: faixas, níveis, módulos ou fases. O sistema conta as aulas e mostra quem já pode avançar.",
   },
   {
     question: "Dá para vender curso com valor fechado ou pacote de aulas?",
@@ -60,7 +60,7 @@ export const LANDING_FAQS: readonly LandingFaqItem[] = [
   {
     question: "Como funciona o pagamento online? Tem custo?",
     answer:
-      "É opcional, também no plano grátis. Você ativa uma conta de recebimento e gera Pix ou link de cartão em cada cobrança. Quando o aluno paga, a cobrança baixa sozinha. Há uma taxa só quando o aluno paga; sem pagamento, nada é cobrado.",
+      "É opcional, também no plano grátis. Você ativa uma conta de recebimento e gera Pix ou link de cartão em cada cobrança. Quando o aluno paga, a cobrança baixa sozinha. Há uma taxa só quando o aluno paga, e o saque é grátis até 30 vezes no mês.",
   },
   {
     question: "Para onde vai o dinheiro?",

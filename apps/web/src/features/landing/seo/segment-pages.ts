@@ -30,7 +30,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     shortLabel: "Academias de luta",
     seoTitle: "Sistema para Academia de Lutas, Jiu-Jitsu e Artes Marciais",
     metaDescription:
-      "Sistema de gestão de turmas para academias de luta, jiu-jitsu, judô e muay thai. Chamada no celular, controle de faixas e graduação, mensalidades e Pix automático. Plano grátis.",
+      "Sistema de gestão de turmas para academias de luta, jiu-jitsu, judô e muay thai. Chamada no celular, controle de faixas e graduação, mensalidades com Pix de baixa automática. Plano grátis.",
     keywords: [
       "sistema para academia de lutas",
       "sistema para academia de jiu-jitsu",
@@ -41,12 +41,12 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     badge: "Lutas e artes marciais",
     headline: "Sistema de gestão para academias de luta e artes marciais",
     subtitle:
-      "Organize turmas de jiu-jitsu, muay thai, judô, boxe e karatê. Faça chamada no celular, acompanhe aulas para troca de faixa e receba mensalidades com Pix automático.",
+      "Organize turmas de jiu-jitsu, muay thai, judô, boxe e karatê. Faça chamada no celular, acompanhe aulas para troca de faixa e receba mensalidades por Pix com baixa automática.",
     pains: [
       {
         title: "Contar aulas no caderno para graduação",
         description:
-          "O GestaraHub conta automaticamente a frequência em cada faixa e avisa quais alunos já cumpriram os requisitos para graduar.",
+          "O GestaraHub conta automaticamente a frequência em cada faixa e mostra quais alunos já cumpriram os requisitos para graduar.",
       },
       {
         title: "Cobrar mensalidade atrasada no WhatsApp",
@@ -56,7 +56,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Aula experimental perdida no meio do tatame",
         description:
-          "Registre alunos experimentais e avulsos direto na chamada do celular, sem precisar interromper o treino.",
+          "Inclua alunos experimentais e avulsos direto na chamada pelo celular, sem precisar interromper o treino.",
       },
     ],
     highlights: [
@@ -71,14 +71,14 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Cada instrutor acessa só suas turmas, marca presença com um toque e não vê os dados financeiros da academia.",
       },
       {
-        title: "Mensalidades, planos e Pix automático",
+        title: "Mensalidades, planos e Pix com baixa automática",
         description:
-          "Controle planos mensais, trimestrais ou aulas avulsas com emissão de cobrança online e baixa automática na hora do pagamento.",
+          "Controle planos mensais, quinzenais ou semanais e aulas avulsas, com cobrança online e baixa automática na hora do pagamento.",
       },
       {
         title: "Repasse de instrutores sem planilha",
         description:
-          "Configure repasse fixo, por aula dada, por aluno ativo ou percentual do recebido e feche o mês com um clique.",
+          "Configure repasse fixo, por aula dada, por aluno ativo ou percentual do recebido e veja o fechamento de cada um pronto no fim do mês.",
       },
     ],
     faqs: [
@@ -105,7 +105,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     shortLabel: "Studios de pilates e yoga",
     seoTitle: "Sistema de Gestão para Studio de Pilates e Yoga",
     metaDescription:
-      "Sistema de gestão de turmas e horários para studios de pilates e yoga. Controle vagas por aparelho, reposições, pacotes de aulas, chamada no celular e mensalidades com Pix.",
+      "Sistema de gestão de turmas e horários para studios de pilates e yoga. Controle vagas por turma, pacotes de aulas, lista de espera, chamada no celular e mensalidades com Pix.",
     keywords: [
       "sistema para studio de pilates",
       "sistema de gestão para pilates",
@@ -116,15 +116,15 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     badge: "Pilates e yoga",
     headline: "Sistema de gestão para studios de pilates e yoga",
     subtitle:
-      "Controle vagas por horário e aparelho, reposições, evolução física dos alunos e mensalidades ou pacotes de aulas — tudo no celular e sem planilhas.",
+      "Controle vagas por turma, lista de espera, evolução física dos alunos e mensalidades ou pacotes de aulas — tudo no celular e sem planilhas.",
     pains: [
       {
         title: "Turma lotada por erro de agendamento",
         description:
-          "Defina o limite exato de vagas de cada horário (solo, reformer ou individual) e veja em segundos onde ainda há espaço.",
+          "Defina o limite de vagas de cada turma (solo, reformer ou individual) e veja em segundos onde ainda há espaço.",
       },
       {
-        title: "Perder o controle de pacotes e reposições",
+        title: "Perder o controle do saldo de pacotes",
         description:
           "Trabalhe com mensalidade recorrente ou pacote de aulas: a cada presença marcada, o saldo do aluno atualiza sozinho.",
       },
@@ -136,9 +136,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     ],
     highlights: [
       {
-        title: "Grade com limite de vagas por horário",
+        title: "Grade com limite de vagas por turma",
         description:
-          "Organize turmas reduzidas de 3 a 6 alunos ou aulas individuais (1 a 1) com lista de espera quando o horário lota.",
+          "Organize turmas reduzidas de 3 a 6 alunos ou aulas individuais (1 a 1) com lista de espera quando a turma lota.",
       },
       {
         title: "Mensalidades ou pacotes de aulas",
@@ -148,7 +148,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Acompanhamento de evolução do aluno",
         description:
-          "Acompanhe flexibilidade, escala de dor, postura e anotações de cada sessão em uma linha do tempo limpa.",
+          "Acompanhe flexibilidade, escala de dor e anotações de cada sessão em uma linha do tempo limpa.",
       },
       {
         title: "Fechamento de repasse dos instrutores",
@@ -160,7 +160,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         question: "Funciona para turmas pequenas de pilates em aparelho e aulas individuais?",
         answer:
-          "Sim. Você define a capacidade exata de cada horário — 1 vaga para aula particular ou 3, 4 ou 6 vagas para turmas em aparelho.",
+          "Sim. Você define a capacidade de cada turma — 1 vaga para aula particular ou 3, 4 ou 6 vagas para turmas em aparelho.",
       },
       {
         question: "Posso controlar alunos que pagam por pacote de aulas?",
@@ -200,7 +200,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Chamada demorada antes do treino",
         description:
-          "O coach abre o horário no celular, marca quem apareceu em segundos e inclui aluno experimental ou avulso na hora.",
+          "O coach abre a aula no celular e marca quem apareceu em segundos. Experimental e avulso entram na mesma chamada.",
       },
       {
         title: "Planilhas separadas para treino e financeiro",
@@ -269,7 +269,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Alunos matriculados em várias turmas ao mesmo tempo",
         description:
-          "Acompanhe todas as modalidades de cada aluno em uma única ficha, com plano único ou por modalidade.",
+          "Acompanhe todas as modalidades de cada aluno em uma única ficha, com um plano só para todas as turmas.",
       },
       {
         title: "Organizar apresentações, festivais e eventos",
@@ -284,9 +284,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     ],
     highlights: [
       {
-        title: "Turmas por modalidade, faixa etária e nível",
+        title: "Uma turma para cada nível",
         description:
-          "Separe baby class, iniciante, intermediário e avançado com controle claro de vagas e horários.",
+          "Separe baby class, iniciante, intermediário e avançado em turmas próprias, com vagas e horários claros.",
       },
       {
         title: "Chamada no celular e controle de faltas",
@@ -296,7 +296,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Mensalidades, pacotes e cobrança via Pix",
         description:
-          "Gere mensalidades do mês com um clique e receba via Pix ou cartão com baixa automática.",
+          "As mensalidades do mês são geradas sozinhas e você recebe via Pix ou cartão com baixa automática.",
       },
       {
         title: "Gestão de workshops e eventos",
@@ -348,10 +348,10 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Acompanhar em qual módulo cada aluno está",
         description:
-          "Use trilhas de módulos e avaliações para registrar o repertório, notas e evolução de cada estudante.",
+          "Use trilhas de módulos e avaliações para registrar notas, metas e evolução de cada estudante.",
       },
       {
-        title: "Fechar o repasse de vários professores por hora-aula",
+        title: "Fechar o repasse de vários professores por aula",
         description:
           "A chamada registrada pelo professor alimenta automaticamente o cálculo de repasse no fim do mês.",
       },
@@ -363,12 +363,12 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Perfeito para aulas particulares de instrumento e turmas de teoria musical ou prática de banda.",
       },
       {
-        title: "Módulos, notas e emissão de certificados",
+        title: "Módulos, notas e avaliações",
         description:
-          "Acompanhe o progresso por módulos, registre avaliações e emita certificados com código de validação.",
+          "Acompanhe o progresso por módulos e registre as avaliações de cada aluno.",
       },
       {
-        title: "Mensalidades e pacotes com Pix automático",
+        title: "Mensalidades e pacotes com Pix de baixa automática",
         description:
           "Elimine a cobrança manual no WhatsApp: gere o link Pix e deixe o sistema dar baixa sozinho.",
       },
@@ -385,14 +385,14 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Sim. Você pode usar sozinho no plano grátis para organizar horários, chamadas, evolução e mensalidades dos seus alunos.",
       },
       {
-        question: "Consigo emitir certificado de conclusão de módulo?",
+        question: "Consigo lançar notas por módulo?",
         answer:
-          "Sim. O GestaraHub permite emitir certificados com QR Code e página pública de verificação.",
+          "Sim. Você cria avaliações com peso, o sistema calcula a média e mostra quem está apto a avançar.",
       },
       {
-        question: "Dá para controlar reposição de aulas individuais?",
+        question: "Dá para atender aula avulsa e experimental?",
         answer:
-          "Sim. Você registra presença, falta e aulas avulsas ou de reposição direto na agenda.",
+          "Sim. O aluno avulso ou experimental entra direto na chamada da aula, sem matrícula.",
       },
     ],
   },
@@ -437,26 +437,26 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Acompanhe exatamente em qual nível cada aluno está e quando está pronto para avançar de turma.",
       },
       {
-        title: "Avaliações, notas e certificados",
+        title: "Avaliações, notas e médias",
         description:
-          "Lance notas de provas e atividades por turma e emita certificados de conclusão com validação por QR Code.",
+          "Lance notas de provas e atividades por turma e acompanhe a média de cada aluno.",
       },
       {
         title: "Chamada pelo celular e histórico de frequência",
         description:
-          "Cada professor marca presença em segundos e o histórico fica disponível para você e para os responsáveis.",
+          "Cada professor marca presença em segundos e o histórico de frequência fica na ficha do aluno.",
       },
       {
         title: "Mensalidades ou cursos com valor fechado",
         description:
-          "Cobre por mensalidade recorrente, pacote de horas-aula ou semestre fechado parcelado.",
+          "Cobre por mensalidade recorrente, pacote de aulas ou semestre fechado parcelado.",
       },
     ],
     faqs: [
       {
         question: "O sistema suporta níveis A1, A2, B1, B2, C1 e C2?",
         answer:
-          "Sim. O preset de idiomas já traz o modelo de trilha CEFR pronto, além de permitir criar níveis ou módulos personalizados.",
+          "Sim. O modelo de trilha CEFR já vem pronto para escolher na modalidade, e você também pode criar níveis ou módulos próprios.",
       },
       {
         question: "Posso lançar notas e avaliações dos alunos?",
@@ -491,7 +491,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Prancheta molhada na borda da piscina ou na quadra",
         description:
-          "O professor faz a chamada em segundos pelo celular, marca aulas experimentais e acompanha quem faltou.",
+          "O professor faz a chamada em segundos pelo celular e acompanha quem faltou.",
       },
       {
         title: "Acompanhar evolução por toucas, fases ou categorias",
@@ -499,16 +499,16 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Use trilhas de fases prontas para natação e esportes, registrando tempos, distâncias e avanços de nível.",
       },
       {
-        title: "Cobrar dezenas de pais todo início de mês",
+        title: "Lançar a mensalidade de cada aluno todo mês",
         description:
-          "Gere todas as mensalidades do mês de uma vez e envie cobranças com Pix automático pelo WhatsApp.",
+          "As mensalidades do mês são geradas sozinhas, com o link de Pix pronto para enviar no WhatsApp.",
       },
     ],
     highlights: [
       {
-        title: "Grade por raia, quadra ou faixa etária",
+        title: "Uma turma para cada idade e nível",
         description:
-          "Organize turmas infantis e adultas com limite exato de vagas por horário e lista de espera.",
+          "Organize turmas infantis e adultas com limite de vagas e lista de espera.",
       },
       {
         title: "Fases de evolução e métricas esportivas",
@@ -518,7 +518,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Mensalidades e aulas avulsas",
         description:
-          "Controle mensalidades regulares, aulas experimentais, day-use ou pacotes de aulas com Pix automático.",
+          "Controle mensalidades regulares, aulas experimentais, avulsas ou pacotes de aulas com Pix de baixa automática.",
       },
       {
         title: "Acesso seguro para professores",
@@ -540,7 +540,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         question: "Como funciona a cobrança das mensalidades dos pais?",
         answer:
-          "Você gera as mensalidades do mês e envia o link de Pix ou cartão pelo WhatsApp. Quando o pagamento cai, a baixa é automática.",
+          "As mensalidades do mês são geradas sozinhas e você envia o link de Pix ou cartão pelo WhatsApp. Quando o pagamento cai, a baixa é automática.",
       },
     ],
   },
@@ -550,7 +550,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     shortLabel: "Cursos de gastronomia",
     seoTitle: "Sistema para Cursos de Gastronomia, Confeitaria e Culinária",
     metaDescription:
-      "Sistema de gestão de turmas para escolas e cursos de gastronomia, confeitaria e panificação. Controle vagas, cursos com valor fechado parcelado, presença e certificados.",
+      "Sistema de gestão de turmas para escolas e cursos de gastronomia, confeitaria e panificação. Controle vagas, cursos com valor fechado parcelado, presença e workshops.",
     keywords: [
       "sistema para escola de gastronomia",
       "sistema para curso de confeitaria",
@@ -560,12 +560,12 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     badge: "Gastronomia e confeitaria",
     headline: "Sistema de gestão para cursos de gastronomia e confeitaria",
     subtitle:
-      "Gerencie turmas práticas de confeitaria, panificação e culinária com limite de bancadas, cursos com valor fechado parcelado, lista de presença e emissão de certificados.",
+      "Gerencie turmas práticas de confeitaria, panificação e culinária com limite de vagas, cursos com valor fechado parcelado, lista de presença e workshops.",
     pains: [
       {
         title: "Controlar vagas limitadas por bancada",
         description:
-          "Defina o número máximo de alunos por turma prática e acompanhe inscritos e lista de espera sem risco de lotar demais.",
+          "Defina o número máximo de alunos por turma prática e acompanhe inscritos e lista de espera.",
       },
       {
         title: "Vender cursos com valor fechado e parcelas",
@@ -573,9 +573,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "O GestaraHub suporta cobrança por curso fechado parcelado, além de oficinas avulsas e workshops de um dia.",
       },
       {
-        title: "Emitir certificados um por um no final do curso",
+        title: "Saber quem pagou cada parcela do curso",
         description:
-          "Gere certificados prontos para os alunos concluintes com código único e verificação online por QR Code.",
+          "Veja por turma as parcelas pagas e pendentes de cada aluno, sem planilha.",
       },
     ],
     highlights: [
@@ -592,12 +592,12 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Chamada pelo celular e lista de alunos",
         description:
-          "Marque presença em cada aula prática e tenha o histórico completo de participação para certificação.",
+          "Marque presença em cada aula prática e tenha o histórico completo de participação.",
       },
       {
-        title: "Certificados com verificação por QR Code",
+        title: "Professor sem acesso ao financeiro",
         description:
-          "Emita certificados profissionais para seus alunos com página pública de autenticidade.",
+          "Cada professor faz a chamada das suas turmas com login próprio, sem ver o faturamento.",
       },
     ],
     faqs: [
@@ -607,9 +607,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Sim. O preset de gastronomia já vem configurado para cursos com valor fechado (à vista ou parcelado), além de suportar workshops pontuais.",
       },
       {
-        question: "Posso emitir certificado para quem concluir o curso?",
+        question: "Dá para ter lista de espera nas turmas práticas?",
         answer:
-          "Sim. Você emite os certificados direto pelo sistema, com código único e QR Code de validação.",
+          "Sim. Quando a turma lota, os interessados entram na lista de espera e você chama quando abrir vaga.",
       },
       {
         question: "Consigo receber o valor do curso por Pix ou cartão?",
@@ -624,7 +624,7 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     shortLabel: "Artes e artesanato",
     seoTitle: "Sistema para Ateliês e Cursos de Artes, Cerâmica e Costura",
     metaDescription:
-      "Sistema de gestão de turmas para ateliês de cerâmica, pintura, costura e artesanato. Organize turmas, pacotes de aulas ou cursos fechados, chamada no celular e Pix automático.",
+      "Sistema de gestão de turmas para ateliês de cerâmica, pintura, costura e artesanato. Organize turmas, pacotes de aulas ou cursos fechados, chamada no celular e Pix com baixa automática.",
     keywords: [
       "sistema para ateliê de cerâmica",
       "sistema para escola de artes",
@@ -644,12 +644,12 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
       {
         title: "Vagas limitadas por torno, mesa ou máquina de costura",
         description:
-          "Controle a lotação exata de cada horário e use a lista de espera quando uma turma ficar cheia.",
+          "Defina o limite de vagas de cada turma e use a lista de espera quando ela ficar cheia.",
       },
       {
         title: "Perder tempo cobrando alunos no WhatsApp",
         description:
-          "Envie o link de Pix ou cartão em segundos e receba com baixa automática direto na sua conta.",
+          "Envie o link de Pix ou cartão em segundos e receba com baixa automática na conta do seu espaço.",
       },
     ],
     highlights: [
@@ -698,17 +698,17 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     shortLabel: "Beleza e cursos livres",
     seoTitle: "Sistema de Gestão para Cursos Livres, Beleza e Formações",
     metaDescription:
-      "Sistema de gestão de turmas para cursos livres, estética, maquiagem, oratória e treinamentos. Matrículas, cursos fechados parcelados, chamada no celular e certificados.",
+      "Sistema de gestão de turmas para cursos livres, estética, maquiagem, oratória e treinamentos. Matrículas, cursos fechados parcelados, chamada no celular e notas.",
     keywords: [
       "sistema para cursos livres",
       "sistema de gestão de turmas e cursos",
       "sistema para escola de beleza e maquiagem",
-      "controle de alunos e certificados cursos livres",
+      "controle de alunos e notas cursos livres",
     ],
     badge: "Beleza e cursos livres",
     headline: "Sistema de gestão para cursos livres, beleza e treinamentos",
     subtitle:
-      "Gerencie turmas de maquiagem, design de sobrancelhas, manicure, oratória e formações livres. Controle matrículas, parcelas, presença, notas e certificados em um só lugar.",
+      "Gerencie turmas de maquiagem, design de sobrancelhas, manicure, oratória e formações livres. Controle matrículas, parcelas, presença e notas em um só lugar.",
     pains: [
       {
         title: "Gerenciar várias turmas com datas e parcelas diferentes",
@@ -716,9 +716,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Acompanhe cada turma com sua grade, alunos matriculados, parcelas pagas e pendentes sem se perder em planilhas.",
       },
       {
-        title: "Controlar notas, frequência mínima e certificados",
+        title: "Controlar notas e frequência mínima",
         description:
-          "Registre presença no celular, lance avaliações por módulo e emita certificados autenticáveis com QR Code.",
+          "Registre presença no celular, lance avaliações por módulo e veja quem atingiu a frequência mínima.",
       },
       {
         title: "Dar acesso aos instrutores sem expor o financeiro",
@@ -733,9 +733,9 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
           "Adapte a cobrança ao formato de cada curso — à vista, parcelado no Pix/cartão ou mensalidade recorrente.",
       },
       {
-        title: "Módulos, avaliações e certificação",
+        title: "Módulos e avaliações",
         description:
-          "Acompanhe o aproveitamento de cada aluno e gere certificados com código de validação online.",
+          "Acompanhe o aproveitamento de cada aluno com notas, médias e recuperação.",
       },
       {
         title: "Cobrança online com baixa automática",
@@ -750,14 +750,14 @@ export const SEGMENT_LANDING_PAGES: readonly SegmentLandingPage[] = [
     ],
     faqs: [
       {
-        question: "O sistema emite certificados para alunos de cursos livres?",
+        question: "Consigo exigir nota e frequência mínimas para aprovar?",
         answer:
-          "Sim. Você emite certificados pelo próprio GestaraHub com QR Code e página pública para validação da autenticidade.",
+          "Sim. Você define a média e a frequência mínimas, e o sistema mostra quem está aprovado.",
       },
       {
         question: "Posso parcelar o valor de um curso livre para o aluno?",
         answer:
-          "Sim. No modo de curso com valor fechado você divide o valor em quantas parcelas quiser e gera cobranças com Pix ou cartão.",
+          "Sim. No modo de curso com valor fechado você divide o valor em até 12 parcelas e gera cobranças com Pix ou cartão.",
       },
       {
         question: "Serve para qualquer tipo de curso livre ou treinamento presencial?",

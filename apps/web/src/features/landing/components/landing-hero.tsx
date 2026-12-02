@@ -47,7 +47,7 @@ export function LandingHero() {
 
           {/* Subtitulo semantico: contexto imediato para o visitante e para buscadores */}
           <p className="mx-auto max-w-2xl text-pretty text-sm sm:text-base md:text-lg text-muted-foreground">
-            Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix automático — para aulas em grupo ou particulares.
+            Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix de baixa automática — para aulas em grupo ou particulares.
           </p>
 
           {/* CTA Group */}

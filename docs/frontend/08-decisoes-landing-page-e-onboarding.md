@@ -100,6 +100,10 @@ O usuário tem diretrizes estéticas rigorosas que devem ser respeitadas em qual
   3. **Evolução dos alunos**: *"Faixas, níveis, módulos ou fases, do seu jeito."* Chips: Trilha por modalidade, Graduação, Registro de aula, Metas.
   4. **Comunicação**: *"Mensagens prontas, enviadas do seu número."* Chips: Cobrança, Lembrete, Aniversário. (Antes "Comunicação e vagas": experimental e lista de espera foram para Turmas.)
 - **A página só promete o que o produto faz** (17/10/2026): saiu "reposição de aula" (pilar 4 e dois itens do FAQ): o modelo de turmas não tem reposição, só aluno avulso, experimental e lista de espera. Saiu também "sem a bagunça do WhatsApp", que contradizia o produto (o lembrete sai pelo WhatsApp do próprio espaço).
+- **Varredura de promessas** (02/12/2026, landing e páginas `/para/*`): a mesma regra vale para as páginas por nicho. Decisões do dono:
+  - Certificado fica só no plano pago; como o site não cita o Pro, nenhuma página promete certificado.
+  - O professor não inclui aluno avulso ou experimental na chamada (só dono, gerente e atendente, `enrollment:manage`); o site não diz que o instrutor faz isso.
+  - Também saíram: "Pix automático" (o Pix Automático do Banco Central ainda é simulado; o certo é "Pix com baixa automática"), vagas por aparelho, planos trimestrais, day-use, pacote de horas, repertório, postura, acesso dos responsáveis, plano por modalidade, "limite exato" (a lotação é regra mole) e lista de espera "do horário" (ela é da turma, só para matrícula).
 - Âncora: `#recursos`.
 
 ### 3.5. Planos (`landing-plans.tsx`, 17/10/2026): fora da página por enquanto
