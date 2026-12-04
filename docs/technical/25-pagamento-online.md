@@ -107,3 +107,59 @@ export interface OnlinePaymentSettings {   // em OrganizationSettings
 
 - **Hoje (feito):** desligar **`Habilitar cobranças online`** (`onlinePayments.enabled = false`) em **Recebimentos online → Configurações** (`online-payments-settings-tab.tsx`) interrompe novas cobranças online e oculta links nos lembretes/fatura pública, mantendo `gateway_account_id`, `gateway_wallet_id` e `gateway_api_key` em `organizations` caso o espaço volte a usar. **Não existe** ação no app nem no `apps/admin` para apagar a subconta no Asaas.
 - **Encerramento definitivo no Asaas (guardado para depois):** nossas subcontas seguem o modelo **não-BaaS** ([`../product/27-juridico-termos-e-identificacao.md`](../product/27-juridico-termos-e-identificacao.md) item A2), no qual a API `DELETE /v3/accounts/{id}` só apaga contas criadas há menos de 48h e sem login (exigindo Whitelist de IP); fora disso, ou o encerramento acontece manualmente no painel web do Asaas ou exige migrar para White Label/BaaS (`DELETE /v3/myAccount`). Os pré-requisitos completos (saldo zerado, cancelamento de cobranças `awaiting`, checagem de chargebacks, retenção BACEN e atualizações nos termos) estão especificados em [`../product/24-diretrizes-exclusao-e-lgpd.md`](../product/24-diretrizes-exclusao-e-lgpd.md) §7.
+
+## 9. Conta de recebimento 100% no GestaraHub (BaaS)
+
+Data: 04/12/2026. Status: Proposta (aprovada pelo dono para fazer quando o Asaas liberar o BaaS). Código afetado: `services/onlinePayments/` (`subaccountActions.ts`, `accountStatus.ts`, `balanceActions.ts`, `apiKeyHealth.ts`), `lib/asaas/client.ts`, `app/api/webhooks/asaas/route.ts`, `features/online-payments/components/` (`account-readiness-card.tsx`, `asaas-access-guide.tsx`, `subaccount-transfer-dialog.tsx`, `api-key-invalid-card.tsx`), `features/turmas/components/refund-charge-dialog.tsx`, `apps/admin`.
+
+> Fontes (doc do Asaas, consultada em 04/12/2026 pelo MCP): "Criação de subcontas com o BaaS do Asaas", "BaaS (Banking As A Service) com o Asaas", "Onboarding e envio de documentos via link", "Eventos para verificar situação da conta", "Mecanismo para validação de saque via webhooks", "Automatizar saques via IPs autorizados (evento crítico)", "Gerenciamento das chaves de API de subcontas" e o endpoint `GET /v3/pix/addressKeys/external`. A homologação (selo, suporte e cláusula modelo) está no [product/19](../product/19-levantamento-pagamentos.md), "Homologação BaaS do Asaas".
+
+### Contexto
+
+Hoje as subcontas são do modelo **padrão**: o Asaas manda o e-mail "Bem-vindo ao Asaas", o titular cria senha, entra no site ou app do Asaas, envia os documentos lá dentro e confirma cada saque e estorno com o código por SMS (evento crítico). O GestaraHub só mostra a situação (cartão "Deixe sua conta pronta") e leva a pessoa ao Asaas em quatro pontos: senha, documentos, saque/estorno e chave de API desabilitada.
+
+No **BaaS** o titular não tem acesso ao Asaas (nem site, nem app) e não recebe nenhuma comunicação do Asaas: tudo é operado pelo GestaraHub pela API. O modelo é habilitado pelo gerente de contas na conta principal; criar pela API sem isso continua gerando subconta padrão. Além disso, depois do período de avaliação regulatória, a chave de API da subconta só continua disponível para operações BaaS (ou filiais com o mesmo CNPJ), e toda a integração usa essa chave: ficar no padrão não é opção.
+
+### O que muda em cada ponto
+
+| Hoje no Asaas | No BaaS, dentro do GestaraHub |
+| --- | --- |
+| **Senha** (e-mail de boas-vindas, link de 10 minutos) | Deixa de existir. Sai o passo "Crie a senha no Asaas" do cartão e o guia de acesso (`asaas-access-guide.tsx`), só para subcontas BaaS. |
+| **Documentos** | Regra do Asaas, obrigatória: documento com `onboardingUrl` (identidade e selfie) abre o link hospedado pelo Asaas, sem login, pelo nosso botão; nunca enviar esse documento pela API. Documento sem `onboardingUrl` (grupos `CUSTOM`, extras de associação) é enviado por upload na nossa tela (`POST /v3/myAccount/documents/{id}`, um arquivo por grupo; reenviar substitui). Esperar 15 s depois de criar a conta antes de consultar `GET /v3/myAccount/documents`. Link reprovado gera link novo: sempre reler os documentos. Situação pelos avisos `ACCOUNT_STATUS_*` (já tratados); aprovado quando `general = APPROVED`. LGPD: arquivo passa pelo servidor direto para o Asaas, sem guardar. |
+| **Saque e estorno** (código por SMS no Asaas) | Ver "Verificação do saque", abaixo. |
+| **Chave de API** (titular gera em Integrações) | A conta principal cria, lista e apaga as chaves da subconta (`/v3/accounts/{id}/accessTokens`) pelo `apps/admin`: liberar o acesso no painel do Asaas (dura 2 h), whitelist de IP ligada, criar a nova, gravar no cofre, conferir com um uso e só então apagar a antiga. No BaaS a chave não é desabilitada por 3 meses sem uso, mas ainda expira: seguir tratando `ACCESS_TOKEN_*`. |
+| **Confirmação anual dos dados comerciais** | Hoje sem tela. Ao receber `ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON`, pedir ao titular que confirme ou corrija os dados no GestaraHub e enviar `POST /v3/myAccount/commercialInfo` (todos os campos, `incomeValue` obrigatório). Tratar `..._EXPIRED` mesmo com `general = APPROVED`. |
+
+### Verificação do saque (três camadas)
+
+Fluxo: escola pede o saque → confirma com o segundo fator → GestaraHub registra o pedido e chama o Asaas pelo IP fixo → Asaas pergunta ao webhook de validação → GestaraHub confere e responde → Pix sai. O estorno ao aluno segue o mesmo caminho.
+
+1. **Segundo fator do GestaraHub**, antes de chamar o Asaas: TOTP ou código por e-mail (doc 17), no lugar do SMS do Asaas.
+2. **Whitelist de IP com o evento crítico desligado** (Integrações > Mecanismos de segurança, opção "Evento crítico em requisições de saque" = Desativado): saque vindo do nosso IP é executado sem aprovação manual; vindo de outro IP, recusado. Exige **IP fixo de saída** (a Vercel só tem no Enterprise, Secure Compute). Caminho proposto: proxy pequeno com IP fixo só para saque, estorno e chaves.
+3. **Webhook de validação de saque** na conta principal (vale para as subcontas, BaaS ou não): uns 5 s depois do pedido o Asaas manda `POST` com `type` (`TRANSFER`, `PIX_REFUND`, e opcionalmente `PAYMENT_SPLIT`) e o objeto da operação. Validar o header `asaas-access-token`, achar o pedido que registramos (id, valor, destino), responder `{"status":"APPROVED"}` ou `{"status":"REFUSED","refuseReason":"..."}`. Três falhas ou resposta inválida cancelam a operação. Não ligar a validação de `PAYMENT_SPLIT` sem cuidado: recusa ou falha devolve o split à origem e cancela a nossa taxa. Guardar cada decisão (idempotência pelo id).
+
+### Chave Pix de saque no nome do titular
+
+O saque só vai para uma chave Pix do próprio titular da subconta. Hoje não conferimos (`balanceActions.ts`).
+
+1. **Cadastro da chave de saque (uma vez):** consultar `GET /v3/pix/addressKeys/external?type=...&key=...` (diretório do Pix, sem mover dinheiro), que devolve `owner.name`, `owner.cpfCnpj` e o banco. Mostrar "Chave de {nome}, {documento}, {banco}. É sua?". Regra: **CNPJ** igual ao da subconta; **CPF** vem mascarado (`***.202.745-**`), então comparar os 6 dígitos visíveis e o nome (sem acento, sem caixa). Diferente: recusar com "A chave precisa estar no nome do titular da conta". Igual: salvar como chave verificada.
+2. **Saque:** só para a chave verificada, sem campo livre.
+3. **Troca da chave:** segundo fator, nova consulta, e-mail ao titular avisando a troca e saques bloqueados por 24 h depois dela.
+4. **Conferência final** no webhook de validação: `transfer.bankAccount.ownerName`/`cpfCnpj` contra o titular e a chave salva; divergiu, `REFUSED`.
+
+### Antes de construir (perguntar ao Asaas e testar no sandbox)
+
+- [ ] Gerente de contas: BaaS habilitado na conta principal (e no sandbox, pelo suporte).
+- [ ] Gerente de contas: as subcontas padrão já abertas podem virar BaaS? Se não, ficam com a tela atual (senha e painel) e o código decide por subconta.
+- [ ] Gerente de contas: a whitelist e o "evento crítico desligado" da conta principal valem para as subcontas BaaS? Existe forma sem IP fixo (só o webhook de validação dispensa o código)?
+- [ ] Sandbox: `addressKeys/external` devolve o CNPJ completo ou mascarado? O `owner.name` de PJ é a razão social ou o nome fantasia?
+- [ ] Decidir o IP fixo (proxy próprio, serviço pago ou Enterprise da Vercel).
+
+### Ordem sugerida
+
+1. Marcar a subconta como BaaS (campo novo, para conviver com as padrão) e tirar o passo da senha e o guia de acesso para elas.
+2. Documentos: link do Asaas e upload pela API para os grupos sem link, com a espera de 15 s.
+3. Chave Pix de saque verificada (cadastro, troca e bloqueio de 24 h). Não depende do IP fixo e vale já para as subcontas padrão.
+4. IP fixo, webhook de validação de saque e evento crítico desligado; saque e estorno sem sair do GestaraHub.
+5. Chaves da subconta pelo `apps/admin` (substitui o roteiro manual de "Gerar chave nova").
+6. Tela de confirmação anual dos dados comerciais.
