@@ -4,7 +4,11 @@ import { SITE_URL } from "@/config/site";
 /**
  * Regras para crawlers (Googlebot, Bingbot etc.).
  * Permite apenas paginas publicas de marketing e bloqueia rotas autenticadas,
- * transacionais (/p/, /consent/, /accept-invite/) e endpoints de API.
+ * transacionais (/p/, /consent/) e endpoints de API.
+ *
+ * As telas de entrada (login, convite, senha, 2FA) ficam FORA do disallow de
+ * proposito: o layout (auth) manda `noindex`, e o Google so ve esse noindex se
+ * puder ler a pagina. Bloqueadas aqui, o /login seguia no Google com texto velho.
  */
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = SITE_URL.replace(/\/$/, "");
@@ -18,13 +22,6 @@ export default function robots(): MetadataRoute.Robots {
           "/api/",
           "/p/",
           "/consent/",
-          "/accept-invite/",
-          "/confirm-email/",
-          "/forgot-password/",
-          "/reset-password/",
-          "/two-factor/",
-          "/session-expired/",
-          "/login",
           "/launch",
           "/setup/",
           "/dashboard",

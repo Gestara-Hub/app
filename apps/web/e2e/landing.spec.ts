@@ -51,8 +51,10 @@ test.describe("landing page", () => {
     const titles = section.getByRole("heading", { level: 3 });
     await expect(titles).toHaveText([...AREAS.map((a) => a.label), "Sua área não está aqui?"]);
     for (const area of AREAS) {
-      const card = section.locator("div.group").filter({ has: page.getByRole("heading", { name: area.label, exact: true }) });
+      // Cada area e um link para a pagina dela (/para/*, SEO de 04/12/2026).
+      const card = section.locator(".group").filter({ has: page.getByRole("heading", { name: area.label, exact: true }) });
       await expect(card).toContainText(EXAMPLES[area.id]);
+      await expect(card).toHaveAttribute("href", /^\/para\//);
     }
     const other = section.locator("div.group").filter({ hasText: "Sua área não está aqui?" });
     await expect(other).toContainText("Também serve: teatro, xadrez, autoescola");

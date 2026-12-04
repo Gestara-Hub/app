@@ -100,14 +100,17 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
         ? "indisponível no momento"
         : null;
 
-  // Codigo em aberto da cobranca (Pix ou link): o lembrete manda o link junto.
+  // Codigo em aberto da cobranca (Pix ou link): o lembrete manda a pagina dele.
   const { data: awaitingOnline } = useAwaitingOnlinePayments(hasOnlineFeature && onlineEnabled && can("billing:view"));
+  // Sempre uma pagina do GestaraHub (/p/...), como no lembrete automatico: o
+  // modelo da Meta tem o botao "Pagar agora" e sem esse link o lembrete saia
+  // como texto livre, que a Meta nao entrega fora da janela de 24 horas
+  // (04/12/2026). Sem recebimentos online, a pagina mostra a cobranca e o
+  // contato do espaco.
   const reminderValues = (c: ChargeView, values: Record<string, string>): Record<string, string> => {
     const open = awaitingOnline?.find((p) => p.chargeId === c.id);
-    const link = open?.publicCode
-      ? paymentPageUrl(open.publicCode)
-      : open?.linkUrl ?? (hasOnlineFeature && onlineEnabled ? chargeInvoiceUrl(c.id) : undefined);
-    return link ? { ...values, link_pagamento: link } : values;
+    const link = open?.publicCode ? paymentPageUrl(open.publicCode) : chargeInvoiceUrl(c.id);
+    return { ...values, link_pagamento: link };
   };
 
   // Cancelar uma cobranca com Pix ou link em aberto invalida o codigo ja enviado (achado 64).
