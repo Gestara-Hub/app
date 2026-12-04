@@ -52,15 +52,28 @@ const ADVANCES_FROM: Record<WhatsAppWebhookStatus["status"], readonly string[]> 
 };
 
 /**
+ * Espera antes de cada nova tentativa quando o aviso chega antes do registro.
+ * O envio grava o id da Meta (`wamid`) so depois que a Meta responde
+ * (`messageDelivery.ts`), e a falha de um texto fora da janela de 24 horas
+ * chega quase junto: sem nova tentativa, o aviso se perdia e a mensagem ficava
+ * "Enviada" para sempre (04/12/2026).
+ */
+export const MISSING_LOG_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 3000];
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
  * Atualiza a entrega e a leitura de uma mensagem enviada. Com o espaco
  * conhecido, so a mensagem dele (o id da Meta nao se repete, mas o filtro
  * nao custa). Lida: as anteriores para o mesmo numero, ja enviadas, tambem
  * foram lidas (quem abre a conversa le tudo; a Meta pode avisar so a ultima).
+ * Registro ainda sem o id da Meta: tenta de novo (MISSING_LOG_RETRY_DELAYS_MS).
  */
 export async function processWhatsAppStatusUpdate(
   status: WhatsAppWebhookStatus,
   organizationId?: string | null,
   admin: SupabaseClient | null = adminClient(),
+  retryDelaysMs: readonly number[] = MISSING_LOG_RETRY_DELAYS_MS,
 ): Promise<void> {
   const wamid = status.id;
   const mappedStatus = status.status;
@@ -75,21 +88,46 @@ export async function processWhatsAppStatusUpdate(
 
   // O aviso chega fora de um espaco carregado: grava direto no banco (o gatilho
   // do banco sobe a versao do espaco, e a proxima leitura ja ve).
-  if (admin) {
-    const updateData: Record<string, unknown> = { status: mappedStatus };
-    if (mappedStatus === "read") updateData.read_at = timestampIso;
-    if (errorReason) updateData.error_reason = errorReason;
+  if (!admin) return;
+  const updateData: Record<string, unknown> = { status: mappedStatus };
+  if (mappedStatus === "read") updateData.read_at = timestampIso;
+  if (errorReason) updateData.error_reason = errorReason;
+
+  for (let attempt = 0; ; attempt += 1) {
     let query = admin
       .from("message_logs")
       .update(updateData)
       .eq("id", wamid)
       .in("status", [...(ADVANCES_FROM[mappedStatus] ?? [])]);
     if (organizationId) query = query.eq("organization_id", organizationId);
-    const { error } = await query;
-    if (error) logWarn(`[WhatsApp Webhook] Erro ao atualizar status no banco para ${wamid}:`, error);
+    const { data, error } = await query.select("id");
+    if (error) {
+      logWarn(`[WhatsApp Webhook] Erro ao atualizar status no banco para ${wamid}:`, error);
+      return;
+    }
+    if ((data?.length ?? 0) > 0) break;
 
-    if (mappedStatus === "read" && organizationId) await markEarlierAsRead(admin, wamid, organizationId, timestampIso);
+    // Nada mudou: ou a situacao ja estava a frente (aviso fora de ordem, tudo
+    // certo), ou o registro ainda nao tem o id da Meta. "Enviada" o proprio
+    // envio grava, entao so os outros avisos esperam.
+    if (mappedStatus === "sent") return;
+    let exists = admin.from("message_logs").select("id, status").eq("id", wamid);
+    if (organizationId) exists = exists.eq("organization_id", organizationId);
+    const { data: found } = await exists.maybeSingle();
+    if (found) {
+      // Apareceu entre a gravacao e a conferencia: grava de novo na hora.
+      if ((ADVANCES_FROM[mappedStatus] ?? []).includes(String(found.status)) && attempt <= retryDelaysMs.length) continue;
+      return;
+    }
+    const delay = retryDelaysMs[attempt];
+    if (delay === undefined) {
+      logWarn(`[WhatsApp Webhook] Aviso "${mappedStatus}" sem a mensagem ${wamid} no banco; aviso ignorado.`);
+      return;
+    }
+    await sleep(delay);
   }
+
+  if (mappedStatus === "read" && organizationId) await markEarlierAsRead(admin, wamid, organizationId, timestampIso);
 }
 
 /** Mensagens anteriores para o mesmo numero, enviadas ou entregues: viram lidas. */
