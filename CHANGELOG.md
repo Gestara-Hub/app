@@ -2,6 +2,20 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.4-2 (2026-12-04)
+
+Desde v2026.12.4.
+
+### Correções
+
+- whatsapp: aviso da Meta antes do registro tenta de novo em vez de se perder
+- communication: lembrete de cobrança sempre pelo modelo da Meta, com a página da cobrança
+- seo: telas de entrada fora do robots.txt para o Google ler o noindex
+
+### Testes
+
+- landing: cards de área agora são links para /para/*
+
 ## 2026.12.4 (2026-12-04)
 
 Desde v2026.11.29.

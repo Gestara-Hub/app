@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.4-2",
+    date: "2026-12-04",
+    items: [
+      { text: "Lembrete de cobrança no WhatsApp sempre com o botão Pagar." },
+      { text: "Página da cobrança mostra valor e contato do espaço." },
+      { text: "Situação das mensagens do WhatsApp mais confiável." },
+    ],
+  },
+  {
     version: "2026.12.4",
     date: "2026-12-04",
     items: [
