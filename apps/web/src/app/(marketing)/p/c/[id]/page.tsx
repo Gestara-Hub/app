@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PublicLegalFooter } from "@/components/shared/public-legal-footer";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { AlertCircle, Clock } from "lucide-react";
+import { Clock, MessageCircle } from "lucide-react";
+import { formatCents } from "@gestarahub/core/format";
 import logoLightImage from "@/assets/logo-light.svg";
 import logoDarkImage from "@/assets/logo-dark.svg";
 import { loadChargeInvoice } from "@/services/server/paymentPage";
@@ -45,18 +46,39 @@ export default async function ChargeInvoicePage({
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-lg print:shadow-none">
           {invoice.state === "unavailable" ? (
-            <div className="space-y-4 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
-                <AlertCircle className="size-6" />
-              </div>
-              <div className="space-y-1">
-                <h1 className="text-base font-semibold text-foreground">
-                  Pagamento online indisponível
-                </h1>
+            // Sem recebimentos online: o lembrete do WhatsApp traz esta pagina no
+            // botao "Pagar agora" (04/12/2026), entao ela mostra a cobranca e o
+            // contato do espaco para combinar o pagamento.
+            <div className="space-y-5">
+              <div className="space-y-1 text-center">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {invoice.organizationName}
+                </p>
+                <h1 className="min-w-0 break-words text-lg font-bold text-foreground">{invoice.label}</h1>
+                <p className="text-3xl font-extrabold tracking-tight text-foreground">
+                  {formatCents(invoice.amountCents)}
+                </p>
                 <p className="text-xs text-muted-foreground">
-                  O espaço <strong className="text-foreground">{invoice.organizationName}</strong> ainda não ativou recebimentos online. Entre em contato direto com a recepção para combinar o pagamento.
+                  Aluno: <strong className="text-foreground">{invoice.studentName}</strong> · Vence em{" "}
+                  {invoice.dueDate.split("-").reverse().join("/")}
                 </p>
               </div>
+              <p className="text-center text-sm text-muted-foreground">
+                Combine o pagamento direto com o espaço.
+              </p>
+              {invoice.contactWhatsapp ? (
+                <a
+                  href={`https://wa.me/${invoice.contactWhatsapp}?text=${encodeURIComponent(
+                    `Olá! Quero combinar o pagamento: ${invoice.label}, ${formatCents(invoice.amountCents)}.`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  <MessageCircle className="size-4" aria-hidden />
+                  Falar com o espaço
+                </a>
+              ) : null}
             </div>
           ) : invoice.state === "canceled" ? (
             <div className="space-y-4 text-center">
@@ -77,9 +99,11 @@ export default async function ChargeInvoicePage({
           )}
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          Pagamento seguro processado pela plataforma GestaraHub, com a Asaas Gestão Financeira IP S.A. como instituição de pagamento.
-        </p>
+        {invoice.state === "unavailable" ? null : (
+          <p className="text-center text-xs text-muted-foreground">
+            Pagamento seguro processado pela plataforma GestaraHub, com a Asaas Gestão Financeira IP S.A. como instituição de pagamento.
+          </p>
+        )}
         <PublicLegalFooter />
       </div>
     </div>
