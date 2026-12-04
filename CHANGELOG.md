@@ -2,6 +2,26 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.4 (2026-12-04)
+
+Desde v2026.11.29.
+
+### Documentação
+
+- online-payments: plano da conta de recebimento 100% no GestaraHub (BaaS)
+- pendencias: testes de banco enviam e-mail de verdade pelo SES
+- product: reposição de aula fora do escopo na área do aluno (doc 23)
+
+### Correções
+
+- online-payments: tabela de taxas e cobrança online mais legíveis
+- landing: site e páginas por nicho só prometem o que o produto faz
+
+### Novo
+
+- online-payments: homologação BaaS do Asaas com selo, suporte e cláusula modelo
+- seo: robots, sitemap, JSON-LD e páginas dedicadas por nicho (/para/*)
+
 ## 2026.11.29 (2026-11-29)
 
 Desde v2026.11.27-3.

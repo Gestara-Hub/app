@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.4",
+    date: "2026-12-04",
+    items: [
+      { text: "Selo e suporte do Asaas nas telas de pagamento." },
+      { text: "Termos atualizados sobre a conta de recebimento." },
+      { text: "Tabela de taxas com débito e boleto, mais clara." },
+      { text: "Páginas para cada área: lutas, pilates, dança e mais." },
+      { text: "Site revisado: só promete o que o sistema faz." },
+    ],
+  },
+  {
     version: "2026.11.29",
     date: "2026-11-29",
     items: [
