@@ -40,4 +40,10 @@ export const INSTAGRAM_HANDLE = "gestarahub";
 export const INSTAGRAM_URL = "https://www.instagram.com/gestarahub/";
 
 /** Data da versao atual dos Termos de uso e da Politica de privacidade. */
-export const LEGAL_UPDATED_AT = "24/11/2026";
+export const LEGAL_UPDATED_AT = "04/12/2026";
+
+/**
+ * Razao social do Asaas, quem presta os servicos financeiros da conta de
+ * recebimento (homologacao BaaS, 04/12/2026; clausula modelo do playbook).
+ */
+export const ASAAS_LEGAL_NAME = "Asaas Gestão Financeira Instituição de Pagamento S.A.";

@@ -129,3 +129,13 @@ A revisão do app na Meta (permissões `whatsapp_business_management` e `whatsap
 | Termos §3 | Estorno integral até 7 dias do pagamento, sem estorno depois; estorno ou contestação volta o espaço ao Gratuito na hora (`product/13` §6, decisão de 21/11/2026). |
 
 **Falta (você, depois do deploy):** no painel do app da Meta, em Configurações → Básico, conferir as URLs `https://gestarahub.com.br/privacy` e `/terms` e preencher "Exclusão de dados do usuário" com a URL de instruções `https://gestarahub.com.br/privacy#exclusao`. Se a Meta pediu os links por mensagem na revisão, responder com os mesmos endereços.
+
+## 11. Versão 1.4 (04/12/2026): homologação BaaS do Asaas
+
+Exigência do playbook de BaaS do Asaas (doc `product/19`, "Homologação BaaS do Asaas"). Muda o aceite do app (`CURRENT_PLATFORM_TERMS_VERSION = v1.4-2026-12`, todos aceitam de novo no próximo acesso) e o contrato da conta de recebimento (`subaccount-v1.2`, só para quem ativar daqui em diante).
+
+| Onde | O que mudou |
+| --- | --- |
+| Termos §4 e cláusula 2 do aceite | Cláusula modelo do Asaas: os serviços financeiros são prestados pelo Asaas; a MHMJ é integradora tecnológica, não instituição financeira nem intermediária em nome próprio. Saiu "mandato de intermediação" e "outros arranjos financeiros". Taxa do GestaraHub como taxa de uso da plataforma, retida pelo Asaas. Suporte do Asaas (0800 009 0037, contato@asaas.com.br). |
+| Contrato da conta de recebimento | Título "Termos da Conta de Recebimento e Tarifas"; resumo trocado pela cláusula modelo; cláusula 1 sem "procuradora"; cláusula 6: só o Asaas retém valores, o GestaraHub pode suspender o acesso; cláusula 9: "taxa de uso da plataforma"; cláusula 11 nova: suporte do Asaas. |
+

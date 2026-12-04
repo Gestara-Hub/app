@@ -1,5 +1,6 @@
 "use client";
 
+import { AsaasSeal } from "@/components/shared/asaas-seal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useAfterDialogClose } from "@/lib/use-dialog-presence";
@@ -674,6 +675,10 @@ export function OnlineChargeDialog({
           )}
 
           <DialogFooter>
+            {/* Selo do Asaas em toda cobranca online (homologacao BaaS, 04/12/2026). */}
+            <div className="flex items-center max-sm:basis-full sm:mr-auto">
+              <AsaasSeal />
+            </div>
             {showChooser && !checkout.isLoading && !checkout.isError ? (
               <>
                 <Button

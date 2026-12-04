@@ -30,6 +30,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { declineTermsAndSignOut } from "@/app/(auth)/actions";
 import { cn } from "@/lib/utils";
+import { ASAAS_LEGAL_NAME, COMPANY_NAME } from "@/config/site";
 import { useLegalConsent } from "../hooks/use-legal-consent";
 import { CURRENT_PLATFORM_TERMS_VERSION } from "@gestarahub/contracts";
 import { useCurrentUser } from "../session-provider";
@@ -195,7 +196,7 @@ export function LegalConsentDialog() {
               <div className="border-b border-border/50 pb-2">
                 <h3 className="font-semibold text-foreground text-sm flex items-center gap-1.5">
                   <Wallet className="size-4 text-primary" />
-                  CLÁUSULA 2ª – DA INTERMEDIAÇÃO FINANCEIRA, PROCESSAMENTO E SUBCONTAS (BACEN / SPB)
+                  CLÁUSULA 2ª – DOS SERVIÇOS FINANCEIROS PRESTADOS PELO ASAAS E DA CONTA DE RECEBIMENTO
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Regramento operacional e de conformidade aplicável aos módulos de cobranças online, Pix e split.
@@ -204,19 +205,22 @@ export function LegalConsentDialog() {
 
               <div className="space-y-3 text-foreground/90">
                 <p>
-                  <strong>2.1. Instituições de Pagamento Homologadas e Arranjo Regulatório:</strong> O processamento, conciliação e liquidação financeira de recebimentos via Pix (QR Code dinâmico e estático), boletos bancários registrados e cobranças recorrentes no cartão de crédito são realizados mediante integração sistêmica com instituições de pagamento homologadas, supervisionadas e autorizadas a funcionar pelo Banco Central do Brasil (BACEN), notadamente a <strong>Asaas Gestão Financeira IP S.A.</strong> (ou outros arranjos financeiros devidamente credenciados no Sistema de Pagamentos Brasileiro - SPB).
+                  <strong>2.1. Prestação de Serviços Financeiros:</strong> Os serviços financeiros e de pagamentos disponibilizados por meio da presente plataforma, incluindo abertura e manutenção de conta de pagamento, processamento de transações, emissão de boletos, transferências, pagamentos e demais movimentações de valores, são prestados pela <strong>{ASAAS_LEGAL_NAME}</strong>, instituição de pagamento autorizada a funcionar pelo Banco Central do Brasil. A {COMPANY_NAME} atua exclusivamente como integradora tecnológica e distribuidora da experiência do produto, não sendo instituição financeira ou de pagamento, nem realizando intermediação financeira em nome próprio. O Contratante declara ciência de que o relacionamento financeiro e de pagamentos e a responsabilidade regulatória pelos serviços acima descritos são do Asaas, nos termos da regulamentação vigente.
                 </p>
                 <p>
-                  <strong>2.2. Outorga de Mandato para Operação de Subconta:</strong> Ao habilitar ou transacionar valores pelo módulo de cobranças online da GestaraHub, a Organização Contratante outorga mandato expresso à plataforma para, em seu nome e benefício: (a) solicitar a abertura, ativação, parametrização e gestão operacional de subconta de pagamento vinculada ao CNPJ ou CPF do estabelecimento; (b) emitir cobranças e requisições de liquidação financeira; e (c) comandar a transferência dos recursos líquidos recebidos diretamente para a conta bancária de mesma titularidade da Contratante, observados os prazos de compensação e liquidação do SPB.
+                  <strong>2.2. Conta de Recebimento no Asaas:</strong> Ao habilitar o módulo de cobranças online, a Organização Contratante autoriza a GestaraHub a, em seu nome e por meio da integração tecnológica com o Asaas: (a) solicitar ao Asaas a abertura da conta de pagamento vinculada ao CNPJ ou CPF do estabelecimento; (b) emitir cobranças nessa conta; e (c) pedir ao Asaas a transferência dos recursos recebidos para a conta bancária da Contratante, observados os prazos de liquidação do Asaas.
                 </p>
                 <p>
-                  <strong>2.3. Tarifas Operacionais, Retenção na Fonte e Split de Pagamentos:</strong> Toda transação financeira liquidada com sucesso está sujeita às tarifas públicas operacionais informadas previamente no painel de ativação (compostas pelos custos de processamento bancário da instituição financeira e, quando aplicável, pela taxa de serviço de intermediação tecnológica da plataforma). O Contratante autoriza expressamente a retenção automática dessas tarifas no ato da liquidação do recebimento (<em>split payment</em>), sendo o saldo líquido creditado em sua subconta.
+                  <strong>2.3. Tarifas Operacionais, Retenção na Fonte e Split de Pagamentos:</strong> Toda transação liquidada com sucesso está sujeita às tarifas do Asaas, conforme a tabela da conta, e à taxa de uso da plataforma GestaraHub (software), ambas informadas separadamente no painel de ativação. O Contratante autoriza expressamente que o Asaas retenha as duas no ato da liquidação do recebimento (<em>split payment</em>), sendo o saldo líquido creditado em sua conta de pagamento.
                 </p>
                 <p>
                   <strong>2.4. Conformidade Regulatória, Prevenção a Fraudes e Verificação Cadastral (KYC/AML):</strong> Em observância à Lei nº 9.613/1998 e às circulares regulatórias do BACEN, o Contratante compromete-se a fornecer dados verídicos e documentações societárias que venham a ser exigidas para validação cadastral e prevenção à lavagem de dinheiro (<em>Know Your Customer</em>). Para abrir a conta de recebimento, são enviados à instituição parceira o nome ou razão social, CPF ou CNPJ, e-mail, celular, endereço, renda ou faturamento mensal e, para pessoa física, a data de nascimento. É terminantemente vedada a utilização do sistema para simulações financeiras, agiotagem, empréstimos, autofinanciamento por cartão de crédito ou qualquer movimentação sem lastro em serviços reais prestados pela organização.
                 </p>
                 <p>
-                  <strong>2.5. Inexistência de Solidariedade Mercantil e Responsabilidade por Estornos (Chargebacks):</strong> A GestaraHub e seus parceiros bancários atuam exclusivamente na condição de intermediadores tecnológicos e processadores de pagamento, inexistindo qualquer solidariedade quanto ao conteúdo, qualidade, cumprimento ou cancelamento dos cursos, aulas ou serviços prestados pelo Contratante aos alunos finais. Toda e qualquer contestação de compra (<em>chargeback</em>), disputa, estorno ou pedido de cancelamento formalizado por aluno ou titular do meio de pagamento é de responsabilidade civil e financeira exclusiva do Contratante perante o pagador e os órgãos de proteção ao consumidor.
+                  <strong>2.5. Inexistência de Solidariedade Mercantil e Responsabilidade por Estornos (Chargebacks):</strong> A GestaraHub atua exclusivamente como fornecedora de software e o Asaas como instituição de pagamento, inexistindo qualquer solidariedade quanto ao conteúdo, qualidade, cumprimento ou cancelamento dos cursos, aulas ou serviços prestados pelo Contratante aos alunos finais. Toda e qualquer contestação de compra (<em>chargeback</em>), disputa, estorno ou pedido de cancelamento formalizado por aluno ou titular do meio de pagamento é de responsabilidade civil e financeira exclusiva do Contratante perante o pagador e os órgãos de proteção ao consumidor.
+                </p>
+                <p>
+                  <strong>2.6. Suporte dos Serviços Financeiros:</strong> Dúvidas sobre a conta de pagamento, cobranças e saques podem ser tratadas diretamente com o Asaas, pelo telefone 0800 009 0037 ou pelo e-mail contato@asaas.com.br.
                 </p>
               </div>
             </div>
