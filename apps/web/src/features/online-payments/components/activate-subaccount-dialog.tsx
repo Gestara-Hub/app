@@ -3,7 +3,7 @@
 import { ASAAS_SUPPORT, AsaasSeal } from "@/components/shared/asaas-seal";
 import { ASAAS_LEGAL_NAME, COMPANY_CNPJ, COMPANY_NAME } from "@/config/site";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useForm, useWatch, FormProvider, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -645,20 +645,31 @@ function FeeTable() {
   const tier = useSubscriptionTier();
   // Percentual do valor, com minimo e teto (doc 13, 26/11/2026): na tabela so o percentual.
   const platformFee = platformFeePercentText(tier);
-  const rows = [
+  const rows: { icon: ReactNode; method: string; partner: string; when: string; note?: string }[] = [
     {
       icon: <QrCode className="size-4 text-emerald-600 dark:text-emerald-400" />,
       method: "Pix",
-      detail: "Dinâmico e automático",
       partner: `até ${formatCents(ASAAS_FEES.pix.fixedCents)}`,
-      when: "Na hora",
+      when: "Recebe na hora",
     },
     {
       icon: <CreditCard className="size-4 text-sky-600 dark:text-sky-400" />,
       method: "Cartão de crédito",
-      detail: "Pelo link de pagamento",
       partner: `até ${percentLabel(ASAAS_FEES.creditCard.percent)} + ${formatCents(ASAAS_FEES.creditCard.fixedCents)}`,
-      when: "Em até 32 dias",
+      when: "Recebe em até 32 dias",
+    },
+    {
+      icon: <CreditCard className="size-4 text-violet-600 dark:text-violet-400" />,
+      method: "Cartão de débito",
+      partner: `até ${percentLabel(ASAAS_FEES.debitCard.percent)} + ${formatCents(ASAAS_FEES.debitCard.fixedCents)}`,
+      when: "Recebe em até 3 dias",
+    },
+    {
+      icon: <FileText className="size-4 text-amber-600 dark:text-amber-400" />,
+      method: "Boleto",
+      partner: `até ${formatCents(ASAAS_FEES.boleto.fixedCents)}`,
+      when: "Recebe em 1 dia útil",
+      note: "Começa desligado; ative em Configurações",
     },
   ];
   return (
@@ -675,26 +686,31 @@ function FeeTable() {
         <thead>
           <tr className="text-[11px] text-muted-foreground">
             <th scope="col" className="pb-1.5 text-left font-medium">Forma</th>
-            <th scope="col" className="pb-1.5 text-right font-medium">Asaas</th>
-            <th scope="col" className="pb-1.5 text-right font-medium">GestaraHub</th>
-            <th scope="col" className="pb-1.5 text-right font-medium">Recebe</th>
+            <th scope="col" className="pb-1.5 pl-6 text-right align-bottom font-medium leading-tight">
+              Tarifa
+              <span className="block">do Asaas</span>
+            </th>
+            <th scope="col" className="pb-1.5 pl-6 text-right align-bottom font-medium leading-tight">
+              Taxa do
+              <span className="block">GestaraHub</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/60">
           {rows.map((row) => (
             <tr key={row.method}>
               <td className="py-2 pr-2">
-                <span className="flex items-center gap-2">
-                  {row.icon}
+                <span className="flex items-start gap-2">
+                  <span className="mt-0.5 shrink-0">{row.icon}</span>
                   <span className="min-w-0">
                     <span className="block font-medium text-foreground">{row.method}</span>
-                    <span className="block text-[10px] text-muted-foreground">{row.detail}</span>
+                    <span className="block text-[11px] text-muted-foreground">{row.when}</span>
+                    {row.note ? <span className="block text-[11px] text-muted-foreground">{row.note}</span> : null}
                   </span>
                 </span>
               </td>
-              <td className="py-2 pl-2 text-right font-semibold whitespace-nowrap tabular-nums">{row.partner}</td>
-              <td className="py-2 pl-2 text-right font-semibold whitespace-nowrap tabular-nums">{platformFee}</td>
-              <td className="py-2 pl-2 text-right whitespace-nowrap text-muted-foreground">{row.when}</td>
+              <td className="py-2 pl-6 text-right font-semibold whitespace-nowrap tabular-nums">{row.partner}</td>
+              <td className="py-2 pl-6 text-right font-semibold whitespace-nowrap tabular-nums">{platformFee}</td>
             </tr>
           ))}
         </tbody>

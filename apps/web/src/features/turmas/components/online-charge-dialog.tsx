@@ -301,7 +301,7 @@ export function OnlineChargeDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={close}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Cobrar online</DialogTitle>
             <DialogDescription>
@@ -414,7 +414,7 @@ export function OnlineChargeDialog({
               </div>
 
               {/* Repasse de taxa e prévia financeira */}
-              <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-2.5">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <label
@@ -446,15 +446,15 @@ export function OnlineChargeDialog({
                     return lo === hi ? formatCents(lo) : `${formatCents(lo)} a ${formatCents(hi)}`;
                   };
                   return (
-                    <div className="space-y-2 rounded-md border border-border/60 bg-background/80 p-3 text-xs">
+                    <div className="space-y-2 rounded-md border border-border/60 bg-background/80 p-3.5 text-sm">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-muted-foreground">Aluno paga</span>
-                        <span className="text-sm font-semibold text-foreground">
+                        <span className="text-xs text-muted-foreground">Aluno paga</span>
+                        <span className="text-xs font-semibold tabular-nums text-foreground">
                           {formatCents(feePreview.chargedAmountCents)}
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-muted-foreground">Taxas</span>
+                        <span className="text-xs text-muted-foreground">Taxas</span>
                         <FeesPopover
                           label={`${activePassFee ? "+" : "-"} ${range(fees)}`}
                           passFee={activePassFee}
@@ -464,12 +464,12 @@ export function OnlineChargeDialog({
                       </div>
                       <div className="flex items-baseline justify-between gap-3 border-t border-border/50 pt-2">
                         <span className="font-medium text-foreground">Você recebe</span>
-                        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                           {range(nets)}
                         </span>
                       </div>
                       {methods.length > 1 ? (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {method === "link"
                             ? "Depende de o aluno pagar no débito (taxa menor) ou no crédito."
                             : "Depende de como o aluno pagar; a taxa de cada forma está no detalhe."}
@@ -801,7 +801,7 @@ function FeesPopover({
           type="button"
           aria-label="Ver o detalhe das taxas"
           className={cn(
-            "cursor-pointer font-medium underline decoration-dotted underline-offset-2",
+            "cursor-pointer text-xs font-medium tabular-nums underline decoration-dotted underline-offset-2",
             passFee ? "text-foreground" : "text-amber-600 dark:text-amber-400",
           )}
         >
