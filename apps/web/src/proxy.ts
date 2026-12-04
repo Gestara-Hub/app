@@ -10,8 +10,8 @@ import { PATHNAME_HEADER } from "@/lib/request-path";
  * `/login` guardando o destino em `?from=`. Estando logado, `/login` redireciona
  * para o Dashboard. Como e mock, mantemos simples.
  */
-// Landing, paginas legais, termo de consentimento publico, aceite de convites e a abertura do app instalado (/launch) sao publicos.
-const PUBLIC_PATHS = ["/login", "/", "/terms", "/privacy", "/consent", "/accept-invite", "/launch"];
+// Landing, paginas de nicho (/para/*), paginas legais, termo de consentimento publico, aceite de convites e a abertura do app instalado (/launch) sao publicos.
+const PUBLIC_PATHS = ["/login", "/", "/para", "/terms", "/privacy", "/consent", "/accept-invite", "/launch"];
 
 function isPublic(pathname: string): boolean {
   if (pathname === "/") return true;
@@ -117,8 +117,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  // Roda em tudo, exceto assets e arquivos internos do Next.
+  // Roda em tudo, exceto assets, arquivos internos do Next e metadados de SEO.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

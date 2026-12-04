@@ -13,3 +13,15 @@ export { TypewriterText } from "./components/typewriter-text";
 export { LandingSignupSection } from "./components/landing-signup-section";
 export { ScrollReveal } from "./components/scroll-reveal";
 export { SignupForm } from "./components/signup-form";
+export { SegmentLandingView } from "./components/segment-landing-view";
+export {
+  SEGMENT_LANDING_PAGES,
+  getSegmentLandingById,
+  getSegmentLandingBySlug,
+  type SegmentLandingPage,
+} from "./seo/segment-pages";
+export {
+  buildHomeJsonLd,
+  buildSegmentJsonLd,
+  JsonLdScript,
+} from "./seo/structured-data";

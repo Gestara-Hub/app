@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
+  ASAAS_LEGAL_NAME,
   COMPANY_ADDRESS,
   COMPANY_CNPJ,
   COMPANY_NAME,
@@ -19,7 +20,13 @@ function LegalChangelog() {
     <LegalSection title="Histórico de versões">
       <ul>
         <li>
-          <strong>v1.3 ({LEGAL_UPDATED_AT}):</strong> dados recebidos da Meta
+          <strong>v1.4 ({LEGAL_UPDATED_AT}):</strong> serviços financeiros da
+          conta de recebimento prestados pelo Asaas, papel do GestaraHub como
+          integrador tecnológico, taxa de uso da plataforma separada das tarifas
+          do Asaas e canais de suporte do Asaas.
+        </li>
+        <li>
+          <strong>v1.3 (24/11/2026):</strong> dados recebidos da Meta
           ao conectar o WhatsApp e como apagá-los, resumo da Privacidade em
           inglês, regras do WhatsApp oficial e custo das mensagens na Meta,
           estorno do plano até 7 dias do pagamento e volta ao Gratuito em caso de
@@ -154,25 +161,39 @@ export function TermsOfUse() {
         </p>
         <ul>
           <li>
-            <strong>Instituição Parceira Homologada:</strong> Os pagamentos
-            online são processados e liquidados por instituição de pagamento
-            parceira autorizada e supervisionada pelo Banco Central do Brasil
-            (BACEN), notadamente a <strong>Asaas Gestão Financeira IP S.A.</strong>
+            <strong>Prestação de Serviços Financeiros:</strong> Os serviços
+            financeiros e de pagamentos disponibilizados por meio da plataforma,
+            incluindo abertura e manutenção de conta de pagamento, processamento
+            de transações, emissão de boletos, transferências, pagamentos e demais
+            movimentações de valores, são prestados pela{" "}
+            <strong>{ASAAS_LEGAL_NAME}</strong>, instituição de pagamento
+            autorizada a funcionar pelo Banco Central do Brasil. A{" "}
+            {COMPANY_NAME} atua exclusivamente como integradora tecnológica e
+            distribuidora da experiência do produto, não sendo instituição
+            financeira ou de pagamento, nem realizando intermediação financeira em
+            nome próprio. Você declara ciência de que o relacionamento financeiro e
+            de pagamentos e a responsabilidade regulatória pelos serviços acima
+            descritos são do Asaas, nos termos da regulamentação vigente.
           </li>
           <li>
-            <strong>Mandato de Intermediação e Subconta:</strong> Você autoriza a
-            criação e operacionalização de uma subconta vinculada à sua
-            organização, outorgando poderes à plataforma para emitir cobranças,
-            gerar QR Codes Pix e registrar liquidações estritamente conforme as
-            suas instruções. A conta é aberta em seu nome junto à instituição
-            parceira, que lhe envia a comunicação de ativação, colhe o aceite dos
-            termos dela e a documentação exigida pela regulação.
+            <strong>Conta de Recebimento:</strong> Você autoriza o GestaraHub a
+            solicitar ao Asaas, em seu nome, a abertura da conta de pagamento e a
+            integrá-la à plataforma, para emitir cobranças, gerar QR Codes Pix e
+            pedir saques conforme as suas instruções. A conta é aberta em seu nome
+            no Asaas, que lhe envia a comunicação de ativação, colhe o aceite dos
+            termos dele e a documentação exigida pela regulação.
           </li>
           <li>
-            <strong>Tarifas e Retenções:</strong> O Contratante está ciente de
-            que transações financeiras liquidadas via gateway estão sujeitas às
-            tarifas por transação (taxa do gateway e taxa de intermediação da
-            plataforma/split) detalhadas no momento da ativação da funcionalidade.
+            <strong>Tarifas e Taxa da Plataforma:</strong> As tarifas dos serviços
+            financeiros são do Asaas, conforme a tabela da sua conta. A taxa do
+            GestaraHub é pelo uso da plataforma (software), cobrada por pagamento
+            recebido e retida pelo Asaas na liquidação, por divisão automática de
+            valores (split). As duas aparecem separadas no momento da ativação.
+          </li>
+          <li>
+            <strong>Suporte dos Serviços Financeiros:</strong> Dúvidas sobre a
+            conta, pagamentos e saques podem ser tratadas diretamente com o Asaas,
+            pelo telefone 0800 009 0037 ou pelo e-mail contato@asaas.com.br.
           </li>
           <li>
             <strong>Prevenção a Fraudes e Chargebacks:</strong> Você se
@@ -180,7 +201,7 @@ export function TermsOfUse() {
             simuladas, agiotagem, autofinanciamento ou atividades ilícitas. Em caso
             de contestação de compra (chargeback) ou cancelamento por parte do seu
             aluno, a responsabilidade civil e financeira é exclusiva do seu
-            estabelecimento perante o aluno e o gateway de pagamento.
+            estabelecimento perante o aluno e o Asaas.
           </li>
           <li>
             <strong>Dados para Abrir a Conta de Recebimento:</strong> Para

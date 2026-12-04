@@ -1,5 +1,6 @@
 "use client";
 
+import { AsaasSeal } from "@/components/shared/asaas-seal";
 import { useEffect, useRef, useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -221,6 +222,7 @@ export function SubaccountTransferDialog({
               isPending={transfer.isPending}
               createLabel="Transferir"
               className="shrink-0 border-t border-border/40 bg-background p-6 pt-4"
+              leading={<AsaasSeal />}
             />
           </form>
         </FormProvider>

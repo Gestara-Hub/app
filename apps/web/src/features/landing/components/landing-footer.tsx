@@ -14,6 +14,7 @@ import {
   SUPPORT_EMAIL,
 } from "@/config/site";
 import { LANDING_NAV_LINKS } from "./landing-header";
+import { SEGMENT_LANDING_PAGES } from "../seo/segment-pages";
 
 const LEGAL_LINKS = [
   { href: "/terms", label: "Termos de uso" },
@@ -46,7 +47,7 @@ export function LandingFooter() {
   return (
     <footer className="border-t border-border/40 bg-card/40">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_1.1fr_0.9fr_1fr]">
           {/* Marca (logo institucional completa no rodape) */}
           <div className="space-y-4">
             <Link
@@ -76,6 +77,20 @@ export function LandingFooter() {
               {`@${INSTAGRAM_HANDLE}`}
             </a>
           </div>
+
+          {/* Solucoes por area (linkagem interna SEO) */}
+          <nav aria-label="Soluções por área" className="space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-foreground">Soluções por área</p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-4 gap-y-2">
+              {SEGMENT_LANDING_PAGES.map((page) => (
+                <li key={page.slug}>
+                  <Link href={`/para/${page.slug}`} className={linkClass}>
+                    {page.shortLabel}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           {/* Navegacao da pagina */}
           <nav aria-label="Seções da página" className="space-y-3">

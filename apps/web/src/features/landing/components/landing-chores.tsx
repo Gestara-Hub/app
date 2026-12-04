@@ -41,7 +41,7 @@ const CHORES = [
   {
     icon: Award,
     chore: "Saber quem sobe de nível",
-    solution: "O sistema conta as presenças e avisa.",
+    solution: "O sistema conta as presenças e mostra quem está apto.",
   },
 ];
 

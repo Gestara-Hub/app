@@ -6,8 +6,22 @@
 export const SITE_NAME = "GestaraHub";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
 export const SITE_TAGLINE = "Gestão simples para quem ensina";
+export const SITE_SEO_TITLE = "Sistema de Gestão de Turmas, Alunos e Mensalidades";
 export const SITE_DESCRIPTION =
-  "Turmas, chamada no celular, mensalidades e evolução dos alunos em um só lugar. Para quem dá aula em grupo ou particular: lutas, pilates, dança, música, idiomas, confeitaria, artesanato e cursos livres. Plano grátis, sem cartão de crédito.";
+  "Sistema de gestão de turmas, controle de alunos, chamada no celular e mensalidades com Pix de baixa automática. Para academias de luta, pilates, dança, música, idiomas e cursos livres. Plano grátis, sem cartão.";
+export const SITE_KEYWORDS = [
+  "sistema de gestão de turmas",
+  "sistema para controle de alunos e mensalidades",
+  "sistema de gestão escolar",
+  "controle de presença no celular",
+  "gestão de aulas em grupo e particulares",
+  "sistema para academia de lutas",
+  "sistema para studio de pilates",
+  "sistema para escola de dança",
+  "sistema para escola de música",
+  "sistema para cursos livres",
+];
+export const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 export const SUPPORT_EMAIL = "contato@gestarahub.com.br";
 
 /**
@@ -26,4 +40,10 @@ export const INSTAGRAM_HANDLE = "gestarahub";
 export const INSTAGRAM_URL = "https://www.instagram.com/gestarahub/";
 
 /** Data da versao atual dos Termos de uso e da Politica de privacidade. */
-export const LEGAL_UPDATED_AT = "24/11/2026";
+export const LEGAL_UPDATED_AT = "04/12/2026";
+
+/**
+ * Razao social do Asaas, quem presta os servicos financeiros da conta de
+ * recebimento (homologacao BaaS, 04/12/2026; clausula modelo do playbook).
+ */
+export const ASAAS_LEGAL_NAME = "Asaas Gestão Financeira Instituição de Pagamento S.A.";

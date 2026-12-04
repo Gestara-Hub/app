@@ -1,5 +1,6 @@
 "use client";
 
+import { AsaasFinancialNotice } from "@/components/shared/asaas-seal";
 import { useState } from "react";
 import { setSeenMark, useSeenMark, useSeenMarksReady } from "@/lib/seen-marks";
 import { useSearchParams, usePathname } from "next/navigation";
@@ -362,6 +363,9 @@ export function OnlinePaymentsView() {
           />
         </div>
       )}
+
+      {/* Quem presta o servico financeiro e o suporte dele (homologacao BaaS, 04/12/2026). */}
+      <AsaasFinancialNotice className="mt-6 border-t border-border/40 pt-4" />
     </>
   );
 }
