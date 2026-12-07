@@ -176,8 +176,8 @@ test.describe("envio assistido de vários lugares", () => {
     expect(link.text).toContain("Kimono");
     expect(link.text).toContain("R$ 250,00");
     expect(link.text).toContain("25/09");
-    // Sem cobranca online no gratis: a frase do link sai inteira.
-    expect(link.text).not.toContain("link");
+    // Desde 04/12/2026 (e3e5c9ec) sempre com o link da pagina da cobranca, no fim.
+    expect(link.text).toMatch(/\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/);
     expect(link.text).not.toContain("{");
     await waitWorld(page, ORG, logsInWorld(1));
     await page.goto("/communication");

@@ -76,9 +76,10 @@ test.describe("envio assistido (grátis)", () => {
     expect(link.origin).toBe("https://api.whatsapp.com/send");
     expect(link.phone).toBe("5511977770000");
     // Modelo "Em atraso" (texto mestre, doc technical/07 §1.7) com os dados da
-    // cobranca; a linha do link sai inteira (o espaco nao cobra online no gratis).
-    expect(link.text).toBe(
-      "Olá, Aluno A20, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R$ 55,00\nData prevista: 20/09\n\nPor favor ignore esta mensagem se você já pagou.",
+    // cobranca e, desde 04/12/2026 (e3e5c9ec), sempre o link da pagina da
+    // cobranca (/p/c/<id>), mesmo sem cobranca online no gratis.
+    expect(link.text).toMatch(
+      /^Olá, Aluno A20, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R\$ 55,00\nData prevista: 20\/09\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+\nPor favor ignore esta mensagem se você já pagou\.$/,
     );
     expect(link.text).not.toContain("{");
 

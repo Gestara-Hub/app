@@ -249,18 +249,19 @@ test.describe("WhatsApp", () => {
     const remind = (name: string) => openedWhatsApp(page, () => menuAction(page, name, "Lembrar no WhatsApp"));
 
     // Mensalidade continua com o modelo da situacao (atrasada: "Em atraso"),
-    // no texto mestre (doc technical/07 §1.7). Sem cobranca online, a linha do link sai.
+    // no texto mestre (doc technical/07 §1.7). Desde 04/12/2026 (e3e5c9ec) sempre
+    // com o link da pagina da cobranca (/p/c/<id>), mesmo sem cobranca online.
     const membership = await remind("Aluno Mensal");
-    expect(membership.text).toBe(
-      "Olá, Aluno Mensal, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R$ 55,00\nData prevista: 20/09\n\nPor favor ignore esta mensagem se você já pagou.",
+    expect(membership.text).toMatch(
+      /^Olá, Aluno Mensal, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R\$ 55,00\nData prevista: 20\/09\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+\nPor favor ignore esta mensagem se você já pagou\.$/,
     );
 
     const kimono = await remind("Aluna Kimono");
     expect(kimono.origin).toBe("https://api.whatsapp.com/send");
     expect(kimono.phone).toBe("5511977770000");
-    // Sem cobranca online no gratis: a linha do link sai inteira.
-    expect(kimono.text).toBe(
-      "Lembrete de pagamento:\n\nConta: cobrança Kimono na Academia X\nValor a pagar: R$ 250,00\nData de vencimento: 25/09\n\nPague agora para evitar pendências.\n\nSe você já pagou, ignore esta mensagem.",
+    // Link da pagina da cobranca no fim (sem botao no WhatsApp do aparelho).
+    expect(kimono.text).toMatch(
+      /^Lembrete de pagamento:\n\nConta: cobrança Kimono na Academia X\nValor a pagar: R\$ 250,00\nData de vencimento: 25\/09\n\nPague agora para evitar pendências\.\n\nSe você já pagou, ignore esta mensagem\.\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/,
     );
     const parcel = await remind("Aluno Parcela");
     expect(parcel.phone).toBe("5511911112222");
