@@ -100,3 +100,39 @@ Sem índice em `subscription_id` de `webhook_events`: todo aviso de cobrança de
 - `services/server/__tests__/backgroundHistory.db.test.ts`: aviso repetido e reenviado depois de falhar, execução da rotina, resumo por espaço com a falha e o código, nada gravado quando não há o que fazer, e o filtro "Pessoas / Sistema / Só o que falhou".
 - `services/subscription/__tests__/planChange.db.test.ts`: o histórico e a Auditoria do upgrade (com quem pediu) e da volta ao Grátis.
 - `services/subscription/__tests__/plan-webhook.test.ts`: o aviso repetido, a Auditoria uma vez por pagamento e a falha com o código.
+
+## Revisão completa da Auditoria (07/12/2026)
+
+Varredura de todas as gravações (servidor, navegador, rotinas, webhooks e painel interno), depois de um saque real que não apareceu na Auditoria. Regra que saiu dela: **toda gravação de dinheiro, acesso ou dado pessoal registra no servidor**, com o autor certo (pessoa, "Rotina diária", "Mensagens automáticas", "Rotina de pagamentos online", "Parceiro de pagamentos" ou "Suporte do GestaraHub"). Registrar nunca desfaz nem bloqueia a ação.
+
+**Dinheiro que sai (segurança):**
+- Saque: pedido (alvo "Saque", com o tipo da chave Pix, nunca a chave), recusado pelo parceiro e código de confirmação errado (`onlinePayments/moneyOutAudit.ts`, chamado em `balanceActions`). A situação depois do pedido (concluído, falhou, cancelado, bloqueado) chega pelos eventos `TRANSFER_*` do webhook (`onlinePayments/transferWebhook.ts`), que antes eram ignorados.
+- Estorno pelo parceiro: pedido, recusado e código errado, na cobrança ("Taxa de matrícula de Pedro Raul") (`refundActions`).
+- Saída bloqueada na validação de saque do Asaas, quando é de um espaço conhecido (`gatewayOutflows.validateOutflow`).
+- Situação da conta de recebimento que não seja aprovada (recusada, pendente, em análise) (`accountStatus.saveAccountStatus`) e abertura da conta, com o aceite dos termos (`subaccountActions.setupSubaccountAction`).
+
+**Dinheiro que entra:**
+- Código de pagamento online criado pela página pública da cobrança (autor "Página da cobrança"), cancelado pelo parceiro, cancelado junto com a cobrança, e o resumo dos que venceram (uma linha por espaço e rodada) (`chargeInvoiceActions`, `onlinePaymentsWebhook`, `onlineChargesService.cancelForCharge`, `gatewayCleanup`).
+- Plano GestaraHub: troca que espera o pagamento da diferença e Pix gerado no checkout (o plano só muda no pagamento, que já registrava), Pix Automático ligado ou desligado (`subscriptionPlan`, `subscriptionCheckoutActions`).
+
+**Acesso (segurança):**
+- Usuários de conta real: criar, editar (perfil, e-mail do convite, professor ligado), inativar, reativar e reenviar convite, agora no servidor (`users/usersAudit.ts`; antes o navegador gravava só na criação).
+- Convite aceito (senha ou conta do Google), troca de e-mail confirmada pelo link, senha trocada pelo link de redefinição (`server/securityAudit.auditForAuthUser`, uma linha por espaço com acesso ativo).
+- Verificação em duas etapas: entrada com código de recuperação, dispositivo marcado como confiável, esquecer um ou todos os dispositivos.
+- Painel interno: pedido LGPD atualizado leva espaço e tipo (sem nome nem e-mail do titular); o reinício da verificação em duas etapas confere o motivo antes de mexer no Auth e, se o registro do banco falhar depois, fica registrado no painel.
+
+**Dado pessoal e eventos:**
+- Autorização do menor: confirmada pelo link público (autor "Sistema"), em papel e revogada (com antes e depois).
+- Inscrição pública em evento: consentimentos dados (autorização do menor, WhatsApp). Reserva vencida liberada pela rotina, uma linha por inscrição.
+
+**Mensagens automáticas:** um resumo por espaço e rodada dos lembretes de cobrança e dos parabéns enviados pelo WhatsApp, só com a quantidade (autor "Mensagens automáticas").
+
+**Continua fora, de propósito ou para depois (ver `pendencias.md`):**
+- Chamada e presença (turmas e eventos): operação do dia a dia, como já decidido (product/20).
+- Entrada no sistema e senha errada: barulhento; decisão de produto pendente.
+- Exclusão de dados pedida pela LGPD: ainda sem caminho gravado no painel.
+- Espaço posto ou tirado do piloto de uma novidade: fica só na auditoria do painel (escrever na do espaço pede função nova no banco).
+- Gravado pelo navegador em conta real (cargos, professores, categorias, planos e pacotes do catálogo, ajustes de pagamento online): registra, mas não à prova de adulteração; mover para o servidor junto com o serviço.
+- Cadastro de espaço novo e configuração inicial, ajustes do WhatsApp, lista de espera, metas e pontos fortes do aluno, bloqueios de horário e séries recorrentes da agenda.
+- Estorno parcial vindo do Asaas (`PAYMENT_PARTIALLY_REFUNDED`) não é tratado; a cobrança duplicada que a listagem apaga não registra.
+- Origem da rotina: as mensagens automáticas rodam com o contexto do dono do espaço (`cronContext`); só o resumo sai como "Mensagens automáticas".
