@@ -92,6 +92,7 @@ Nunca suba um segredo para o repositório, para o chat ou para um log. Valores f
    | `ASAAS_MASTER_WALLET_ID` | Sim | Carteira da conta-pai. Sem ela, o Pix sai sem a taxa do GestaraHub |
    | `ASAAS_WEBHOOK_URL` | Sim | `https://gestarahub.com.br/api/webhooks/asaas` |
    | `ASAAS_WEBHOOK_SECRET` | Sim | Aleatório, 32+ caracteres, diferente da chave de API |
+   | `ASAAS_WITHDRAWAL_VALIDATION_TOKEN` | Com o webhook de validação de saque | Aleatório, 32+ caracteres, o mesmo token cadastrado no Asaas em Integrações > Mecanismos de segurança (doc `technical/25` §9, "Como ficou"). Pôr na Vercel e fazer o deploy **antes** de ligar no Asaas |
    | `ASAAS_WEBHOOK_EMAIL` | Sim | `contato@gestarahub.com.br` (o Asaas avisa ali se o webhook falhar) |
    | `ASAAS_NFSE_SERVICE_CODE`, `ASAAS_NFSE_SERVICE_NAME`, `ASAAS_NFSE_ISS` (e opcionais `ASAAS_NFSE_FEDERAL_CODE`, `ASAAS_NFSE_RETAIN_ISS`, `ASAAS_NFSE_NOTIFY_EMAIL`) | Para emitir NFS-e | Valores na doc `technical/24` §7.1, "Como ficou"; sem eles, a nota fica desligada |
    | `AWS_SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO` | Sim | Amazon SES fora do Sandbox (`us-east-2`); remetente `naoresponda@gestarahub.com.br`, respostas em `contato@` |
