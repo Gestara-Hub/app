@@ -6,8 +6,13 @@ Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As no
 
 Desde v2026.12.7-2.
 
+### Documentação
+
+- billing: estorno feito por fora de cobrança paga online fica para depois
+
 ### Novo
 
+- billing: código do comprovante no pagamento manual
 - platform: aviso claro nas telas quando um botão de emergência pausa algo
 - online-payments: saques no histórico e no extrato
 - online-payments: código de confirmação antes do saque e do estorno

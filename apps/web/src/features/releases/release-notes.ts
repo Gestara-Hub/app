@@ -26,6 +26,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { text: "Extrato em PDF traz os saques e o resumo do mês." },
       { text: "Atualizar em Cobranças traz também os avisos de pagamento." },
       { text: "Avisos claros quando algo está pausado por pouco tempo." },
+      { text: "Código do comprovante da maquininha no pagamento registrado." },
     ],
   },
   {
