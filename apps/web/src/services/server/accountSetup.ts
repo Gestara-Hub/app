@@ -14,6 +14,7 @@ import type {
   UserView,
 } from "@gestarahub/contracts";
 import { logError } from "@/lib/log";
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import { likeExact } from "@/lib/supabase/like";
 
 /**
@@ -40,6 +41,8 @@ export async function createOwnerAccount(
   admin: SupabaseClient,
   input: { authUserId: string; email: string; name: string },
 ): Promise<CreateOwnerResult> {
+  // Interruptor de emergencia da plataforma (07/12/2026): vale tambem para o Google.
+  if (!(await platformSwitchOn("signup.new_spaces_enabled"))) return { ok: false, message: SWITCH_OFF_MESSAGE.newSpaces };
   const nowIso = new Date().toISOString();
   const orgId = randomUUID();
   const unitId = randomUUID();

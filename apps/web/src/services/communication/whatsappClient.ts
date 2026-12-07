@@ -1,3 +1,4 @@
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import type { MetaTemplateSend } from "@gestarahub/contracts";
 import {
   sendWhatsAppTextMessage as libSendText,
@@ -165,12 +166,15 @@ export const whatsappClient = {
  * Envio oficial de uma mensagem: pelo modelo aprovado da Meta quando ha um
  * (mensagem que o espaco inicia), senao texto livre (so na janela de 24 horas).
  */
-export function sendOfficial(
+export async function sendOfficial(
   to: string,
   content: string,
   template: MetaTemplateSend | undefined,
   config: SpaceWhatsAppConfig,
 ): Promise<WhatsAppMessageResponse> {
+  // Interruptor de emergencia da plataforma (07/12/2026): a mensagem fica "Falhou"
+  // com o motivo e reenvia pelo Historico quando voltar.
+  if (!(await platformSwitchOn("whatsapp.official_sending_enabled"))) throw new Error(SWITCH_OFF_MESSAGE.whatsapp);
   if (!template) return whatsappClient.sendTextMessage(to, content, config);
   const components: WhatsAppTemplateComponent[] = [
     { type: "body", parameters: template.params.map((text) => ({ type: "text" as const, text })) },

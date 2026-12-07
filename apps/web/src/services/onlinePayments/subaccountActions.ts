@@ -13,6 +13,7 @@ import { brazilNationalDigits } from "@gestarahub/core/phone";
 import { CURRENT_SUBACCOUNT_TERMS_VERSION } from "@gestarahub/contracts";
 import { logError, logWarn, reportError, withErrorScope } from "@/lib/log";
 import { isOpeningStatus, openingMark, subaccountClaimState } from "./subaccountClaim";
+import { NEW_ACCOUNTS_PAUSED_MESSAGE, newSubaccountsEnabled } from "./newAccountsSwitch";
 
 /**
  * Subconta do espaco no parceiro: abertura, status e configuracao de Recebimentos online.
@@ -86,6 +87,11 @@ export async function setupSubaccountAction(
       const companyType = isCnpj ? input.companyType || "LIMITED" : undefined;
       const missing = missingSubaccountField(input, isCnpj);
       if (missing) return { success: false, error: missing };
+
+      // Novas contas pausadas pela plataforma (07/12/2026), ate o BaaS do Asaas.
+      if (!(await newSubaccountsEnabled())) {
+        return { success: false, error: NEW_ACCOUNTS_PAUSED_MESSAGE };
+      }
 
       // Uma subconta por espaco: cada uma custa R$ 12,90 a conta principal.
       const claimed = await claimSubaccountOpening(adminClient, input);
@@ -388,6 +394,15 @@ function stripGatewayFees<T extends Record<string, unknown>>(online: T): T {
 /**
  * Consulta o status do gateway da organização no banco de dados.
  */
+/** A tela de Recebimentos online pergunta antes de oferecer "Ativar" (07/12/2026). */
+export async function getNewSubaccountsEnabledAction(): Promise<boolean> {
+  return withErrorScope(async () => {
+    const ctx = await getCurrentUser();
+    if (!ctx) return false;
+    return newSubaccountsEnabled();
+  });
+}
+
 export async function getOrganizationGatewayAction(organizationId: string) {
   return withErrorScope(async () => {
     try {

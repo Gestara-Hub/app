@@ -1,5 +1,6 @@
 "use server";
 
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "@/services/server/platformSwitches";
 import { requireTenant } from "@/services/server/tenant";
 import { isPlatformAdminUser } from "@/lib/security/platform-admin";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -124,6 +125,10 @@ export async function requestSignupLink(input: {
 
     if (!trimmedName || !normalizedEmail) {
       return { status: "error", message: "Informe seu nome e um e-mail válido." };
+    }
+    // Interruptor de emergencia da plataforma (07/12/2026).
+    if (!(await platformSwitchOn("signup.new_spaces_enabled"))) {
+      return { status: "error", message: SWITCH_OFF_MESSAGE.newSpaces };
     }
 
     const clientIp = await getClientIp();

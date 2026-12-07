@@ -1,6 +1,8 @@
 "use server";
 
 import { getSubaccountBalance, refundPayment } from "@/lib/asaas";
+import { markOutflowFailed, recordOutflowRequest } from "./gatewayOutflows";
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
 import { requireTenant } from "../server/tenant";
@@ -85,6 +87,8 @@ export async function refundOnlinePaymentAction(chargeId: string, reason?: strin
       .maybeSingle();
     const apiKey = realSubaccountKey(org?.gateway_api_key);
     if (!apiKey) return { ok: false, error: "A conta de recebimento não está ativa." };
+    // Interruptor de emergencia da plataforma (07/12/2026).
+    if (!(await platformSwitchOn("online_payments.withdrawals_enabled"))) return { ok: false, error: SWITCH_OFF_MESSAGE.withdrawals };
 
     const neededCents = Number(payment.amount_cents) || 0;
     try {
@@ -104,13 +108,26 @@ export async function refundOnlinePaymentAction(chargeId: string, reason?: strin
       logWarn("[refundOnlinePaymentAction] Saldo não lido antes do estorno:", err);
     }
 
+    // Registro antes de pedir (07/12/2026): o webhook de validacao so aprova o
+    // estorno Pix que esta gravado aqui. Sem gravar, nao pede.
+    const outflowId = await recordOutflowRequest(admin, {
+      organizationId: ctx.organizationId,
+      kind: "refund",
+      amountCents: neededCents,
+      gatewayPaymentId: String(payment.gateway_payment_id),
+      requestedBy: ctx.userId,
+    });
+    if (!outflowId) return { ok: false, error: "Não foi possível conferir o estorno agora. Tente de novo em instantes." };
+
     try {
       const res = await refundPayment(String(payment.gateway_payment_id), apiKey, refundDescription(reason));
+      // O id do estorno Pix nao vem nesta resposta: a validacao casa pelo pagamento e grava o id.
       const needsConfirmation = (res.refunds ?? []).some((r) => r.status === "AWAITING_CRITICAL_ACTION_AUTHORIZATION");
       await markRefund(res.status === "REFUNDED" ? "refunded" : "refund_in_progress");
       return { ok: true, needsConfirmation };
     } catch (err) {
       logError("[refundOnlinePaymentAction] Asaas recusou o estorno:", err);
+      await markOutflowFailed(admin, outflowId);
       const message = err instanceof Error && err.message ? err.message : "O parceiro recusou o estorno.";
       return { ok: false, error: message };
     }

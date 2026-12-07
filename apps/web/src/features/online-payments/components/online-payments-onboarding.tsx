@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ActivateSubaccountDialog } from "./activate-subaccount-dialog";
+import { useNewSubaccountsEnabled } from "../hooks/use-online-payments";
 import {
   ASAAS_FEES,
   PIX_WITHDRAWAL,
@@ -53,6 +54,9 @@ export function OnlinePaymentsOnboarding({
 }: OnlinePaymentsOnboardingProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const tier = useSubscriptionTier();
+  // Novas contas pausadas pela plataforma (07/12/2026), ate o BaaS do Asaas.
+  const newAccounts = useNewSubaccountsEnabled();
+  const paused = newAccounts.data === false;
   // Taxa do GestaraHub: percentual do valor, com minimo e teto (doc 13, 26/11/2026).
   const fee = platformFeePercentText(tier);
   const rule = PLATFORM_FEE_RULES[tier];
@@ -73,12 +77,16 @@ export function OnlinePaymentsOnboarding({
                 O aluno paga pelo celular; a cobrança baixa sozinha. Sem conferir extrato, sem marcar pago.
               </p>
               <div className="space-y-2 pt-1">
-                <Button onClick={() => setDialogOpen(true)} disabled={!canManage} className="gap-2 shadow-md">
+                <Button onClick={() => setDialogOpen(true)} disabled={!canManage || paused} className="gap-2 shadow-md">
                   Ativar conta de recebimento
                   <ArrowRight className="size-4" />
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  {canManage ? "Sem mensalidade. Só paga quando recebe." : "Apenas o proprietário pode ativar a conta de recebimento."}
+                  {paused
+                    ? "Ativação pausada por enquanto. Volte em breve."
+                    : canManage
+                      ? "Sem mensalidade. Só paga quando recebe."
+                      : "Apenas o proprietário pode ativar a conta de recebimento."}
                 </p>
               </div>
             </div>
