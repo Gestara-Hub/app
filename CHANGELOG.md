@@ -2,6 +2,20 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7-3 (2026-12-07)
+
+Desde v2026.12.7-2.
+
+### Novo
+
+- platform: aviso claro nas telas quando um botão de emergência pausa algo
+- online-payments: saques no histórico e no extrato
+- online-payments: código de confirmação antes do saque e do estorno
+
+### Correções
+
+- billing: Atualizar de Cobranças também relê o pagamento online
+
 ## 2026.12.7-2 (2026-12-07)
 
 Desde v2026.12.7.

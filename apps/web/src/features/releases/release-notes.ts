@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.7-3",
+    date: "2026-12-07",
+    items: [
+      { text: "Saque e estorno pedem um código de confirmação." },
+      { text: "Saques aparecem no histórico, com quem pediu." },
+      { text: "Extrato em PDF traz os saques e o resumo do mês." },
+      { text: "Atualizar em Cobranças traz também os avisos de pagamento." },
+      { text: "Avisos claros quando algo está pausado por pouco tempo." },
+    ],
+  },
+  {
     version: "2026.12.7-2",
     date: "2026-12-07",
     items: [{ text: "Saques e estornos com uma conferência a mais de segurança." }],
