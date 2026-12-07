@@ -394,15 +394,6 @@ function stripGatewayFees<T extends Record<string, unknown>>(online: T): T {
 /**
  * Consulta o status do gateway da organização no banco de dados.
  */
-/** A tela de Recebimentos online pergunta antes de oferecer "Ativar" (07/12/2026). */
-export async function getNewSubaccountsEnabledAction(): Promise<boolean> {
-  return withErrorScope(async () => {
-    const ctx = await getCurrentUser();
-    if (!ctx) return false;
-    return newSubaccountsEnabled();
-  });
-}
-
 export async function getOrganizationGatewayAction(organizationId: string) {
   return withErrorScope(async () => {
     try {

@@ -11,6 +11,7 @@ import logoDarkImage from "@/assets/logo-dark.svg";
 import { PublicLegalFooter } from "@/components/shared/public-legal-footer";
 import { Perforation, TicketDetail, TicketHeader, TicketLabel, TicketSheet } from "../../_components/ticket-parts";
 import { loadPublicEvent } from "@/services/server/eventPublicSignup";
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "@/services/server/platformSwitches";
 import { EventSignupForm } from "./event-signup-form";
 
 /**
@@ -61,6 +62,7 @@ const CLOSED_TEXT: Record<NonNullable<PublicEventView["closedReason"]>, string> 
 export default async function EventSignupPage({ params }: Props) {
   const { code } = await params;
   const event = await loadPublicEvent(code);
+  const signupPaused = !(await platformSwitchOn("events.public_signup_enabled"));
   if (!event) notFound();
 
   const instructors = event.instructors.map((i) => (i.isGuest && i.origin ? `${i.name} (${i.origin})` : i.name)).join(", ");
@@ -130,7 +132,16 @@ export default async function EventSignupPage({ params }: Props) {
           <Perforation />
 
           <div className="p-6">
-            {event.open ? (
+            {event.open && signupPaused ? (
+              // Pausa da plataforma (07/12/2026): avisa antes do formulario, nao so ao enviar.
+              <div
+                role="status"
+                className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-foreground"
+              >
+                <Clock className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                <p>{SWITCH_OFF_MESSAGE.eventSignup}</p>
+              </div>
+            ) : event.open ? (
               <EventSignupForm event={event} />
             ) : (
               <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">

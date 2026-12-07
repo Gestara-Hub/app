@@ -9,6 +9,9 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { toast } from "@/lib/toast";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { datesLabel } from "../event-copy";
+import { useCurrentUser } from "@/features/auth";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 
 /** Endereco publico da inscricao (`/p/e/<codigo>`). */
 export function eventSignupUrl(code: string): string {
@@ -22,8 +25,11 @@ export function eventSignupUrl(code: string): string {
  */
 export function EventSignupLink({ event }: { event: EventView }) {
   const [qrOpen, setQrOpen] = useState(false);
+  // Pausa da plataforma (07/12/2026): o link nao aceita inscricao; a tela avisa no lugar dele.
+  const signupPaused = usePlatformPaused("events.public_signup_enabled", useCurrentUser().organizationId);
   const code = event.publicSignup?.code;
   if (!event.publicSignup?.enabled || !code) return null;
+  if (signupPaused) return <PlatformPauseNotice switchKey="events.public_signup_enabled" className="mb-4" />;
   const url = eventSignupUrl(code);
   const message = `Inscrições abertas: ${event.name} (${datesLabel(event)}). Faça a sua por aqui: ${url}`;
 

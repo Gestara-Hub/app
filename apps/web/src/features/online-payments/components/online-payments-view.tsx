@@ -40,6 +40,8 @@ import { OnlinePaymentsRefresh } from "./online-payments-refresh";
 import { useSubaccountBalance, useSubaccountOnboarding } from "../hooks/use-online-payments";
 import { AccountReadinessCard } from "./account-readiness-card";
 import { ApiKeyInvalidCard } from "./api-key-invalid-card";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 
 const BENEFITS = [
   "Pix copia e cola e QR Code dinâmico com baixa automática",
@@ -144,6 +146,8 @@ export function OnlinePaymentsView() {
   const org = orgQuery.data;
   const balanceQuery = useSubaccountBalance(org?.id);
   const availableCents = balanceQuery.data?.availableForTransferCents ?? 0;
+  const chargesPaused = usePlatformPaused("online_payments.charges_enabled", org?.id);
+  const withdrawalsPaused = usePlatformPaused("online_payments.withdrawals_enabled", org?.id);
   // Analise da conta no Asaas (25/11/2026): so com a conta criada.
   const onboardingQuery = useSubaccountOnboarding(org?.settings?.onlinePayments?.gatewayStatus === "approved");
 
@@ -251,7 +255,7 @@ export function OnlinePaymentsView() {
               <Button
                 data-tour="op-withdraw"
                 onClick={() => setQuickTransferOpen(true)}
-                disabled={availableCents <= 0}
+                disabled={availableCents <= 0 || withdrawalsPaused}
                 className="gap-1.5 shadow-xs"
               >
                 <ArrowUpRight className="size-4" />
@@ -279,6 +283,9 @@ export function OnlinePaymentsView() {
         />
       ) : (
         <div className="space-y-5">
+          {/* Pausas da plataforma (07/12/2026): visiveis no topo, somem sozinhas quando acabam. */}
+          {chargesPaused ? <PlatformPauseNotice switchKey="online_payments.charges_enabled" /> : null}
+          {withdrawalsPaused ? <PlatformPauseNotice switchKey="online_payments.withdrawals_enabled" /> : null}
           {/* Chave da conta sem valer (27/11/2026): o Pix e o link param ate a troca. */}
           {org.settings?.onlinePayments?.apiKeyStatus?.state === "invalid" ? <ApiKeyInvalidCard canManage={canManage} /> : null}
           {onboarding && onboarding.status.general !== "APPROVED" ? (

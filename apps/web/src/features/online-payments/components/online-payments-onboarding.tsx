@@ -18,7 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ActivateSubaccountDialog } from "./activate-subaccount-dialog";
-import { useNewSubaccountsEnabled } from "../hooks/use-online-payments";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 import {
   ASAAS_FEES,
   PIX_WITHDRAWAL,
@@ -55,8 +56,7 @@ export function OnlinePaymentsOnboarding({
   const [dialogOpen, setDialogOpen] = useState(false);
   const tier = useSubscriptionTier();
   // Novas contas pausadas pela plataforma (07/12/2026), ate o BaaS do Asaas.
-  const newAccounts = useNewSubaccountsEnabled();
-  const paused = newAccounts.data === false;
+  const paused = usePlatformPaused("online_payments.new_accounts_enabled", organization.id);
   // Taxa do GestaraHub: percentual do valor, com minimo e teto (doc 13, 26/11/2026).
   const fee = platformFeePercentText(tier);
   const rule = PLATFORM_FEE_RULES[tier];
@@ -76,6 +76,7 @@ export function OnlinePaymentsOnboarding({
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 O aluno paga pelo celular; a cobrança baixa sozinha. Sem conferir extrato, sem marcar pago.
               </p>
+              {paused ? <PlatformPauseNotice switchKey="online_payments.new_accounts_enabled" /> : null}
               <div className="space-y-2 pt-1">
                 <Button onClick={() => setDialogOpen(true)} disabled={!canManage || paused} className="gap-2 shadow-md">
                   Ativar conta de recebimento
@@ -83,7 +84,7 @@ export function OnlinePaymentsOnboarding({
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   {paused
-                    ? "Ativação pausada por enquanto. Volte em breve."
+                    ? "Disponível de novo quando a pausa acabar."
                     : canManage
                       ? "Sem mensalidade. Só paga quando recebe."
                       : "Apenas o proprietário pode ativar a conta de recebimento."}
