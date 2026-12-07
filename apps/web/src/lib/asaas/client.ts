@@ -480,8 +480,13 @@ export async function createTransfer(
  */
 export async function listTransfers(
   subaccountApiKey: string,
-): Promise<{ data: AsaasTransferResponse[] }> {
-  return asaasFetch<{ data: AsaasTransferResponse[] }>("/transfers", {
+  page: { offset?: number; limit?: number } = {},
+): Promise<{ data: AsaasTransferResponse[]; hasMore?: boolean }> {
+  const params = new URLSearchParams();
+  if (page.offset) params.set("offset", String(page.offset));
+  if (page.limit) params.set("limit", String(page.limit));
+  const query = params.toString();
+  return asaasFetch<{ data: AsaasTransferResponse[]; hasMore?: boolean }>(`/transfers${query ? `?${query}` : ""}`, {
     apiKey: subaccountApiKey,
   });
 }

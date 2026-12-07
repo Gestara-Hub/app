@@ -20,7 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { ReceiptStatusFilter, SubaccountReceiptItem } from "@/services/onlinePayments/actions";
+import type {
+  ReceiptStatusFilter,
+  SubaccountHistoryEntry,
+  SubaccountReceiptItem,
+} from "@/services/onlinePayments/actions";
+
+type TransferMovement = Extract<SubaccountHistoryEntry, { kind: "transfer" }>["transfer"];
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LINK_PAYMENT_METHOD_LABEL, onlineFundsLabel, onlinePaymentMethodLabel } from "@gestarahub/core/payment-fees";
 import { Fragment, useEffect, useState } from "react";
@@ -28,10 +34,11 @@ import Link from "next/link";
 import { dateInSpace } from "@gestarahub/core/date";
 import {
   ArrowDownLeft,
+  ArrowUpRight,
+  Copy,
   Clock,
   ExternalLink,
   FileText,
-  History,
   Link2,
   QrCode,
   Receipt,
@@ -129,6 +136,17 @@ const TRANSFER_STATUS_MAP: Record<
   },
 };
 
+/**
+ * Cor da saida de dinheiro (07/12/2026): indigo, longe do verde (entrou), do
+ * vermelho (atraso, erro), do ambar (atencao), do azul-claro (aguardando) e do
+ * violeta (estorno). So no icone, no selo e no valor, nunca na linha inteira.
+ */
+const TRANSFER_TONE = {
+  icon: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  badge: "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+  value: "font-semibold text-indigo-600 dark:text-indigo-400",
+};
+
 /** Saque criado e esperando o codigo no Asaas (evento critico). */
 const TRANSFER_AWAITING_CONFIRMATION_BADGE = {
   label: "Aguardando sua confirmação",
@@ -141,7 +159,7 @@ function ReceiptsTableSkeleton() {
       <thead className="border-b bg-muted/40 text-muted-foreground">
         <tr>
           <th className="px-3.5 py-2.5 font-medium">Hora</th>
-          <th className="px-3.5 py-2.5 font-medium">Aluno</th>
+          <th className="px-3.5 py-2.5 font-medium">Descrição</th>
           <th className="px-3.5 py-2.5 font-medium">Forma</th>
           <th className="px-3.5 py-2.5 text-right font-medium">Valor bruto</th>
           <th className="px-3.5 py-2.5 text-right font-medium">Taxas</th>
@@ -180,43 +198,9 @@ function ReceiptsTableSkeleton() {
   );
 }
 
-function TransfersTableSkeleton() {
-  return (
-    <table className="w-full text-left text-xs">
-      <thead className="border-b bg-muted/40 text-muted-foreground">
-        <tr>
-          <th className="px-3.5 py-2.5 font-medium">Data</th>
-          <th className="px-3.5 py-2.5 font-medium">Valor do Saque</th>
-          <th className="px-3.5 py-2.5 font-medium">Status</th>
-          <th className="px-3.5 py-2.5 font-medium text-right">Comprovante</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border/60">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <tr key={i}>
-            <td className="px-3.5 py-3">
-              <Skeleton className="h-4 w-20" />
-            </td>
-            <td className="px-3.5 py-3">
-              <Skeleton className="h-4 w-16" />
-            </td>
-            <td className="px-3.5 py-3">
-              <Skeleton className="h-5 w-24 rounded-full" />
-            </td>
-            <td className="px-3.5 py-3 text-right">
-              <Skeleton className="ml-auto h-4 w-24" />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 export function SubaccountPanel({
   organizationId,
 }: SubaccountPanelProps) {
-  const [tab, setTab] = useState<"receipts" | "transfers">("receipts");
 
   const balanceQuery = useSubaccountBalance(organizationId);
   const transfersQuery = useSubaccountTransfers(organizationId);
@@ -224,7 +208,8 @@ export function SubaccountPanel({
   // Periodo: abre em "Este mes"; sugestoes de trimestre, semestre e ano, ou intervalo livre.
   const [period, setPeriod] = useState<PeriodRange>(() => periodFromPreset("this_month"));
   const [statusFilter, setStatusFilter] = useState<ReceiptStatusFilter>("open");
-  const [methodFilter, setMethodFilter] = useState<"all" | OnlinePaymentMethod>("all");
+  // "Saques" (07/12/2026): o saque e uma movimentacao do historico.
+  const [methodFilter, setMethodFilter] = useState<"all" | OnlinePaymentMethod | "transfer">("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   // Busca pelo aluno (26/11/2026): espera a pessoa parar de digitar antes de ir ao servidor.
@@ -262,7 +247,7 @@ export function SubaccountPanel({
   const awaitingCents = balanceQuery.data?.awaitingCents ?? 0;
   const nextCreditDate = balanceQuery.data?.nextCreditDate;
 
-  const receipts = receiptsQuery.data?.items ?? [];
+  const entries = receiptsQuery.data?.entries ?? [];
   const receiptsTotal = receiptsQuery.data?.total ?? 0;
   const summary = receiptsQuery.data?.summary;
   const transfers = transfersQuery.data || [];
@@ -280,6 +265,35 @@ export function SubaccountPanel({
       .then(() => toast.success(done))
       .catch(() => toast.error("Não foi possível copiar."));
   // Acoes da linha (26/11/2026), as mesmas no menu e no clique direito.
+  // Acoes do saque (07/12/2026): comprovante, ou confirmar no Asaas se ainda espera o codigo.
+  const transferActions = (t: TransferMovement): ListItemAction[] => {
+    if (t.needsConfirmation) {
+      return [
+        {
+          key: "confirm",
+          label: "Confirmar no Asaas",
+          icon: <ExternalLink className="size-4" />,
+          onSelect: () => window.open(ASAAS_LOGIN_URL, "_blank", "noopener"),
+        },
+      ];
+    }
+    const actions: ListItemAction[] = [];
+    if (t.receiptUrl) {
+      actions.push({
+        key: "receipt",
+        label: "Ver comprovante",
+        icon: <FileText className="size-4" />,
+        onSelect: () => window.open(t.receiptUrl, "_blank", "noopener"),
+      });
+    }
+    actions.push({
+      key: "copy-value",
+      label: "Copiar valor",
+      icon: <Copy className="size-4" />,
+      onSelect: () => copy(formatCents(t.valueCents), "Valor copiado."),
+    });
+    return actions;
+  };
   const receiptActions = (r: SubaccountReceiptItem): ListItemAction[] => {
     const billingUrl = (extra = "") =>
       `/classes/billing?status=all${r.chargeMonth ? `&month=${r.chargeMonth}` : ""}${extra}`;
@@ -464,7 +478,7 @@ export function SubaccountPanel({
             <CardTitle className="text-base font-semibold">
               Histórico de Movimentações
             </CardTitle>
-            {receiptsQuery.isFetching && !receiptsQuery.isLoading && tab === "receipts" ? (
+            {receiptsQuery.isFetching && !receiptsQuery.isLoading ? (
               <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground animate-pulse">
                 <RotateCw className="size-3 animate-spin" />
                 Atualizando...
@@ -472,46 +486,9 @@ export function SubaccountPanel({
             ) : null}
           </div>
 
-          {/* Seletor de Abas do Extrato */}
-          <div
-            role="tablist"
-            className="inline-flex gap-1 rounded-lg bg-muted/50 p-1 text-xs"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "receipts"}
-              onClick={() => setTab("receipts")}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors cursor-pointer",
-                tab === "receipts"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <QrCode className="size-3.5" />
-              Recebimentos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "transfers"}
-              onClick={() => setTab("transfers")}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors cursor-pointer",
-                tab === "transfers"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <History className="size-3.5" />
-              Saques {transfersQuery.isLoading ? "" : `(${transfers.length})`}
-            </button>
-          </div>
         </CardHeader>
 
         <CardContent className="pt-0">
-          {tab === "receipts" ? (
             <div className="space-y-3">
               {/* Filtros: mes, situacao e forma */}
               <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
@@ -554,12 +531,14 @@ export function SubaccountPanel({
                   <Select
                     value={methodFilter}
                     onValueChange={(v) => {
-                      setMethodFilter(v as "all" | OnlinePaymentMethod);
+                      setMethodFilter(v as "all" | OnlinePaymentMethod | "transfer");
                       setPage(1);
                     }}
                   >
                     <SelectTrigger className="w-full sm:w-auto sm:min-w-40" aria-label="Filtrar por forma">
-                      <SelectValue>{methodFilter === "all" ? "Todas as formas" : ONLINE_METHOD_LABEL[methodFilter]}</SelectValue>
+                      <SelectValue>
+                        {methodFilter === "all" ? "Todas as formas" : methodFilter === "transfer" ? "Saques" : ONLINE_METHOD_LABEL[methodFilter]}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todas as formas</SelectItem>
@@ -568,6 +547,7 @@ export function SubaccountPanel({
                           {ONLINE_METHOD_LABEL[m]}
                         </SelectItem>
                       ))}
+                      <SelectItem value="transfer">Saques</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -586,6 +566,15 @@ export function SubaccountPanel({
                     {receiptsQuery.data?.listTotals.awaitingCents
                       ? ` · aguardando ${formatCents(receiptsQuery.data.listTotals.awaitingCents)}`
                       : ""}
+                    {receiptsQuery.data?.listTotals.withdrawnCents ? (
+                      <>
+                        {" · "}
+                        <span className="text-indigo-600 dark:text-indigo-400">
+                          sacado {formatCents(receiptsQuery.data.listTotals.withdrawnCents)}
+                        </span>
+                      </>
+                    ) : null}
+                    {receiptsQuery.data?.transfersUnavailable ? " · saques indisponíveis agora" : ""}
                   </span>
                 )}
                 {hasFilters ? (
@@ -612,7 +601,7 @@ export function SubaccountPanel({
                     Tentar novamente
                   </Button>
                 </div>
-              ) : receipts.length === 0 ? (
+              ) : entries.length === 0 ? (
                 <div className="py-10 text-center text-xs text-muted-foreground">
                   {hasFilters
                     ? "Nenhuma movimentação com estes filtros."
@@ -624,7 +613,7 @@ export function SubaccountPanel({
                   <thead className="border-b bg-muted/40 text-muted-foreground">
                     <tr>
                       <th className="px-3.5 py-2.5 font-medium">Hora</th>
-                      <th className="px-3.5 py-2.5 font-medium">Aluno</th>
+                      <th className="px-3.5 py-2.5 font-medium">Descrição</th>
                       <th className="px-3.5 py-2.5 font-medium">Forma</th>
                       <th className="px-3.5 py-2.5 text-right font-medium">Valor bruto</th>
                       <th className="px-3.5 py-2.5 text-right font-medium">Taxas</th>
@@ -634,15 +623,15 @@ export function SubaccountPanel({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
-                    {receipts.map((r, index) => {
+                    {entries.map((entry, index) => {
                       // Por dia (26/11/2026): um titulo quando o dia muda; na linha, so a hora
-                      // do ultimo acontecimento (estorno, pagamento ou criacao do codigo).
-                      const day = dateInSpace(r.eventAt);
-                      const newDay = index === 0 || dateInSpace(receipts[index - 1].eventAt) !== day;
-                      const time = new Date(r.eventAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                      // do ultimo acontecimento (estorno, pagamento, criacao do codigo ou saque).
+                      const day = dateInSpace(entryAt(entry));
+                      const newDay = index === 0 || dateInSpace(entryAt(entries[index - 1])) !== day;
+                      const time = entryTime(entry);
 
                       return (
-                        <Fragment key={r.id}>
+                        <Fragment key={entryKey(entry)}>
                         {newDay ? (
                           <tr className="bg-muted/20">
                             <td colSpan={8} className="px-3.5 py-1.5 text-[11px] font-semibold text-muted-foreground">
@@ -650,70 +639,11 @@ export function SubaccountPanel({
                             </td>
                           </tr>
                         ) : null}
-                        <ListItemContextMenu asChild actions={receiptActions(r)}>
-                        <tr className="hover:bg-muted/30">
-                          <td className="px-3.5 py-2.5 tabular-nums text-muted-foreground">{time}</td>
-                          <td className="px-3.5 py-2.5">
-                            {r.studentName ? (
-                              <Link
-                                href={r.studentId ? `/clients/${r.studentId}` : "#"}
-                                className="block min-w-0 break-words font-medium text-foreground hover:underline"
-                              >
-                                {r.studentName}
-                              </Link>
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            )}
-                            {r.chargeLabel ? (
-                              <span className="block break-words text-[11px] text-muted-foreground">{r.chargeLabel}</span>
-                            ) : null}
-                          </td>
-                          <td className="px-3.5 py-2.5">
-                            <Badge variant="outline" className="text-[10px] font-normal">
-                              {onlinePaymentMethodLabel(r.method, r.paidMethod)}
-                            </Badge>
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right font-medium tabular-nums text-foreground">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <span>{formatCents(r.amountCents)}</span>
-                              {r.feePassedToCustomer ? (
-                                <Badge
-                                  variant="secondary"
-                                  className="h-4 px-1 text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-normal"
-                                >
-                                  Repassada
-                                </Badge>
-                              ) : null}
-                            </div>
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right tabular-nums text-muted-foreground">
-                            {r.refundStatus ? (
-                              // Estornado: no cartao as taxas voltaram; no Pix fica a tarifa do parceiro.
-                              r.refundCostCents ? (
-                                <span title="A tarifa do Pix não volta no estorno.">- {formatCents(r.refundCostCents)}</span>
-                              ) : (
-                                <span className="text-xs" title="As taxas voltaram no estorno.">voltaram</span>
-                              )
-                            ) : (
-                              <FeesPopover receipt={r} />
-                            )}
-                          </td>
-                          <td className={cn("px-3.5 py-2.5 text-right tabular-nums", receiptNetClass(r))}>
-                            {receiptNetText(r)}
-                          </td>
-                          <td className="px-3.5 py-2.5">
-                            <ReceiptStatus receipt={r} />
-                          </td>
-                          <td className="px-2 py-2.5 text-right">
-                            <ListItemActionsMenu
-                              title="Mais opções"
-                              ariaLabel={`Ações da movimentação de ${r.studentName ?? "aluno"}`}
-                              variant="ghost"
-                              actions={receiptActions(r)}
-                            />
-                          </td>
-                        </tr>
-                        </ListItemContextMenu>
+                        {entry.kind === "transfer" ? (
+                          <TransferTableRow transfer={entry.transfer} time={time} actions={transferActions(entry.transfer)} />
+                        ) : (
+                          <ReceiptTableRow r={entry.receipt} time={time} actions={receiptActions(entry.receipt)} />
+                        )}
                         </Fragment>
                       );
                     })}
@@ -721,59 +651,22 @@ export function SubaccountPanel({
                 </table>
                 {/* Celular (26/11/2026): uma movimentacao por linha, sem a tabela de 7 colunas. */}
                 <ul className="divide-y divide-border/60 md:hidden" data-testid="receipts-mobile">
-                  {receipts.map((r, index) => {
-                    const day = dateInSpace(r.eventAt);
-                    const newDay = index === 0 || dateInSpace(receipts[index - 1].eventAt) !== day;
-                    const time = new Date(r.eventAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                  {entries.map((entry, index) => {
+                    const day = dateInSpace(entryAt(entry));
+                    const newDay = index === 0 || dateInSpace(entryAt(entries[index - 1])) !== day;
+                    const time = entryTime(entry);
                     return (
-                      <Fragment key={r.id}>
+                      <Fragment key={entryKey(entry)}>
                         {newDay ? (
                           <li className="bg-muted/20 px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
                             {dayHeading(day)}
                           </li>
                         ) : null}
-                        <li>
-                          <ListItemContextMenu actions={receiptActions(r)}>
-                            <div className="flex items-start gap-2 px-3 py-3">
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    {r.studentName ? (
-                                      <Link
-                                        href={r.studentId ? `/clients/${r.studentId}` : "#"}
-                                        className="block break-words text-sm font-medium text-foreground hover:underline"
-                                      >
-                                        {r.studentName}
-                                      </Link>
-                                    ) : (
-                                      <span className="text-sm text-muted-foreground">—</span>
-                                    )}
-                                    {r.chargeLabel ? (
-                                      <span className="block break-words text-[11px] text-muted-foreground">{r.chargeLabel}</span>
-                                    ) : null}
-                                  </div>
-                                  <span className={cn("shrink-0 text-right text-sm tabular-nums", receiptNetClass(r))}>
-                                    {receiptNetText(r)}
-                                  </span>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                                  <span className="tabular-nums">{time}</span>
-                                  <span aria-hidden>·</span>
-                                  <span>{onlinePaymentMethodLabel(r.method, r.paidMethod)}</span>
-                                  <span aria-hidden>·</span>
-                                  <span className="tabular-nums">bruto {formatCents(r.amountCents)}</span>
-                                </div>
-                                <ReceiptStatus receipt={r} />
-                              </div>
-                              <ListItemActionsMenu
-                                title="Mais opções"
-                                ariaLabel={`Ações da movimentação de ${r.studentName ?? "aluno"}`}
-                                variant="ghost"
-                                actions={receiptActions(r)}
-                              />
-                            </div>
-                          </ListItemContextMenu>
-                        </li>
+                        {entry.kind === "transfer" ? (
+                          <TransferMobileItem transfer={entry.transfer} time={time} actions={transferActions(entry.transfer)} />
+                        ) : (
+                          <ReceiptMobileItem r={entry.receipt} time={time} actions={receiptActions(entry.receipt)} />
+                        )}
                       </Fragment>
                     );
                   })}
@@ -798,112 +691,265 @@ export function SubaccountPanel({
                 />
               ) : null}
             </div>
-          ) : null}
 
-          {tab === "transfers" ? (
-            <div className={cn("overflow-x-auto rounded-lg border border-border/60 transition-opacity", transfersQuery.isFetching && !transfersQuery.isLoading && "opacity-60")}>
-              {transfersQuery.isLoading ? (
-                <TransfersTableSkeleton />
-              ) : transfersQuery.isError ? (
-                <div className="flex flex-col items-center gap-2.5 py-10 text-center text-xs text-muted-foreground">
-                  <p>Não foi possível carregar os saques.</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void transfersQuery.refetch()}
-                    className="gap-1.5 h-8 text-xs"
-                  >
-                    <RotateCw className="size-3.5" />
-                    Tentar novamente
-                  </Button>
-                </div>
-              ) : transfers.length === 0 ? (
-                <div className="py-10 text-center text-xs text-muted-foreground">
-                  Nenhum saque realizado ainda.
-                </div>
-              ) : (
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b bg-muted/40 text-muted-foreground">
-                    <tr>
-                      <th className="px-3.5 py-2.5 font-medium">Data</th>
-                      <th className="px-3.5 py-2.5 font-medium">Valor do Saque</th>
-                      <th className="px-3.5 py-2.5 font-medium">Status</th>
-                      <th className="px-3.5 py-2.5 font-medium text-right">
-                        Comprovante
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {transfers.map((t) => {
-                      const dateFormatted = new Date(
-                        t.dateCreated,
-                      ).toLocaleDateString("pt-BR");
-
-                      return (
-                        <tr key={t.id} className="hover:bg-muted/30">
-                          <td className="px-3.5 py-2.5 text-muted-foreground">
-                            {dateFormatted}
-                          </td>
-                          <td className="px-3.5 py-2.5 font-semibold text-foreground">
-                            {formatCents(t.valueCents)}
-                          </td>
-                          <td className="px-3.5 py-2.5">
-                            {(() => {
-                              const badge = (t.needsConfirmation
-                                ? TRANSFER_AWAITING_CONFIRMATION_BADGE
-                                : TRANSFER_STATUS_MAP[t.status]) || {
-                                label: t.status,
-                                className: "border-border/60 bg-muted/50 text-muted-foreground",
-                              };
-                              return (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none shrink-0",
-                                    badge.className,
-                                  )}
-                                >
-                                  {badge.label}
-                                </span>
-                              );
-                            })()}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right">
-                            {t.needsConfirmation ? (
-                              <a
-                                href={ASAAS_LOGIN_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
-                              >
-                                Confirmar no Asaas
-                                <ExternalLink className="size-3" />
-                              </a>
-                            ) : t.receiptUrl ? (
-                              <a
-                                href={t.receiptUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
-                              >
-                                Ver comprovante
-                                <ExternalLink className="size-3" />
-                              </a>
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          ) : null}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Instante da linha do historico (recebimento ou saque). */
+function entryAt(entry: SubaccountHistoryEntry): string {
+  return entry.kind === "transfer" ? entry.transfer.eventAt : entry.receipt.eventAt;
+}
+
+function entryKey(entry: SubaccountHistoryEntry): string {
+  return entry.kind === "transfer" ? `transfer-${entry.transfer.id}` : entry.receipt.id;
+}
+
+/** Hora da linha; saque de antes do registro do GestaraHub so tem o dia. */
+function entryTime(entry: SubaccountHistoryEntry): string {
+  if (entry.kind === "transfer" && !entry.transfer.hasTime) return "—";
+  return new Date(entryAt(entry)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function transferBadge(t: TransferMovement): { label: string; className: string } {
+  return (
+    (t.needsConfirmation ? TRANSFER_AWAITING_CONFIRMATION_BADGE : TRANSFER_STATUS_MAP[t.status]) ?? {
+      label: t.status,
+      className: "border-border/60 bg-muted/50 text-muted-foreground",
+    }
+  );
+}
+
+/** Saque cancelado ou com falha: o valor nao saiu. */
+function transferStopped(t: TransferMovement): boolean {
+  return t.status === "CANCELLED" || t.status === "FAILED";
+}
+
+function TransferStatus({ transfer: t }: { transfer: TransferMovement }) {
+  const badge = transferBadge(t);
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none shrink-0",
+        badge.className,
+      )}
+    >
+      {badge.label}
+    </span>
+  );
+}
+
+/** Quem pediu o saque: o nome no GestaraHub ou, sem registro, que foi fora do app. */
+function transferWho(t: TransferMovement): string {
+  if (t.requestedByName) return `Pedido por ${t.requestedByName}`;
+  return t.hasTime ? "Pedido pelo GestaraHub" : "Sem registro de quem pediu";
+}
+
+/** Seta de saida num circulo indigo. */
+function TransferIcon() {
+  return (
+    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full", TRANSFER_TONE.icon)}>
+      <ArrowUpRight className="size-3" aria-hidden />
+    </span>
+  );
+}
+
+/** Linha de saque no historico (computador), 07/12/2026. */
+function TransferTableRow({ transfer: t, time, actions }: { transfer: TransferMovement; time: string; actions: ListItemAction[] }) {
+  return (
+    <ListItemContextMenu asChild actions={actions}>
+      <tr className="hover:bg-muted/30" data-testid="history-transfer">
+        <td className="px-3.5 py-2.5 tabular-nums text-muted-foreground">{time}</td>
+        <td className="px-3.5 py-2.5">
+          <span className="flex items-center gap-1.5 font-medium text-foreground">
+            <TransferIcon />
+            Saque para sua conta
+          </span>
+          <span className="block break-words text-[11px] text-muted-foreground">{transferWho(t)}</span>
+        </td>
+        <td className="px-3.5 py-2.5">
+          <Badge variant="outline" className={cn("text-[10px] font-normal", TRANSFER_TONE.badge)}>
+            Saque Pix
+          </Badge>
+        </td>
+        <td className="px-3.5 py-2.5 text-right font-medium tabular-nums text-foreground">{formatCents(t.valueCents)}</td>
+        <td className="px-3.5 py-2.5 text-right tabular-nums text-muted-foreground">
+          {t.feeCents ? `- ${formatCents(t.feeCents)}` : "—"}
+        </td>
+        <td
+          className={cn(
+            "px-3.5 py-2.5 text-right tabular-nums",
+            transferStopped(t) ? "text-muted-foreground line-through" : TRANSFER_TONE.value,
+          )}
+        >
+          - {formatCents(t.valueCents + t.feeCents)}
+        </td>
+        <td className="px-3.5 py-2.5">
+          <TransferStatus transfer={t} />
+        </td>
+        <td className="px-2 py-2.5 text-right">
+          <ListItemActionsMenu title="Mais opções" ariaLabel="Ações do saque" variant="ghost" actions={actions} />
+        </td>
+      </tr>
+    </ListItemContextMenu>
+  );
+}
+
+/** Saque no historico (celular). */
+function TransferMobileItem({ transfer: t, time, actions }: { transfer: TransferMovement; time: string; actions: ListItemAction[] }) {
+  return (
+    <li data-testid="history-transfer">
+      <ListItemContextMenu actions={actions}>
+        <div className="flex items-start gap-2 px-3 py-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  <TransferIcon />
+                  Saque para sua conta
+                </span>
+                <span className="block break-words text-[11px] text-muted-foreground">{transferWho(t)}</span>
+              </div>
+              <span
+                className={cn(
+                  "shrink-0 text-right text-sm tabular-nums",
+                  transferStopped(t) ? "text-muted-foreground line-through" : TRANSFER_TONE.value,
+                )}
+              >
+                - {formatCents(t.valueCents + t.feeCents)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              <span className="tabular-nums">{time}</span>
+              <span aria-hidden>·</span>
+              <span className="text-indigo-600 dark:text-indigo-400">Saque Pix</span>
+            </div>
+            <TransferStatus transfer={t} />
+          </div>
+          <ListItemActionsMenu title="Mais opções" ariaLabel="Ações do saque" variant="ghost" actions={actions} />
+        </div>
+      </ListItemContextMenu>
+    </li>
+  );
+}
+
+/** Linha de recebimento no historico (computador). */
+function ReceiptTableRow({ r, time, actions }: { r: SubaccountReceiptItem; time: string; actions: ListItemAction[] }) {
+  return (
+    <ListItemContextMenu asChild actions={actions}>
+    <tr className="hover:bg-muted/30">
+      <td className="px-3.5 py-2.5 tabular-nums text-muted-foreground">{time}</td>
+      <td className="px-3.5 py-2.5">
+        {r.studentName ? (
+          <Link
+            href={r.studentId ? `/clients/${r.studentId}` : "#"}
+            className="block min-w-0 break-words font-medium text-foreground hover:underline"
+          >
+            {r.studentName}
+          </Link>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+        {r.chargeLabel ? (
+          <span className="block break-words text-[11px] text-muted-foreground">{r.chargeLabel}</span>
+        ) : null}
+      </td>
+      <td className="px-3.5 py-2.5">
+        <Badge variant="outline" className="text-[10px] font-normal">
+          {onlinePaymentMethodLabel(r.method, r.paidMethod)}
+        </Badge>
+      </td>
+      <td className="px-3.5 py-2.5 text-right font-medium tabular-nums text-foreground">
+        <div className="flex items-center justify-end gap-1.5">
+          <span>{formatCents(r.amountCents)}</span>
+          {r.feePassedToCustomer ? (
+            <Badge
+              variant="secondary"
+              className="h-4 px-1 text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-normal"
+            >
+              Repassada
+            </Badge>
+          ) : null}
+        </div>
+      </td>
+      <td className="px-3.5 py-2.5 text-right tabular-nums text-muted-foreground">
+        {r.refundStatus ? (
+          // Estornado: no cartao as taxas voltaram; no Pix fica a tarifa do parceiro.
+          r.refundCostCents ? (
+            <span title="A tarifa do Pix não volta no estorno.">- {formatCents(r.refundCostCents)}</span>
+          ) : (
+            <span className="text-xs" title="As taxas voltaram no estorno.">voltaram</span>
+          )
+        ) : (
+          <FeesPopover receipt={r} />
+        )}
+      </td>
+      <td className={cn("px-3.5 py-2.5 text-right tabular-nums", receiptNetClass(r))}>
+        {receiptNetText(r)}
+      </td>
+      <td className="px-3.5 py-2.5">
+        <ReceiptStatus receipt={r} />
+      </td>
+      <td className="px-2 py-2.5 text-right">
+        <ListItemActionsMenu
+          title="Mais opções"
+          ariaLabel={`Ações da movimentação de ${r.studentName ?? "aluno"}`}
+          variant="ghost"
+          actions={actions}
+        />
+      </td>
+    </tr>
+    </ListItemContextMenu>
+  );
+}
+
+/** Recebimento no historico (celular). */
+function ReceiptMobileItem({ r, time, actions }: { r: SubaccountReceiptItem; time: string; actions: ListItemAction[] }) {
+  return (
+    <li>
+      <ListItemContextMenu actions={actions}>
+        <div className="flex items-start gap-2 px-3 py-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                {r.studentName ? (
+                  <Link
+                    href={r.studentId ? `/clients/${r.studentId}` : "#"}
+                    className="block break-words text-sm font-medium text-foreground hover:underline"
+                  >
+                    {r.studentName}
+                  </Link>
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
+                {r.chargeLabel ? (
+                  <span className="block break-words text-[11px] text-muted-foreground">{r.chargeLabel}</span>
+                ) : null}
+              </div>
+              <span className={cn("shrink-0 text-right text-sm tabular-nums", receiptNetClass(r))}>
+                {receiptNetText(r)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              <span className="tabular-nums">{time}</span>
+              <span aria-hidden>·</span>
+              <span>{onlinePaymentMethodLabel(r.method, r.paidMethod)}</span>
+              <span aria-hidden>·</span>
+              <span className="tabular-nums">bruto {formatCents(r.amountCents)}</span>
+            </div>
+            <ReceiptStatus receipt={r} />
+          </div>
+          <ListItemActionsMenu
+            title="Mais opções"
+            ariaLabel={`Ações da movimentação de ${r.studentName ?? "aluno"}`}
+            variant="ghost"
+            actions={actions}
+          />
+        </div>
+      </ListItemContextMenu>
+    </li>
   );
 }
 

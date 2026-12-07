@@ -58,16 +58,18 @@ Guia: /online-payments
 Para mensalidade recorrente, o aluno autoriza o débito direto. A autorização fica na ficha do aluno.
 
 ## Ver o que entrou e o extrato
-Resumo: Veja o saldo, o histórico de pagamentos recebidos e baixe o extrato do mês em PDF.
+Resumo: Veja o saldo, o histórico de pagamentos e saques e baixe o extrato do mês em PDF.
 Guia: /online-payments
-+ aba "Carteira & Extrato": Aqui ficam o saldo e os pagamentos recebidos.
-+ campo "Filtrar por situação": Filtre os pagamentos pela situação.
-+ botão "Extrato em PDF": Escolha um mês para baixar o extrato.
++ aba "Carteira & Extrato": Aqui ficam o saldo, os pagamentos recebidos e os saques.
++ campo "Filtrar por situação": Filtre os pagamentos e saques pela situação.
++ campo "Filtrar por forma": Escolha "Saques" para ver só as retiradas e quem pediu.
++ botão "Extrato em PDF": Escolha um mês para baixar o extrato, com os saques no fim.
 
 ## Retirada para o banco
 Guia: /online-payments
 + botão "Sacar via Pix": Clique aqui para tirar o saldo para o seu banco.
 + campo "Valor a transferir": Informe quanto quer sacar, ou use "Sacar tudo".
 + campo "Chave Pix de destino": Confirme a chave que vai receber.
-+ botão "Confirmar transferência Pix": Confirme para enviar o dinheiro.
++ botão "Transferir": Confirme o valor e a chave.
+Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em "Confirmar saque".
 O saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.
