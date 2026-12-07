@@ -9,6 +9,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/features/auth/get-current-user";
 import { computeTermsDocumentHash } from "./consentShared";
 import { maskBirthDate, maskPersonName } from "@gestarahub/core/privacy";
+import { recordServerAudit, recordSystemAudit, userActor } from "@/services/server/systemAudit";
 
 /**
  * Autorizacao do responsavel pelo aluno menor (LGPD art. 14): pelo link, no papel e a pagina publica.
@@ -113,6 +114,15 @@ export async function confirmMinorConsentAction(
       .eq("id", student.id)
       .not("minor_consent_status", "in", "(confirmed_whatsapp,confirmed_paper)");
 
+    // Auditoria (07/12/2026): a autorizacao do responsavel aparece na Auditoria do espaco.
+    await recordSystemAudit(adminClient, "system", {
+      organizationId: String(student.organization_id),
+      action: "updated",
+      target: { type: "client", id: String(student.id), label: String(student.name) },
+      predicate: `registrou a autorização de ${guardianName} para o aluno menor ${student.name}, dada pelo link enviado ao responsável`,
+      security: true,
+    });
+
     return { success: true };
   });
 }
@@ -155,9 +165,18 @@ export async function confirmPaperMinorConsentAction(
       })
       .eq("id", studentId)
       .eq("organization_id", ctx.organizationId)
-      .select("id");
+      .select("id, name");
 
     if (error || !updated || updated.length === 0) return { success: false, error: "Aluno não encontrado." };
+    const name = String(updated[0].name ?? "aluno");
+    await recordServerAudit(adminClient, {
+      organizationId: ctx.organizationId,
+      actor: await userActor(adminClient, ctx),
+      action: "updated",
+      target: { type: "client", id: studentId, label: name },
+      predicate: `registrou a autorização em papel do responsável${guardianName ? ` ${guardianName}` : ""} para o aluno menor ${name}`,
+      security: true,
+    });
     return { success: true };
   });
 }
@@ -179,6 +198,13 @@ export async function revokePaperMinorConsentAction(
     }
 
     const adminClient = createSupabaseAdminClient();
+    // O que existia antes vai para a Auditoria: desfazer apaga a evidencia do aluno.
+    const { data: before } = await adminClient
+      .from("clients")
+      .select("name, minor_consent_at, minor_consent_by")
+      .eq("id", studentId)
+      .eq("organization_id", ctx.organizationId)
+      .maybeSingle();
 
     const { data: updated, error } = await adminClient
       .from("clients")
@@ -199,6 +225,19 @@ export async function revokePaperMinorConsentAction(
         error: "Não foi possível desfazer. O registro não foi encontrado ou não é um termo em papel.",
       };
     }
+    const name = String(before?.name ?? "aluno");
+    const was = [before?.minor_consent_by, before?.minor_consent_at ? new Date(String(before.minor_consent_at)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null]
+      .filter(Boolean)
+      .join(", ");
+    await recordServerAudit(adminClient, {
+      organizationId: ctx.organizationId,
+      actor: await userActor(adminClient, ctx),
+      action: "updated",
+      target: { type: "client", id: studentId, label: name },
+      predicate: `desfez a autorização em papel do responsável pelo aluno menor ${name}`,
+      changes: [{ field: "minorConsent", label: "Autorização do responsável", before: `Termo em papel${was ? ` (${was})` : ""}`, after: "Pendente" }],
+      security: true,
+    });
     return { success: true };
   });
 }

@@ -21,6 +21,7 @@ import { checkRateLimit } from "@/lib/security/rate-limit";
 import { runInWorld } from "@/services/world/runWorld";
 import { store } from "@/services/world/store";
 import { nowIso } from "@/services/world/ops";
+import { auditLogService } from "@/services/audit/auditLogService";
 import { clientsServiceImpl } from "@/services/clients";
 import { samePhone } from "@/services/communication/whatsappOptOut";
 import { registerInWorld } from "@/services/events/eventRegistrationsService";
@@ -248,6 +249,19 @@ export async function submitPublicEventSignup(
         stored.minorConsentAt = at;
         stored.minorConsentBy = (input.guardianName ?? "").trim();
         stored.minorConsentEvidence = evidence;
+      }
+      // Consentimentos dados na pagina (07/12/2026): explicitos na Auditoria.
+      const given = [
+        input.isMinor ? `autorização de ${(input.guardianName ?? "").trim() || "o responsável"} para o aluno menor` : null,
+        input.acceptWhatsapp ? "aceite de mensagens no WhatsApp" : null,
+      ].filter(Boolean);
+      if (given.length) {
+        auditLogService.record({
+          action: "updated",
+          target: { type: "client", id: studentId, label: name },
+          predicate: `registrou ${given.join(" e ")} de ${name}, dados na inscrição pelo link do evento`,
+          security: true,
+        });
       }
     }
 

@@ -184,7 +184,15 @@ export function releaseExpiredReservations(eventId?: Id, now = Date.now()): numb
     registration.canceledAt = ts;
     registration.cancellationReason = "Reserva vencida sem pagamento";
     registration.holdUntil = undefined;
-    cancelOpenCharges(registration.id, "Reserva vencida sem pagamento");
+    const canceled = cancelOpenCharges(registration.id, "Reserva vencida sem pagamento");
+    // Auditoria (07/12/2026): a rotina (ou a inscricao seguinte) derruba a reserva e cancela a cobranca.
+    const name = studentName(registration.studentId);
+    const eventName = store.events?.find((e) => e.id === registration.eventId)?.name ?? "evento";
+    auditLogService.record({
+      action: "cancelled",
+      target: { type: "event_registration", id: registration.id, label: `${name} em ${eventName}` },
+      predicate: `liberou a vaga de ${name} no evento ${eventName}: a reserva venceu sem pagamento${canceled > 0 ? ` e ${plural(canceled, "cobrança em aberto foi cancelada", "cobranças em aberto foram canceladas")}` : ""}`,
+    });
     released += 1;
   }
   return released;
