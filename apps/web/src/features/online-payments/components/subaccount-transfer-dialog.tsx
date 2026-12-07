@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/sheet";
 import { formatCents } from "@gestarahub/core/format";
 import { useRequestSubaccountTransfer } from "../hooks/use-online-payments";
+import { startMoneyOutCodeAction, type MoneyOutConfirmation } from "@/services/onlinePayments/actions";
+import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "./money-out-code-step";
 import { newId } from "@/lib/new-id";
 import { ASAAS_LOGIN_URL } from "./account-readiness-card";
 
@@ -67,8 +69,17 @@ export function SubaccountTransferDialog({
   // Saque criado no Asaas, mas esperando o codigo (evento critico): a gaveta
   // mostra o que falta em vez de fechar como se o Pix ja tivesse saido.
   const [awaitingConfirmationCents, setAwaitingConfirmationCents] = useState<number | null>(null);
+  // Codigo antes do saque (07/12/2026): os valores ficam guardados enquanto a
+  // pessoa digita o codigo.
+  const [codeStep, setCodeStep] = useState<{ values: FormValues; started: MoneyOutCodeStarted } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [startingCode, setStartingCode] = useState(false);
   const handleOpenChange = (next: boolean) => {
-    if (!next) setAwaitingConfirmationCents(null);
+    if (!next) {
+      setAwaitingConfirmationCents(null);
+      setCodeStep(null);
+      setCodeError(null);
+    }
     onOpenChange(next);
   };
 
@@ -85,14 +96,45 @@ export function SubaccountTransferDialog({
     }
 
     sendingRef.current = true;
+    setStartingCode(true);
+    try {
+      const started = await startMoneyOutCodeAction({ kind: "transfer", organizationId, amountCents: values.amountCents });
+      if (!started.ok) {
+        toast.error(started.message);
+        return;
+      }
+      if (started.required) {
+        setCodeError(null);
+        setCodeStep({ values, started });
+        return;
+      }
+    } catch {
+      toast.error("Não foi possível pedir o código. Tente novamente.");
+      return;
+    } finally {
+      setStartingCode(false);
+      sendingRef.current = false;
+    }
+    await send(values);
+  };
+
+  const send = async (values: FormValues, confirmation?: MoneyOutConfirmation) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     try {
       const res = await transfer.mutateAsync({
         organizationId,
         amountCents: values.amountCents,
         pixKey: values.pixKey,
         requestId: requestIdRef.current,
+        confirmation,
       });
 
+      if (res.codeError) {
+        // Codigo errado: nada foi pedido, fica no passo do codigo.
+        setCodeError(res.error ?? "Código inválido.");
+        return;
+      }
       if (!res.success) {
         // Recusado: a proxima tentativa e outro pedido.
         requestIdRef.current = newId();
@@ -100,12 +142,13 @@ export function SubaccountTransferDialog({
         return;
       }
 
+      setCodeStep(null);
       if (res.needsConfirmation) {
         setAwaitingConfirmationCents(values.amountCents);
         return;
       }
       toast.success("Transferência Pix solicitada com sucesso!");
-      onOpenChange(false);
+      handleOpenChange(false);
     } catch {
       // Sem resposta (rede): o servidor pode ter sacado. Mantem o id: repetir
       // o mesmo pedido nao saca de novo.
@@ -176,6 +219,21 @@ export function SubaccountTransferDialog({
               </Button>
             </div>
           </div>
+        ) : codeStep ? (
+          <MoneyOutCodeStep
+            target={{ kind: "transfer", organizationId, amountCents: codeStep.values.amountCents }}
+            started={codeStep.started}
+            what={`o saque de ${formatCents(codeStep.values.amountCents)}`}
+            confirmLabel="Confirmar saque"
+            pendingLabel="Sacando..."
+            pending={transfer.isPending}
+            error={codeError}
+            onConfirm={(confirmation) => void send(codeStep.values, confirmation)}
+            onBack={() => {
+              setCodeStep(null);
+              setCodeError(null);
+            }}
+          />
         ) : (
         <FormProvider {...form}>
           <form
@@ -205,7 +263,7 @@ export function SubaccountTransferDialog({
                 name="amountCents"
                 label="Valor a transferir"
                 required
-                disabled={transfer.isPending}
+                disabled={transfer.isPending || startingCode}
               />
 
               <InputText<FormValues>
@@ -214,12 +272,12 @@ export function SubaccountTransferDialog({
                 required
                 placeholder="CPF, CNPJ, E-mail, Celular ou Chave Aleatória"
                 hint="A transferência será enviada via Pix para esta chave."
-                disabled={transfer.isPending}
+                disabled={transfer.isPending || startingCode}
               />
             </DialogBody>
 
             <DialogFormFooter
-              isPending={transfer.isPending}
+              isPending={transfer.isPending || startingCode}
               createLabel="Transferir"
               className="shrink-0 border-t border-border/40 bg-background p-6 pt-4"
               leading={<AsaasSeal />}

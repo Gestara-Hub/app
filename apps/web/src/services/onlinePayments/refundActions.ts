@@ -8,6 +8,7 @@ import { logError, logWarn, withErrorScope } from "@/lib/log";
 import { requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
 import { refundDescription } from "./refundDescription";
+import { type MoneyOutConfirmation, checkMoneyOutCode } from "./moneyOutCode";
 
 /**
  * Estorno do pagamento online de uma cobranca (26/11/2026, doc product/15
@@ -30,12 +31,18 @@ export type RefundOnlinePaymentResult =
   | {
       ok: false;
       error: string;
-      reason?: "insufficient_balance";
+      /** `code`: erro do codigo de confirmacao, a tela fica no passo do codigo. */
+      reason?: "insufficient_balance" | "code";
       availableCents?: number;
       neededCents?: number;
     };
 
-export async function refundOnlinePaymentAction(chargeId: string, reason?: string): Promise<RefundOnlinePaymentResult> {
+export async function refundOnlinePaymentAction(
+  chargeId: string,
+  reason?: string,
+  /** Codigo de confirmacao (07/12/2026): obrigatorio quando o estorno sai de verdade. */
+  confirmation?: MoneyOutConfirmation,
+): Promise<RefundOnlinePaymentResult> {
   return withErrorScope(async () => {
     const ctx = await requireTenant();
     ctx.require("billing:manage");
@@ -89,6 +96,10 @@ export async function refundOnlinePaymentAction(chargeId: string, reason?: strin
     if (!apiKey) return { ok: false, error: "A conta de recebimento não está ativa." };
     // Interruptor de emergencia da plataforma (07/12/2026).
     if (!(await platformSwitchOn("online_payments.withdrawals_enabled"))) return { ok: false, error: SWITCH_OFF_MESSAGE.withdrawals };
+
+    // Codigo antes de devolver dinheiro (07/12/2026, doc technical/25 §9).
+    const codeError = await checkMoneyOutCode(confirmation);
+    if (codeError) return { ok: false, error: codeError, reason: "code" };
 
     const neededCents = Number(payment.amount_cents) || 0;
     try {

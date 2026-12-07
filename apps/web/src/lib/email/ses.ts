@@ -542,39 +542,60 @@ export interface SendTwoFactorCodeEmailInput {
   toEmail: string;
   toName: string;
   code: string;
+  /**
+   * Codigo para confirmar dinheiro saindo (07/12/2026): o que vai ser feito,
+   * com o valor ("o saque de R$ 150,00"). Sem ele, e o codigo de acesso.
+   */
+  confirms?: string;
+}
+
+function twoFactorEmailCopy({ toName, confirms }: SendTwoFactorCodeEmailInput) {
+  const firstName = toName.trim().split(/\s+/)[0] || toName.trim();
+  return confirms
+    ? {
+        subject: "Código para confirmar a saída de dinheiro",
+        heading: `Confirme ${confirms}, ${firstName}`,
+        intro: `Use este código para confirmar ${confirms} no GestaraHub.`,
+        notice: "Se não foi você, não passe o código e troque sua senha.",
+      }
+    : {
+        subject: "Seu código de acesso ao GestaraHub",
+        heading: `Seu código de acesso, ${firstName}`,
+        intro: "Use este código para entrar no GestaraHub.",
+        notice: "Se não foi você, troque sua senha.",
+      };
 }
 
 export function buildTwoFactorCodeEmailHtml({
-  toName,
-  code,
   hasInlineIcon,
+  ...input
 }: SendTwoFactorCodeEmailInput & { hasInlineIcon: boolean }): string {
-  const firstName = escapeHtml(toName.trim().split(/\s+/)[0] || toName.trim());
-  const safeCode = escapeHtml(code);
+  const copy = twoFactorEmailCopy(input);
+  const safeCode = escapeHtml(input.code);
 
   return renderEmailLayout({
-    title: "Seu código de acesso ao GestaraHub",
+    title: escapeHtml(copy.subject),
     preheader: `Seu código: ${safeCode}. Vale por 10 minutos.`,
-    heading: `Seu código de acesso, ${firstName}`,
-    intro: "Use este código para entrar no GestaraHub.",
+    heading: escapeHtml(copy.heading),
+    intro: escapeHtml(copy.intro),
     body: `<p style="margin:0 0 24px 0;font-size:34px;font-weight:800;letter-spacing:0.3em;color:#0f172a;text-align:center;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">
                 ${safeCode}
               </p>
-              ${emailNotice("<strong>&#9201; Vale por 10 minutos.</strong> Se não foi você, troque sua senha.")}`,
+              ${emailNotice(`<strong>&#9201; Vale por 10 minutos.</strong> ${escapeHtml(copy.notice)}`)}`,
     footer: `Nunca passe este código para outra pessoa. A equipe do GestaraHub não pede o código.<br />
               <span style="color:#64748b;">GestaraHub · E-mail automático.</span>`,
     hasInlineIcon,
   });
 }
 
-export function buildTwoFactorCodeEmailText({ toName, code }: SendTwoFactorCodeEmailInput): string {
-  const firstName = toName.trim().split(/\s+/)[0] || toName.trim();
+export function buildTwoFactorCodeEmailText(input: SendTwoFactorCodeEmailInput): string {
+  const copy = twoFactorEmailCopy(input);
   return [
-    `Seu código de acesso, ${firstName}`,
+    copy.heading,
     "",
-    `Código: ${code}`,
+    `Código: ${input.code}`,
     "",
-    "Vale por 10 minutos. Se não foi você, troque sua senha.",
+    `Vale por 10 minutos. ${copy.notice}`,
     "Nunca passe este código para outra pessoa.",
     `Dúvidas? Escreva para ${replyToEmail()}.`,
   ].join("\n");
@@ -586,7 +607,7 @@ export function sendTwoFactorCodeEmail(
   return deliverEmail({
     toEmail: input.toEmail,
     toName: input.toName,
-    subject: "Seu código de acesso ao GestaraHub",
+    subject: twoFactorEmailCopy(input).subject,
     html: ({ hasInlineIcon }) => buildTwoFactorCodeEmailHtml({ ...input, hasInlineIcon }),
     text: buildTwoFactorCodeEmailText(input),
     devText: input.code,

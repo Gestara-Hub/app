@@ -15,6 +15,9 @@ vi.mock("@/lib/asaas", async (importOriginal) => ({
   createTransfer,
 }));
 
+// O codigo de confirmacao (07/12/2026) tem teste proprio; aqui so a trava.
+vi.mock("../moneyOutCode", () => ({ checkMoneyOutCode: vi.fn(async () => null) }));
+
 const { requestSubaccountTransferAction } = await import("../balanceActions");
 
 const admin = adminClient();
