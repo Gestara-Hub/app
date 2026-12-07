@@ -66,7 +66,7 @@
 | A2 | **Termos do próprio Asaas com o espaço:** no modelo não-BaaS (o nosso), o Asaas manda o e-mail de ativação ao titular, que define senha, aceita os termos do Asaas e envia os documentos na interface dele | O contrato de ativação já diz que o espaço fornece dados verídicos e que o parceiro valida | Nada a embutir; dizer no diálogo de ativação que o espaço receberá um e-mail do Asaas para concluir a conta (documentos). |
 | A3 | **Período de avaliação regulatória** na produção: 10 subcontas, R$ 2.000 por subconta, 60 dias; depois disso bloqueia até a homologação | Não registrado | Pedir a homologação ao Asaas logo após o primeiro espaço real; item em "Antes de ir para produção". |
 | A4 | **Confirmação anual dos dados comerciais** das subcontas | Não existe | Rotina ou aviso anual (doc do Asaas "Confirmação Anual de Dados Comerciais"); pendência. |
-| A5 | **Taxa de criação de subconta** pode existir no contrato com o Asaas | Não conferido | Conferir em Configurações de Conta → Taxas na conta principal. |
+| A5 | **Taxa de criação de subconta** no contrato com o Asaas | Conferido em 07/12/2026: R$ 12,90 por subconta, debitada da conta principal. Trava no servidor contra uma segunda subconta por espaço (doc 19, "Uma subconta por espaço") | Decidir se o GestaraHub absorve ou repassa ao espaço (repassar muda contrato da subconta e Termos); pedido de isenção feito ao gerente de contas. |
 | A6 | Dados do pagador enviados ao Asaas (nome, CPF, e-mail, telefone, endereço) | Já declarado nos Termos §4 e na Privacidade §5 | Nada. |
 | A7 | O GestaraHub não é instituição financeira: os textos devem dizer "conta de recebimento", "parceiro de pagamentos" | Já assim | Nada. |
 

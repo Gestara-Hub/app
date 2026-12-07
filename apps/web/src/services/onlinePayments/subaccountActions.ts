@@ -12,6 +12,7 @@ import { requireSameOrganization } from "../server/tenant";
 import { brazilNationalDigits } from "@gestarahub/core/phone";
 import { CURRENT_SUBACCOUNT_TERMS_VERSION } from "@gestarahub/contracts";
 import { logError, logWarn, reportError, withErrorScope } from "@/lib/log";
+import { isOpeningStatus, openingMark, subaccountClaimState } from "./subaccountClaim";
 
 /**
  * Subconta do espaco no parceiro: abertura, status e configuracao de Recebimentos online.
@@ -75,6 +76,8 @@ export async function setupSubaccountAction(
   return withErrorScope(async () => {
     await requireSameOrganization(input.organizationId, { profiles: ["owner"] });
     const adminClient = createSupabaseAdminClient();
+    // Marca de abertura gravada neste pedido; soltada se o Asaas recusar (07/12/2026).
+    let claim: { mark: string; previousStatus: string | null } | null = null;
 
     try {
       const cleanCpfCnpj = input.cpfCnpj.replace(/\D/g, "");
@@ -83,6 +86,11 @@ export async function setupSubaccountAction(
       const companyType = isCnpj ? input.companyType || "LIMITED" : undefined;
       const missing = missingSubaccountField(input, isCnpj);
       if (missing) return { success: false, error: missing };
+
+      // Uma subconta por espaco: cada uma custa R$ 12,90 a conta principal.
+      const claimed = await claimSubaccountOpening(adminClient, input);
+      if (!claimed.ok) return claimed.result;
+      claim = claimed.claim;
 
       let accountId = "";
       let walletId = "";
@@ -252,9 +260,87 @@ export async function setupSubaccountAction(
         });
         return { success: false, error: OPENED_WITHOUT_KEY };
       }
+      // O Asaas recusou (dados, e-mail em uso): nada foi aberto, solta a marca.
+      if (claim) await releaseSubaccountOpening(adminClient, input.organizationId, claim);
       return { success: false, ...safeActivationError(err) };
     }
   });
+}
+
+type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
+
+const ALREADY_HAS_ACCOUNT = "Este espaço já tem conta de recebimento.";
+const OPENING_IN_PROGRESS = "A ativação já está em andamento. Aguarde alguns instantes e recarregue a tela.";
+
+/**
+ * Marca a abertura da subconta no banco antes de chamar o Asaas (update
+ * condicional: so grava se o espaco segue sem subconta e com o status lido).
+ * Dois pedidos ao mesmo tempo: so um passa. Regra em `subaccountClaim.ts`.
+ */
+async function claimSubaccountOpening(
+  adminClient: AdminClient,
+  input: SetupSubaccountInput,
+): Promise<
+  | { ok: true; claim: { mark: string; previousStatus: string | null } }
+  | { ok: false; result: SetupSubaccountResult }
+> {
+  const fail = (error: string) => ({ ok: false as const, result: { success: false, error } });
+  const { data: row, error } = await adminClient
+    .from("organizations")
+    .select("gateway_account_id, gateway_status")
+    .eq("id", input.organizationId)
+    .maybeSingle();
+  if (error || !row) {
+    logError("[setupSubaccountAction] Erro ao ler a subconta do espaço:", error);
+    return fail("Não foi possível ativar a conta agora. Tente de novo em instantes.");
+  }
+
+  const now = new Date();
+  const state = subaccountClaimState(row, now);
+  if (state.kind === "has-account") return fail(ALREADY_HAS_ACCOUNT);
+  if (state.kind === "opening") return fail(OPENING_IN_PROGRESS);
+  // Tentativa anterior morreu no meio: se a conta chegou a abrir, a equipe conclui.
+  if (state.kind === "stale" && process.env.ASAAS_API_KEY && (await openedWithoutKey(input.email, input.cpfCnpj))) {
+    await reportError("subaccount.opened-without-key", new Error("Abertura anterior sem resposta"), {
+      source: "server",
+      organizationId: input.organizationId,
+      context: { staleOpening: true },
+    });
+    return fail(OPENED_WITHOUT_KEY);
+  }
+
+  const mark = openingMark(now);
+  const update = adminClient
+    .from("organizations")
+    .update({ gateway_status: mark })
+    .eq("id", input.organizationId)
+    .is("gateway_account_id", null);
+  const { data: claimed, error: claimError } = await (row.gateway_status === null
+    ? update.is("gateway_status", null)
+    : update.eq("gateway_status", row.gateway_status)
+  ).select("id");
+  if (claimError) {
+    logError("[setupSubaccountAction] Erro ao marcar a abertura da subconta:", claimError);
+    return fail("Não foi possível ativar a conta agora. Tente de novo em instantes.");
+  }
+  if (!claimed?.length) return fail(OPENING_IN_PROGRESS);
+
+  const previousStatus = isOpeningStatus(row.gateway_status) ? "not_configured" : row.gateway_status;
+  return { ok: true, claim: { mark, previousStatus } };
+}
+
+/** Devolve o status de antes, so se a marca ainda e a deste pedido. */
+async function releaseSubaccountOpening(
+  adminClient: AdminClient,
+  organizationId: string,
+  claim: { mark: string; previousStatus: string | null },
+): Promise<void> {
+  const { error } = await adminClient
+    .from("organizations")
+    .update({ gateway_status: claim.previousStatus })
+    .eq("id", organizationId)
+    .eq("gateway_status", claim.mark);
+  if (error) logWarn("[setupSubaccountAction] Erro ao soltar a marca de abertura:", error);
 }
 
 const OPENED_WITHOUT_KEY =

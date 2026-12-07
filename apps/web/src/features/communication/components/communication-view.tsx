@@ -22,7 +22,7 @@ import type {
   MessageLogStatus,
   WhatsAppConnectionView,
 } from "@gestarahub/contracts";
-import { formatCents, formatPhone } from "@gestarahub/core/format";
+import { formatCents } from "@gestarahub/core/format";
 import { PageHeader } from "@/components/layout/page-header";
 import { PLAN_SETTINGS_HREF } from "@/components/shared/feature-locked";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ import {
   useMessageComposerContext,
   useWhatsAppConnection,
 } from "../hooks/use-communication";
-import { ConnectionSettingsTab } from "./connection-settings-tab";
+import { ConnectionSettingsTab, connectedPhoneLabel } from "./connection-settings-tab";
 import { MessageLogsTab } from "./message-logs-tab";
 import { MessageTemplatesTab } from "./message-templates-tab";
 import { SendMessageDialog } from "./send-message-dialog";
@@ -99,7 +99,7 @@ function ModeBanner({
           <p className="text-sm font-semibold text-foreground">WhatsApp oficial conectado</p>
           <p className="break-words text-xs text-muted-foreground">
             {`${connection.displayName}${
-              connection.phoneNumber ? ` · ${formatPhone(connection.phoneNumber.replace(/^55/, ""))}` : ""
+              connection.phoneNumber ? ` · ${connectedPhoneLabel(connection.phoneNumber)}` : ""
             }. As mensagens ligadas saem sozinhas e a Meta cobra cada uma na sua conta.`}
           </p>
         </div>

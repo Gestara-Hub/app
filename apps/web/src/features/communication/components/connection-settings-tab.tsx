@@ -57,8 +57,13 @@ function Steps({ items }: { items: string[] }) {
   );
 }
 
-function phoneLabel(phone?: string): string {
-  return phone ? formatPhone(phone.replace(/^55(?=\d{10,11}$)/, "")) : "";
+/**
+ * Numero conectado: so digitos, sempre com o DDI na frente (vem da Meta ou de
+ * `whatsappNumber`). Com o "+", Brasil sai "(11) 91234-5678" e o resto no
+ * formato do pais, como o +1 555 da Meta (antes virava "(15) 55779-0750").
+ */
+export function connectedPhoneLabel(phone?: string): string {
+  return phone ? formatPhone(`+${phone.replace(/\D/g, "")}`) : "";
 }
 
 function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectionView; disabled: boolean }) {
@@ -340,7 +345,7 @@ export function ConnectionSettingsTab() {
                 </p>
               ) : null}
               <p className="text-sm text-muted-foreground">
-                {connection.displayName} · {phoneLabel(connection.phoneNumber)}
+                {connection.displayName} · {connectedPhoneLabel(connection.phoneNumber)}
                 {connection.connectedAt
                   ? ` · desde ${relativeDateLabel(dateInSpace(connection.connectedAt))}`
                   : ""}

@@ -2,6 +2,15 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7 (2026-12-07)
+
+Desde v2026.12.4-2.
+
+### Correções
+
+- communication: número conectado do WhatsApp no formato do país
+- online-payments: trava no servidor contra segunda subconta do espaço
+
 ## 2026.12.4-2 (2026-12-04)
 
 Desde v2026.12.4.
