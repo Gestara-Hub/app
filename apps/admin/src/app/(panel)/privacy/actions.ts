@@ -47,8 +47,16 @@ export async function updateRequestAction(_prev: PrivacyFormState, formData: For
     .safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return { error: "Confira os campos." };
   try {
-    const { before } = await updateRequest({ ...parsed.data, adminName: admin.name });
-    await recordAudit({ admin, action: "privacy.update", target: { requestId: parsed.data.id }, before: { status: before }, after: { status: parsed.data.status } });
+    const { before, organizationId, kind } = await updateRequest({ ...parsed.data, adminName: admin.name });
+    // Mesmo formato do privacy.create: espaco e tipo, sem nome nem e-mail do titular.
+    await recordAudit({
+      admin,
+      action: "privacy.update",
+      organizationId,
+      target: { requestId: parsed.data.id, kind },
+      before: { status: before },
+      after: { status: parsed.data.status },
+    });
     revalidatePath("/privacy");
     return { ok: true, message: "Pedido atualizado." };
   } catch (error) {

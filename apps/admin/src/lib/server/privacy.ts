@@ -136,17 +136,23 @@ export async function createRequest(input: {
   return row.id;
 }
 
-export async function updateRequest(input: { id: string; status: RequestStatus; resolution: string; adminName: string }): Promise<{ before: RequestStatus }> {
+export async function updateRequest(input: {
+  id: string;
+  status: RequestStatus;
+  resolution: string;
+  adminName: string;
+}): Promise<{ before: RequestStatus; organizationId: string | null; kind: RequestKind }> {
   const closing = input.status === "done" || input.status === "rejected";
   if (closing && input.resolution.trim().length < 5) throw new PrivacyError("Descreva o que foi feito para concluir ou recusar.");
-  const [prev] = await sql()<{ status: RequestStatus }[]>`select status from platform.privacy_requests where id = ${input.id}`;
+  const [prev] = await sql()<{ status: RequestStatus; organization_id: string | null; kind: RequestKind }[]>`
+    select status, organization_id, kind from platform.privacy_requests where id = ${input.id}`;
   if (!prev) throw new PrivacyError("Pedido não encontrado.");
   await sql()`
     update platform.privacy_requests
        set status = ${input.status}, resolution = ${input.resolution.trim() || null}, handled_by_name = ${input.adminName},
            closed_at = ${closing ? new Date() : null}, updated_at = now()
      where id = ${input.id}`;
-  return { before: prev.status };
+  return { before: prev.status, organizationId: prev.organization_id, kind: prev.kind };
 }
 
 async function call<T>(run: () => Promise<T>): Promise<T> {
