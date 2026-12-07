@@ -6,6 +6,7 @@ import type { MethodSlice } from "../world/slices";
 import { runInWorld } from "../world/runWorld";
 import { runBillingReminders } from "./communicationRules";
 import { reportError, dbError } from "@/lib/log";
+import { auditAutomaticMessages } from "@/services/server/systemAudit";
 
 /** Recorte: cobranças, pagamentos online, turmas, alunos, modelos e lembretes já registrados. */
 export const billingRemindersSlice: MethodSlice = async (_args, load) => {
@@ -45,11 +46,13 @@ export async function cronContext(organizationId: string): Promise<TenantContext
 export async function runBillingRemindersFor(organizationId: string): Promise<number> {
   const ctx = await cronContext(organizationId);
   if (!ctx) return 0;
-  return runInWorld(ctx, async () => runBillingReminders(), {
+  const sent = await runInWorld(ctx, async () => runBillingReminders(), {
     fn: billingRemindersSlice,
     args: [],
     name: "cron.billingReminders",
   });
+  await auditAutomaticMessages(ctx.client, organizationId, sent, { singular: "lembrete de cobrança", plural: "lembretes de cobrança" });
+  return sent;
 }
 
 /** Executa os lembretes para todos os espaços com WhatsApp oficial conectado. */
