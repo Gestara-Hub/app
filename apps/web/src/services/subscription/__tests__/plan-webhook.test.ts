@@ -35,6 +35,8 @@ vi.mock("@/services/onlinePayments/onlinePaymentAudit", () => audit);
 const accountStatus = vi.hoisted(() => ({ recordAccountStatusFromWebhook: vi.fn() }));
 vi.mock("@/services/onlinePayments/accountStatus", () => accountStatus);
 const apiKey = vi.hoisted(() => ({ recordApiKeyEvent: vi.fn() }));
+const transfers = vi.hoisted(() => ({ recordTransferOutcome: vi.fn() }));
+vi.mock("@/services/onlinePayments/transferWebhook", () => transfers);
 vi.mock("@/services/onlinePayments/apiKeyHealth", () => apiKey);
 vi.mock("@/lib/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/log")>()),
@@ -147,14 +149,33 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
     );
   });
 
-  it("aviso que a rota ainda não trata (saque): 200 e registrado como ignorado, sem pausar a fila", async () => {
-    const res = await post({ id: "evt_1", event: "TRANSFER_DONE", transfer: { id: "tra_1", status: "DONE" } });
+  it("aviso que a rota ainda não trata (pague contas): 200 e registrado como ignorado, sem pausar a fila", async () => {
+    const res = await post({ id: "evt_1", event: "BILL_CREATED", bill: { id: "bill_1" } });
     expect(res.status).toBe(200);
     expect(runs.finishWebhookEvent).toHaveBeenCalledWith(
       expect.anything(),
       "linha-1",
-      expect.objectContaining({ status: "ignored", outcome: "TRANSFER_DONE: ainda não tratado" }),
+      expect.objectContaining({ status: "ignored", outcome: "BILL_CREATED: ainda não tratado" }),
     );
+  });
+
+  it("situação do saque (07/12/2026): vai para a Auditoria do espaço que pediu", async () => {
+    transfers.recordTransferOutcome.mockResolvedValue("org_1");
+    const res = await post({ id: "evt_1", event: "TRANSFER_DONE", transfer: { id: "tra_1", status: "DONE", value: 100 } });
+    expect(res.status).toBe(200);
+    expect(transfers.recordTransferOutcome).toHaveBeenCalledWith(expect.anything(), "TRANSFER_DONE", expect.objectContaining({ id: "tra_1" }));
+    expect(runs.finishWebhookEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      "linha-1",
+      expect.objectContaining({ status: "processed", organizationId: "org_1" }),
+    );
+  });
+
+  it("saque feito fora do app: 200 e ignorado", async () => {
+    transfers.recordTransferOutcome.mockResolvedValue(null);
+    const res = await post({ id: "evt_1", event: "TRANSFER_FAILED", transfer: { id: "tra_2", status: "FAILED" } });
+    expect(res.status).toBe(200);
+    expect(runs.finishWebhookEvent).toHaveBeenCalledWith(expect.anything(), "linha-1", expect.objectContaining({ status: "ignored" }));
   });
 
   it("chave de API da subconta (27/11/2026): vai para a situação da chave do espaço", async () => {

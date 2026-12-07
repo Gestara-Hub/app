@@ -107,6 +107,7 @@ const AUDIT_ENTITY_TYPE_LABEL: Record<AuditEntityType, string> = {
   teacher_payout: "Pagamento de professor",
   teacher_pay_rule: "Regra de pagamento",
   online_payment: "Pagamento online",
+  withdrawal: "Saque",
   subscription: "Plano GestaraHub",
   communication_session: "Conexão WhatsApp",
   message_template: "Modelo de mensagem",

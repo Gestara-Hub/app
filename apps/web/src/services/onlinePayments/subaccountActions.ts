@@ -9,6 +9,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { ensureSubaccountWebhook, refreshGatewayIfNeeded, syncGatewayFees } from "./gateway";
 import { createSubAccount, findSubAccountsByEmail } from "@/lib/asaas";
 import { requireSameOrganization } from "../server/tenant";
+import { recordServerAudit, userActor } from "../server/systemAudit";
 import { brazilNationalDigits } from "@gestarahub/core/phone";
 import { CURRENT_SUBACCOUNT_TERMS_VERSION } from "@gestarahub/contracts";
 import { logError, logWarn, reportError, withErrorScope } from "@/lib/log";
@@ -75,7 +76,7 @@ export async function setupSubaccountAction(
   input: SetupSubaccountInput,
 ): Promise<SetupSubaccountResult> {
   return withErrorScope(async () => {
-    await requireSameOrganization(input.organizationId, { profiles: ["owner"] });
+    const ctx = await requireSameOrganization(input.organizationId, { profiles: ["owner"] });
     const adminClient = createSupabaseAdminClient();
     // Marca de abertura gravada neste pedido; soltada se o Asaas recusar (07/12/2026).
     let claim: { mark: string; previousStatus: string | null } | null = null;
@@ -245,6 +246,16 @@ export async function setupSubaccountAction(
           consentErr,
         );
       }
+
+      // Auditoria (07/12/2026): conta de recebimento aberta no parceiro (sem documento nem chave).
+      await recordServerAudit(adminClient, {
+        organizationId: input.organizationId,
+        actor: await userActor(adminClient, ctx),
+        action: "created",
+        target: { type: "settings", id: input.organizationId, label: "Recebimentos online" },
+        predicate: `abriu a conta de recebimento no parceiro de pagamentos (${companyType ? "empresa" : "pessoa física"}), aceitou os termos e ligou os recebimentos online`,
+        security: true,
+      });
 
       return {
         success: true,

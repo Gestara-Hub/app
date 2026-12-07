@@ -26,6 +26,7 @@ import { auditOnlinePaymentConflict, auditOnlinePaymentDispute, auditOnlinePayme
 import { safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
+import { recordTransferOutcome, type AsaasTransferWebhook } from "@/services/onlinePayments/transferWebhook";
 
 export async function POST(req: Request) {
   // 1. Token do webhook: o Asaas manda em "asaas-access-token" o authToken
@@ -57,7 +58,9 @@ export async function POST(req: Request) {
   if (!event || typeof event !== "string") {
     return NextResponse.json({ error: "Payload inválido. 'event' é obrigatório." }, { status: 400 });
   }
-  const known = Boolean(payment?.id || subscription?.id || authorization?.id || invoice?.id || account?.id);
+  // Saque (07/12/2026): o desfecho do saque pedido pelo app vai para a Auditoria.
+  const transfer = (payload as { transfer?: AsaasTransferWebhook } | null)?.transfer;
+  const known = Boolean(payment?.id || subscription?.id || authorization?.id || invoice?.id || account?.id || transfer?.id);
 
   // 2. Cada aviso vira uma linha (doc technical/23); o mesmo aviso repetido,
   //    ja tratado, so e reconhecido (o Asaas manda "pelo menos uma vez").
@@ -74,6 +77,8 @@ export async function POST(req: Request) {
     // Analise da subconta no Asaas (25/11/2026): situacao cadastral nova do espaco.
     const handled: Handled = !known
       ? { status: "ignored", outcome: `${event}: ainda não tratado` }
+      : event.startsWith("TRANSFER_") && transfer?.id
+        ? await handleTransfer(admin, event, transfer)
       : event.startsWith("ACCOUNT_STATUS_") && account?.id
         ? await handleAccountStatus(admin, account.id, accountStatus ?? {})
         : event.startsWith("ACCESS_TOKEN_") && account?.id
@@ -90,6 +95,13 @@ export async function POST(req: Request) {
 }
 
 type Handled = { status: "processed" | "ignored"; organizationId?: string; outcome: string };
+
+async function handleTransfer(admin: SupabaseClient, event: string, transfer: AsaasTransferWebhook): Promise<Handled> {
+  const organizationId = await recordTransferOutcome(admin, event, transfer);
+  return organizationId
+    ? { status: "processed", organizationId, outcome: `saque: ${event}` }
+    : { status: "ignored", outcome: `${event}: saque fora do app ou sem desfecho` };
+}
 
 async function handleAccountStatus(
   admin: SupabaseClient,

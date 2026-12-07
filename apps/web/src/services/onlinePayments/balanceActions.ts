@@ -14,6 +14,7 @@ import {
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import { type MoneyOutConfirmation, checkMoneyOutCode } from "./moneyOutCode";
 import { forgetTransferMovements, transferAwaitsConfirmation } from "./transferHistory";
+import { auditTransfer } from "./moneyOutAudit";
 
 /**
  * Saldo da subconta e saques via Pix.
@@ -202,7 +203,10 @@ export async function requestSubaccountTransferAction(input: {
     // antes de reservar o pedido, para o codigo errado nao travar a nova tentativa.
     if (realTransfer) {
       const codeError = await checkMoneyOutCode(input.confirmation);
-      if (codeError) return { success: false, error: codeError, codeError: true };
+      if (codeError) {
+        await auditTransfer(adminClient, ctx, { kind: "wrong_code", amountCents: input.amountCents });
+        return { success: false, error: codeError, codeError: true };
+      }
     }
 
     // Saque em dobro (19/11/2026): o mesmo pedido (clique duplo, nova tentativa)
@@ -244,8 +248,8 @@ export async function requestSubaccountTransferAction(input: {
         await resetRateLimit(sameKey);
         return { success: false, error: "Não foi possível conferir o saque agora. Tente de novo em instantes." };
       }
+      const keyType = detectPixKeyType(input.pixKey);
       try {
-        const keyType = detectPixKeyType(input.pixKey);
         const res = await createTransfer(
           {
             value: input.amountCents / 100,
@@ -258,16 +262,26 @@ export async function requestSubaccountTransferAction(input: {
         );
         await attachOutflowOperation(adminClient, outflowId, res.id);
         forgetTransferMovements(input.organizationId);
+        const needsConfirmation = transferAwaitsConfirmation(res);
+        // Auditoria (07/12/2026): todo saque pedido fica registrado, com quem pediu.
+        await auditTransfer(adminClient, ctx, {
+          kind: "requested",
+          amountCents: input.amountCents,
+          pixKeyKind: keyType,
+          transferId: res.id,
+          needsConfirmation,
+        });
 
         return {
           success: true,
           transferId: res.id,
           status: res.status,
-          needsConfirmation: transferAwaitsConfirmation(res),
+          needsConfirmation,
         };
       } catch (err: unknown) {
         logError("[requestSubaccountTransferAction] Erro no Asaas:", err);
         await markOutflowFailed(adminClient, outflowId);
+        await auditTransfer(adminClient, ctx, { kind: "refused", amountCents: input.amountCents, pixKeyKind: keyType });
         // Recusado: libera o mesmo valor para tentar de novo (a tela gera outro id).
         await resetRateLimit(sameKey);
         const msg =

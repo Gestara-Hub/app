@@ -62,6 +62,7 @@ const ENTITY_TYPES_BY_MODEL: Record<OperationalModel, AuditEntityType[]> = {
     "teacher_pay_rule",
     "teacher_payout",
     "online_payment",
+    "withdrawal",
     "subscription",
   ],
   delivery: ["client", "service", "category", "role", "professional", "user", "settings", "subscription"],

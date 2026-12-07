@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { AuditAction, AuditEntityType } from "@gestarahub/contracts";
 import {
+  ArrowUpRight,
   Award,
   BadgeDollarSign,
   BookOpenCheck,
@@ -70,6 +71,7 @@ const ENTITY_ICON: Record<AuditEntityType, typeof Users> = {
   teacher_payout: BadgeDollarSign,
   teacher_pay_rule: BadgeDollarSign,
   online_payment: CreditCard,
+  withdrawal: ArrowUpRight,
   subscription: Sparkles,
   communication_session: MessageSquare,
   message_template: FileText,

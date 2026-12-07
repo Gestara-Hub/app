@@ -9,6 +9,9 @@ import { requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
 import { refundDescription } from "./refundDescription";
 import { type MoneyOutConfirmation, checkMoneyOutCode } from "./moneyOutCode";
+import { auditRefund } from "./moneyOutAudit";
+import { chargeLabelOf } from "../server/paymentPage";
+import type { ChargeKind } from "@gestarahub/contracts";
 
 /**
  * Estorno do pagamento online de uma cobranca (26/11/2026, doc product/15
@@ -50,7 +53,7 @@ export async function refundOnlinePaymentAction(
 
     const { data: charge } = await admin
       .from("charges")
-      .select("organization_id, status, paid_via")
+      .select("organization_id, status, paid_via, kind, description, student_id")
       .eq("id", chargeId)
       .maybeSingle();
     if (!charge || charge.organization_id !== ctx.organizationId) return { ok: false, error: "Cobrança não encontrada." };
@@ -97,11 +100,24 @@ export async function refundOnlinePaymentAction(
     // Interruptor de emergencia da plataforma (07/12/2026).
     if (!(await platformSwitchOn("online_payments.withdrawals_enabled"))) return { ok: false, error: SWITCH_OFF_MESSAGE.withdrawals };
 
+    const neededCents = Number(payment.amount_cents) || 0;
+    // Auditoria do dinheiro que sai (07/12/2026): "Taxa de matrícula de Pedro Raul".
+    const { data: student } = await admin
+      .from("clients")
+      .select("name")
+      .eq("id", String(charge.student_id))
+      .eq("organization_id", ctx.organizationId)
+      .maybeSingle();
+    const chargeLabel = `${chargeLabelOf(charge.kind as ChargeKind, (charge.description as string | null) ?? null)}${student?.name ? ` de ${student.name}` : ""}`;
+    const audit = { amountCents: neededCents, chargeId, chargeLabel };
+
     // Codigo antes de devolver dinheiro (07/12/2026, doc technical/25 §9).
     const codeError = await checkMoneyOutCode(confirmation);
-    if (codeError) return { ok: false, error: codeError, reason: "code" };
+    if (codeError) {
+      await auditRefund(admin, ctx, { kind: "wrong_code", ...audit });
+      return { ok: false, error: codeError, reason: "code" };
+    }
 
-    const neededCents = Number(payment.amount_cents) || 0;
     try {
       const balance = await getSubaccountBalance(apiKey);
       const availableCents = Math.round((balance.balance || 0) * 100);
@@ -135,10 +151,12 @@ export async function refundOnlinePaymentAction(
       // O id do estorno Pix nao vem nesta resposta: a validacao casa pelo pagamento e grava o id.
       const needsConfirmation = (res.refunds ?? []).some((r) => r.status === "AWAITING_CRITICAL_ACTION_AUTHORIZATION");
       await markRefund(res.status === "REFUNDED" ? "refunded" : "refund_in_progress");
+      await auditRefund(admin, ctx, { kind: "requested", needsConfirmation, ...audit });
       return { ok: true, needsConfirmation };
     } catch (err) {
       logError("[refundOnlinePaymentAction] Asaas recusou o estorno:", err);
       await markOutflowFailed(admin, outflowId);
+      await auditRefund(admin, ctx, { kind: "refused", ...audit });
       const message = err instanceof Error && err.message ? err.message : "O parceiro recusou o estorno.";
       return { ok: false, error: message };
     }
