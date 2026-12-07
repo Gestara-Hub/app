@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.7",
+    date: "2026-12-07",
+    items: [
+      { text: "Ativar recebimentos com clique duplo não abre conta repetida." },
+      { text: "Número do WhatsApp conectado aparece no formato certo." },
+    ],
+  },
+  {
     version: "2026.12.4-2",
     date: "2026-12-04",
     items: [
