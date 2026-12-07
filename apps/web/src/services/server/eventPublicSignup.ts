@@ -1,3 +1,4 @@
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import type {
   Address,
   Event,
@@ -162,6 +163,10 @@ export async function submitPublicEventSignup(
   meta: { ip: string; userAgent?: string },
 ): Promise<PublicEventSignupResult> {
   if (input.website) throw apiError("VALIDATION", "Não foi possível concluir a inscrição.", { httpStatus: 422 });
+  // Interruptor de emergencia da plataforma (07/12/2026).
+  if (!(await platformSwitchOn("events.public_signup_enabled"))) {
+    throw apiError("VALIDATION", SWITCH_OFF_MESSAGE.eventSignup, { httpStatus: 503 });
+  }
   const name = (input.name ?? "").trim();
   const phone = whatsappNumber(input.phone);
   const fields = [];

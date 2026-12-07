@@ -18,6 +18,11 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.7-2",
+    date: "2026-12-07",
+    items: [{ text: "Saques e estornos com uma conferência a mais de segurança." }],
+  },
+  {
     version: "2026.12.7",
     date: "2026-12-07",
     items: [

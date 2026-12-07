@@ -1,5 +1,6 @@
 "use server";
 
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import { randomUUID } from "node:crypto";
 import { afterResponse } from "@/lib/after-response";
 import type { Address, OnlinePaymentMethod, OnlinePaymentSettings, StudentGuardian } from "@gestarahub/contracts";
@@ -149,6 +150,8 @@ export async function createPublicChargePaymentAction(input: {
     const chargeId = String(input?.chargeId ?? "");
     const method = input?.method;
     if (!chargeId || !method) return { ok: false, error: "Dados inválidos." };
+    // Interruptor de emergencia da plataforma (07/12/2026).
+    if (!(await platformSwitchOn("online_payments.charges_enabled"))) return { ok: false, error: SWITCH_OFF_MESSAGE.publicCharge };
 
     // Pagina publica (auditoria de 30/10/2026): cada pedido cria um pagamento no
     // parceiro e cancela o anterior. Sem limite, alternar a forma gerava e

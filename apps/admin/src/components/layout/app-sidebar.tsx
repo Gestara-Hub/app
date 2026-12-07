@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/release";
 import { Brand } from "./brand";
-import { Activity, Building2, CreditCard, LayoutDashboard, LifeBuoy, Megaphone, Scale, ShieldCheck, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Activity, Building2, CreditCard, LayoutDashboard, LifeBuoy, Megaphone, Scale, ShieldCheck, SlidersHorizontal, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { NavGroup, NavIconName } from "./nav";
 
 /** Menu lateral. Os grupos ja chegam filtrados pelo papel da pessoa (servidor). */
@@ -64,7 +64,7 @@ export function AppSidebar({ groups }: { groups: NavGroup[] }) {
   );
 }
 
-const ICONS: Record<NavIconName, LucideIcon> = { Activity, Building2, CreditCard, LayoutDashboard, LifeBuoy, Megaphone, Scale, ShieldCheck, TrendingUp, Users };
+const ICONS: Record<NavIconName, LucideIcon> = { Activity, Building2, CreditCard, LayoutDashboard, LifeBuoy, Megaphone, Scale, ShieldCheck, SlidersHorizontal, TrendingUp, Users };
 
 function NavIcon({ name }: { name: NavIconName }) {
   const Icon = ICONS[name];

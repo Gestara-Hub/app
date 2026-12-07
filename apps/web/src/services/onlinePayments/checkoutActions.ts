@@ -1,5 +1,6 @@
 "use server";
 
+import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import { API_KEY_INVALID_MESSAGE, isApiKeyInvalid } from "./apiKeyHealth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -93,6 +94,8 @@ export async function createOnlinePixPaymentAction(
 ): Promise<PixPayment | { error: string; reason?: string }> {
   return withErrorScope(async () => {
     try {
+      // Interruptor de emergencia da plataforma (07/12/2026).
+      if (!(await platformSwitchOn("online_payments.charges_enabled"))) return { error: SWITCH_OFF_MESSAGE.charges };
       const gateway = getPaymentGateway(provider);
       const checked = await checkedInput(input, gateway.provider !== "mock", { pix: true });
       if ("error" in checked) return checked;
@@ -127,6 +130,7 @@ export async function createOnlineLinkPaymentAction(
 ): Promise<PaymentLinkPayment | { error: string }> {
   return withErrorScope(async () => {
     try {
+      if (!(await platformSwitchOn("online_payments.charges_enabled"))) return { error: SWITCH_OFF_MESSAGE.charges };
       const gateway = getPaymentGateway(provider);
       const checked = await checkedInput(input, gateway.provider !== "mock");
       if ("error" in checked) return checked;

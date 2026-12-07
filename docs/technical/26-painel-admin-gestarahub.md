@@ -238,6 +238,7 @@ A janela do chat diz ao cliente "Respondemos em até 2 dias úteis". **Sem horá
 - **Respostas prontas** do suporte e **modelos de comunicado**.
 - **Modo de manutenção:** liga uma faixa no app dos clientes (via comunicado urgente).
 - **Chaves e integrações:** só mostra se estão configuradas (sim/não); nunca exibe segredo.
+- **Feito em 07/12/2026:** botões de emergência e liberação por espaço (seção 22). Os parâmetros, o modo de manutenção e a lista de chaves configuradas seguem para depois.
 
 ## 7. Telas e navegação
 
@@ -408,7 +409,7 @@ Tudo na branch `painel-admin`, sem commit nas fases 1 a 8. Migrações `…051` 
 - Convite só pelo proprietário; o link do convite nunca é gravado nem registrado em log.
 - Aviso urgente não pode ser dispensado; os outros, só pela pessoa que dispensa.
 
-**Ainda não feito** (também em [pendencias](../pendencias.md)): "sugerir resposta" por IA na caixa de entrada, imagens no chat, reenviar cobrança e cancelar assinatura no parceiro pelo painel, rodar uma rotina de novo, resumo diário de erros do web ignorar "erro conhecido", resposta por e-mail do cliente voltar para a conversa, WhatsApp como canal (fase 1C, depende de conta Meta), exclusão definitiva de espaço, quais termos cada espaço aceitou na aba de dados (hoje só na visão de suporte), configurações da plataforma (seção 6.11) e e2e do painel.
+**Ainda não feito** (também em [pendencias](../pendencias.md)): "sugerir resposta" por IA na caixa de entrada, imagens no chat, reenviar cobrança e cancelar assinatura no parceiro pelo painel, rodar uma rotina de novo, resumo diário de erros do web ignorar "erro conhecido", resposta por e-mail do cliente voltar para a conversa, WhatsApp como canal (fase 1C, depende de conta Meta), exclusão definitiva de espaço, os parâmetros da seção 6.11 e o e2e do painel no CI. Os termos aceitos aparecem na aba Resumo do espaço (conferido em 07/12/2026); os botões de emergência e a liberação por espaço ficaram prontos em 07/12/2026 (seção 22).
 
 ## 18. Proposta (24/10/2026): lançar o suporte sem LLM
 
@@ -496,3 +497,26 @@ Status: Feito.
 - **Corrigido junto:** a aba "Suporte e notas" da ficha do espaço parecia sempre vazia (filtrava o código do espaço como texto de busca); agora `listThreads` tem o filtro `organizationId`.
 - **Linha inteira clicável:** nas listas que levam a um detalhe, o link do título é esticado sobre a linha (`after:absolute after:inset-0`, linha `relative`) e o menu ⋮ da linha fica por cima (`ListRow` põe `relative z-10` nas ações). Vale em Suporte, Espaços, Comunicados, erros da Saúde, Planos (espaços por plano, cortesias e renovações) e nas conversas e erros da ficha do espaço. Fora: Auditoria, LGPD, Equipe e Respostas prontas (abrem gaveta ou não têm detalhe).
 - **Testes:** `support.db.test.ts` (protocolo, busca, filtro por espaço), `e2e/protocolo.spec.ts` e `e2e/linhas.spec.ts`.
+
+## 22. Configurações da plataforma: botões de emergência e liberação por espaço (07/12/2026)
+
+Tela **Configurações** no grupo Plataforma do menu (`/settings`, permissão `settings:manage`, só o dono). Vale para todos os espaços em até 30 segundos, sem deploy.
+
+**Decisão:** variáveis de ambiente continuam na Vercel. Segredo no banco aumentaria o estrago de um vazamento, algumas variáveis só valem no build (`NEXT_PUBLIC_*`, `ASAAS_API_URL`) e trocar chave ao vivo é arriscado. O painel guarda só interruptores (booleanos) e liberações, nunca segredo. Taxas e preços ficam no código, porque mexem nos Termos.
+
+- **Botões de emergência** (booleanos em `platform.settings`, catálogo em `@gestarahub/contracts` `PLATFORM_SWITCHES`), cada um com confirmação e registro na Auditoria (`settings.switch_on`/`switch_off`):
+
+| Interruptor | Onde trava (servidor) | Pausado |
+| --- | --- | --- |
+| Novas contas de recebimento | `setupSubaccountAction`; botão "Ativar conta de recebimento" | "Ativação pausada por enquanto. Volte em breve." |
+| Cobrança online | `createOnlinePixPaymentAction`, `createOnlineLinkPaymentAction`, `createPublicChargePaymentAction` (página `/p/c`) | Pix e link novos recusados; pagamento registrado à mão |
+| Saque e estorno pelo app | `requestSubaccountTransferAction`, `refundOnlinePaymentAction` | Recusados com aviso |
+| WhatsApp oficial | `sendOfficial` (envio avulso e fila) | Mensagem fica "Falhou" com o motivo e reenvia pelo Histórico; o lembrete automático do dia conta como tratado |
+| Inscrição em evento pelo link | `submitPublicEventSignup` | Página recusa inscrição nova |
+| Cadastro de espaço novo | `requestSignupLink` e `createOwnerAccount` (e-mail e Google) | Sem espaço novo; convites da equipe seguem |
+
+- **Sem conseguir ler o banco:** pausa o que custa ou move dinheiro (contas novas, saque e estorno) e segue o resto (`valueWhenUnreadable`).
+- **Liberação por espaço** (`platform.feature_rollouts`): cada novidade grande tem o modo Ninguém, Só piloto ou Todos e a lista de espaços piloto (adicionar pelo id ou por um nome único; tirar). "Todos" pede confirmação. Primeira: `student_area` (área do aluno e do professor, em construção). No app, `featureEnabledFor("student_area", organizationId)`.
+- **Leitura no app:** `services/server/platformSwitches.ts` chama `public.platform_switches()` (migração 113: devolve só os booleanos de `platform.settings` e as liberações) e guarda por 30 s em cada instância; mensagens de pausado em `SWITCH_OFF_MESSAGE`.
+- **Fora por ora:** Plano Expansão à venda (volta com a multiunidade, `SCALE_PLAN_ON_SALE`), e-mails automáticos (o envio de código e de senha não pode parar; separar antes), NFS-e (emitida pelo Asaas na assinatura), parâmetros da seção 6.11 e e-mails de aviso com a variável de ambiente como reserva.
+- **Testes:** regra em `services/server/__tests__/platformSwitches.test.ts`; a tela não foi aberta (pede o segundo fator).

@@ -32,3 +32,4 @@ export * from "./legal";
 export * from "./document";
 export * from "./person-document";
 export * from "./event";
+export * from "./platform-switches";

@@ -106,7 +106,7 @@ export interface OnlinePaymentSettings {   // em OrganizationSettings
 ## 8. Ciclo de vida da subconta (desativar vs. encerrar)
 
 - **Hoje (feito):** desligar **`Habilitar cobranças online`** (`onlinePayments.enabled = false`) em **Recebimentos online → Configurações** (`online-payments-settings-tab.tsx`) interrompe novas cobranças online e oculta links nos lembretes/fatura pública, mantendo `gateway_account_id`, `gateway_wallet_id` e `gateway_api_key` em `organizations` caso o espaço volte a usar. **Não existe** ação no app nem no `apps/admin` para apagar a subconta no Asaas.
-- **Encerramento definitivo no Asaas (guardado para depois):** nossas subcontas seguem o modelo **não-BaaS** ([`../product/27-juridico-termos-e-identificacao.md`](../product/27-juridico-termos-e-identificacao.md) item A2), no qual a API `DELETE /v3/accounts/{id}` só apaga contas criadas há menos de 48h e sem login (exigindo Whitelist de IP); fora disso, ou o encerramento acontece manualmente no painel web do Asaas ou exige migrar para White Label/BaaS (`DELETE /v3/myAccount`). Os pré-requisitos completos (saldo zerado, cancelamento de cobranças `awaiting`, checagem de chargebacks, retenção BACEN e atualizações nos termos) estão especificados em [`../product/24-diretrizes-exclusao-e-lgpd.md`](../product/24-diretrizes-exclusao-e-lgpd.md) §7.
+- **Encerramento definitivo no Asaas (guardado para depois):** nossas subcontas seguem o modelo **não-BaaS** ([`../product/27-juridico-termos-e-identificacao.md`](../product/27-juridico-termos-e-identificacao.md) item A2), no qual a API `DELETE /v3/accounts/{id}` só apaga contas criadas há menos de 48h e sem login (exigindo Whitelist de IP); fora disso, ou o encerramento acontece manualmente no painel web do Asaas ou exige migrar para White Label/BaaS (`DELETE /v3/myAccount`). **No BaaS (resposta do gerente de contas, 07/12/2026):** o titular não tem painel, então o encerramento é pela API da própria subconta: `DELETE /v3/myAccount/` com a chave da subconta que será encerrada e o motivo no corpo (a resposta diz `reason`; a doc 24 §7.1 diz `removeReason`, conferir no sandbox). A taxa de criação de R$ 12,90 não volta, mesmo se a conta for apagada logo depois. Os pré-requisitos completos (saldo zerado, cancelamento de cobranças `awaiting`, checagem de chargebacks, retenção BACEN e atualizações nos termos) estão especificados em [`../product/24-diretrizes-exclusao-e-lgpd.md`](../product/24-diretrizes-exclusao-e-lgpd.md) §7.
 
 ## 9. Conta de recebimento 100% no GestaraHub (BaaS)
 
@@ -138,6 +138,17 @@ Fluxo: escola pede o saque → confirma com o segundo fator → GestaraHub regis
 2. **Whitelist de IP com o evento crítico desligado** (Integrações > Mecanismos de segurança, opção "Evento crítico em requisições de saque" = Desativado): saque vindo do nosso IP é executado sem aprovação manual; vindo de outro IP, recusado. Exige **IP fixo de saída** (a Vercel só tem no Enterprise, Secure Compute). Caminho proposto: proxy pequeno com IP fixo só para saque, estorno e chaves.
 3. **Webhook de validação de saque** na conta principal (vale para as subcontas, BaaS ou não): uns 5 s depois do pedido o Asaas manda `POST` com `type` (`TRANSFER`, `PIX_REFUND`, e opcionalmente `PAYMENT_SPLIT`) e o objeto da operação. Validar o header `asaas-access-token`, achar o pedido que registramos (id, valor, destino), responder `{"status":"APPROVED"}` ou `{"status":"REFUSED","refuseReason":"..."}`. Três falhas ou resposta inválida cancelam a operação. Não ligar a validação de `PAYMENT_SPLIT` sem cuidado: recusa ou falha devolve o split à origem e cancela a nossa taxa. Guardar cada decisão (idempotência pelo id).
 
+### Como ficou: webhook de validação e pausa de contas novas (07/12/2026)
+
+**Webhook de validação de saque (passo 4 da ordem, sem IP fixo).**
+- **Registro antes de pedir:** saque (`balanceActions.ts`) e estorno (`refundActions.ts`) gravam a saída em `gateway_outflows` (migração 112, só servidor) antes de chamar o Asaas; sem gravar, não pedem. O id da transferência entra com a resposta; o do estorno Pix entra na primeira validação. Asaas recusou: o registro vira `failed`.
+- **Rota:** `POST /api/webhooks/asaas/withdrawal-validation`, token `ASAAS_WITHDRAWAL_VALIDATION_TOKEN` no cabeçalho `asaas-access-token`. Sem o token configurado responde 503 (nunca aprova). Banco fora: 500, o Asaas tenta de novo até 3 vezes.
+- **Regra** (`withdrawalValidationRules.ts`, testada): `TRANSFER` e `PIX_REFUND` só são aprovados com registro do GestaraHub, mesmo valor e mesmo destino (chave Pix comparada sem caixa e com ou sem o 55; estorno pelo pagamento). Sem o id ainda gravado, casa por tipo, valor e destino num pedido de até 10 minutos, só se houver um. `PAYMENT_SPLIT` só para a carteira do GestaraHub (`ASAAS_MASTER_WALLET_ID`). `BILL`, `PIX_QR_CODE`, recarga e o resto: recusados. Toda recusa vira o erro `asaas.saida-recusada` (pode ser a chave usada fora do app).
+- **Tela:** com o token configurado, o saque não mostra mais "Aguardando sua confirmação" no Asaas (`awaitsConfirmation`). O estorno continua avisando se o próprio Asaas responder `AWAITING_CRITICAL_ACTION_AUTHORIZATION`.
+- **Para ligar (ordem):** (1) `ASAAS_WITHDRAWAL_VALIDATION_TOKEN` na Vercel e deploy com a migração 112; (2) no Asaas da conta principal, Integrações > Mecanismos de segurança: URL `https://gestarahub.com.br/api/webhooks/asaas/withdrawal-validation`, e-mail de erro e o mesmo token; marcar "estornos Pix"; **não** marcar "operações pela interface" (o saque feito no site do Asaas não tem registro e seria recusado) nem "Splits de Pagamento"; (3) um saque pequeno de teste.
+
+**Pausa de contas novas.** Interruptor da plataforma em `platform.settings` (`online_payments.new_accounts_enabled`, ligado por padrão), trocado no painel admin em Configurações > Botões de emergência > "Novas contas de recebimento" (doc 26 §22; permissão `settings:manage`, com confirmação e Auditoria). Pausado: o "Ativar conta de recebimento" fica indisponível com "Ativação pausada por enquanto. Volte em breve." e `setupSubaccountAction` recusa no servidor (`newAccountsSwitch.ts`, lido por `platform_switches()` com cache de 30 s; sem conseguir ler, trata como pausado). Quem já tem conta não muda nada. Serve para segurar novas subcontas até o BaaS sair, porque a conta padrão aberta agora não migra e custaria outra taxa.
+
 ### Chave Pix de saque no nome do titular
 
 O saque só vai para uma chave Pix do próprio titular da subconta. Hoje não conferimos (`balanceActions.ts`).
@@ -149,17 +160,18 @@ O saque só vai para uma chave Pix do próprio titular da subconta. Hoje não co
 
 ### Antes de construir (perguntar ao Asaas e testar no sandbox)
 
-- [ ] Gerente de contas: BaaS habilitado na conta principal (e no sandbox, pelo suporte).
-- [ ] Gerente de contas: as subcontas padrão já abertas podem virar BaaS? Se não, ficam com a tela atual (senha e painel) e o código decide por subconta.
-- [ ] Gerente de contas: a whitelist e o "evento crítico desligado" da conta principal valem para as subcontas BaaS? Existe forma sem IP fixo (só o webhook de validação dispensa o código)?
+- [ ] Gerente de contas: BaaS habilitado na conta principal (e no sandbox, pelo suporte). **07/12/2026:** homologação em análise (chamado 2156392); depois vem o contrato, em até 6 dias úteis sem ajustes no app. Período de avaliação de 25/11/2026 a 24/01/2027.
+- [x] Gerente de contas: as subcontas padrão já abertas podem virar BaaS? **Não (07/12/2026).** Continuam com acesso ao painel do Asaas; para virar BaaS é preciso apagar e criar de novo, pagando os R$ 12,90 outra vez. O código decide por subconta (passo 1 da ordem). **Ainda perguntar:** depois de 24/01/2027, a chave de uma subconta padrão continua valendo? (O Contexto acima diz que, passada a avaliação, a chave só serve para operações BaaS.)
+- [x] Gerente de contas: a whitelist e o "evento crítico desligado" da conta principal valem para as subcontas? **Sim (07/12/2026),** e o webhook de validação de saque também: configurado na conta principal, as saídas das subcontas passam por ele. **O webhook sozinho dispensa o código** (Token App ou SMS) nas saídas pedidas pela API, sem IP fixo. A whitelist só continua obrigatória para criar e gerenciar chaves de subconta.
+- [x] Gerente de contas: dá para deixar liberado de vez o gerenciamento de chaves de subconta? **Não (07/12/2026):** exige 2FA para ativar, whitelist de IP na conta principal e expira em 2 horas; cada geração pede liberar de novo em Integrações > Chaves de API > Gerenciamento de Chaves de API de Subcontas. A chave só expira parada (desativada aos 3 meses, revogada aos 6); em uso, o último uso se renova e ela não expira. A nossa rotina semanal (`keepSpaceApiKeyAlive`) já cobre isso.
 - [ ] Sandbox: `addressKeys/external` devolve o CNPJ completo ou mascarado? O `owner.name` de PJ é a razão social ou o nome fantasia?
-- [ ] Decidir o IP fixo (proxy próprio, serviço pago ou Enterprise da Vercel).
+- [ ] Decidir o IP fixo (proxy próprio, serviço pago ou Enterprise da Vercel). Desde 07/12/2026 só é preciso para as chaves de subconta pelo admin; saque e estorno sem código saem só com o webhook de validação.
 
 ### Ordem sugerida
 
 1. Marcar a subconta como BaaS (campo novo, para conviver com as padrão) e tirar o passo da senha e o guia de acesso para elas.
 2. Documentos: link do Asaas e upload pela API para os grupos sem link, com a espera de 15 s.
 3. Chave Pix de saque verificada (cadastro, troca e bloqueio de 24 h). Não depende do IP fixo e vale já para as subcontas padrão.
-4. IP fixo, webhook de validação de saque e evento crítico desligado; saque e estorno sem sair do GestaraHub.
+4. ~~Webhook de validação de saque na conta principal~~ **Feito no código em 07/12/2026** ("Como ficou", acima); falta ligar no Asaas. Vale para toda saída pedida pela API de todas as subcontas, então a rota precisa estar no ar antes de ligar (três falhas cancelam a operação).
 5. Chaves da subconta pelo `apps/admin` (substitui o roteiro manual de "Gerar chave nova").
 6. Tela de confirmação anual dos dados comerciais.

@@ -8,6 +8,7 @@ export {
   simulateOnlinePaidAction,
 } from "./paymentRecordsActions";
 export {
+  getNewSubaccountsEnabledAction,
   getOrganizationGatewayAction,
   setupSubaccountAction,
   updateOrganizationOnlineSettingsAction,

@@ -2,6 +2,19 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7-2 (2026-12-07)
+
+Desde v2026.12.7.
+
+### Novo
+
+- admin: configurações da plataforma com botões de emergência e liberação por espaço
+- online-payments: webhook de validação de saque do Asaas
+
+### Documentação
+
+- online-payments: respostas do gerente de contas do Asaas sobre taxa e BaaS
+
 ## 2026.12.7 (2026-12-07)
 
 Desde v2026.12.4-2.
