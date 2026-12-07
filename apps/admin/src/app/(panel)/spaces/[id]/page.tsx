@@ -383,7 +383,7 @@ function Online({ space }: { space: Space }) {
         <StatCard label="Taxa do GestaraHub" value={brl(space.online.platformFeeCents)} />
       </StatGrid>
       <FactCard title="Conta de recebimento">
-        <Fact label="Situação" value={GATEWAY_LABEL[space.gatewayStatus ?? "not_configured"] ?? space.gatewayStatus} />
+        <Fact label="Situação" value={space.gatewayStatus?.startsWith("opening:") ? "Abrindo a conta" : (GATEWAY_LABEL[space.gatewayStatus ?? "not_configured"] ?? space.gatewayStatus)} />
         <Fact label="Análise no Asaas" value={asaasLabel(space.settings)} />
         <Fact label="Chave de API" value={apiKeyLabel(space.settings)} />
         <Fact label="Parceiro" value={space.gatewayProvider ?? "—"} />
