@@ -9,6 +9,7 @@ import { userProfileLabel } from "@/lib/labels";
 import type { CreateUser, UserProfile, UserView } from "@gestarahub/contracts";
 import { SEVEN_DAYS_MS, guard, hashToken, resolveAppBaseUrl } from "./userActionsShared";
 import { logError, withErrorScope } from "@/lib/log";
+import { auditUserAction } from "./usersAudit";
 
 /**
  * Convite de usuario: criar com convite e reenviar.
@@ -93,6 +94,13 @@ export async function createUserAndInviteAction(
           error: "Não foi possível criar o usuário no banco de dados.",
         };
       }
+
+      // Auditoria no servidor (07/12/2026); antes so o navegador registrava.
+      await auditUserAction({
+        action: "created",
+        user: { id: userId, name: payload.name.trim(), profile: payload.profile },
+        predicate: `criou o usuário ${payload.name.trim()} (${userProfileLabel(payload.profile)})${sendInvite ? " com convite por e-mail" : ""}`,
+      });
 
       let hasPendingInvite = false;
       let inviteSent = false;
@@ -265,6 +273,11 @@ export async function resendInvitationAction(
         .eq("status", "pending")
         .neq("token_hash", tokenHash);
 
+      await auditUserAction({
+        action: "updated",
+        user: { id: userId, name: String(user.name ?? "Usuário"), profile: (user.profile as UserProfile) ?? "attendant" },
+        predicate: `reenviou o convite de acesso para ${String(user.name ?? "o usuário")}`,
+      });
       return { success: true };
     } catch (err) {
       logError("[usersBackend] Erro ao reenviar convite:", err);

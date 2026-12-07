@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logError } from "@/lib/log";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-rules";
 import { isValidEmail } from "@/lib/email-format";
+import { auditForAuthUser } from "./securityAudit";
 
 /**
  * Troca do e-mail de acesso pela propria pessoa (migracao 87, 05/11/2026).
@@ -185,6 +186,13 @@ export async function confirmEmailChange(
     .update({ status: "revoked" })
     .eq("auth_user_id", check.authUserId)
     .eq("status", "pending");
+
+  // Auditoria (07/12/2026): e-mail de acesso trocado, sem sessao do espaco aberta.
+  await auditForAuthUser(
+    admin,
+    check.authUserId,
+    `confirmou a troca do e-mail de acesso pelo link enviado ao e-mail novo${password ? " e definiu uma senha" : ""}`,
+  );
 
   return { ok: true, oldEmail: check.oldEmail, newEmail: check.newEmail, name: String(rows?.[0]?.name ?? "") };
 }

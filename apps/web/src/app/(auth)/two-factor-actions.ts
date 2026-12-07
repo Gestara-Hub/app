@@ -37,6 +37,7 @@ import {
   type SignInSessionResult,
 } from "./sign-in-session";
 import { logError, withErrorScope } from "@/lib/log";
+import { auditForAuthUser } from "@/services/server/securityAudit";
 
 /**
  * Verificacao em duas etapas (doc 17): aplicativo autenticador (MFA do Supabase,
@@ -189,6 +190,8 @@ export async function verifyTwoFactorSignInAction(input: {
         if (!sessionId || !(await markSessionVerified(admin, user.id, sessionId, "recovery"))) {
           return { ok: false, message: "Não foi possível entrar agora. Tente novamente." };
         }
+        // Auditoria (07/12/2026): entrada de emergencia, sem o app nem o e-mail.
+        await auditForAuthUser(admin, user.id, "entrou usando um código de recuperação da verificação em duas etapas");
       } else {
         if (!info.email) return { ok: false, message: SESSION_EXPIRED };
         const check = await verifyEmailCode(admin, user.id, "login", code);
@@ -199,7 +202,10 @@ export async function verifyTwoFactorSignInAction(input: {
         }
       }
 
-      if (input.remember) await rememberThisDevice(user.id, await userAgent());
+      if (input.remember) {
+        await rememberThisDevice(user.id, await userAgent());
+        await auditForAuthUser(admin, user.id, "marcou um dispositivo como confiável: o código não será pedido nele por um tempo");
+      }
       return await finishSignIn(admin, user.id, input.from);
     } catch (err) {
       logError("[two-factor] Erro ao conferir o codigo do login:", err);
@@ -543,6 +549,7 @@ export async function forgetTrustedDeviceAction(input: { id: string; current: bo
     if (!session) return { ok: false, message: SESSION_EXPIRED };
     await forgetTrustedDevice(createSupabaseAdminClient(), session.user.id, input.id);
     if (input.current) await clearTrustedDeviceCookie();
+    await auditSecurity(session.current, "esqueceu um dispositivo confiável: o código volta a ser pedido nele");
     return { ok: true };
   });
 }
@@ -553,6 +560,7 @@ export async function forgetAllTrustedDevicesAction(): Promise<ActionResult> {
     if (!session) return { ok: false, message: SESSION_EXPIRED };
     await forgetAllTrustedDevices(createSupabaseAdminClient(), session.user.id);
     await clearTrustedDeviceCookie();
+    await auditSecurity(session.current, "esqueceu todos os dispositivos confiáveis");
     return { ok: true };
   });
 }
