@@ -750,7 +750,7 @@
     "article": "Cobranças",
     "title": "Marcar como pago",
     "route": "/classes/billing",
-    "text": "No menu ⋮ da cobrança, \"Marcar pago\". Escolha a forma (Pix, dinheiro, cartão ou outra), a data e, se quiser, anexe o comprovante. Dá para desfazer o pagamento depois, com confirmação.",
+    "text": "No menu ⋮ da cobrança, \"Marcar pago\". Escolha a forma (Pix, dinheiro, cartão ou outra), a data e, se quiser, anexe o comprovante. Se recebeu na maquininha do espaço ou por Pix, dá para informar o código do comprovante (NSU, autorização ou ID do Pix): ele aparece na cobrança, no recibo e entra na busca. Dá para desfazer o pagamento depois, com confirmação.",
     "guide": {
       "route": "/classes/billing",
       "steps": [
@@ -2799,7 +2799,7 @@
     "article": "Recebimentos online (Pix e cartão)",
     "title": "Retirada para o banco",
     "route": "/online-payments",
-    "text": "O saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.",
+    "text": "Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em \"Confirmar saque\".\nO saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.",
     "guide": {
       "route": "/online-payments",
       "steps": [
@@ -2820,8 +2820,8 @@
         },
         {
           "kind": "botão",
-          "label": "Confirmar transferência Pix",
-          "text": "Confirme para enviar o dinheiro."
+          "label": "Transferir",
+          "text": "Confirme o valor e a chave."
         }
       ]
     }

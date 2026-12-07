@@ -14,7 +14,20 @@ import { cn } from "@/lib/utils";
  * e o mais antigo entre as leituras dessa chave que estao na tela. So o texto
  * do tempo anda, a cada 30 s.
  */
-export function RefreshStatus({ queryKey, className }: { queryKey: QueryKey; className?: string }) {
+export function RefreshStatus({
+  queryKey,
+  alsoRefresh = [],
+  className,
+}: {
+  queryKey: QueryKey;
+  /**
+   * Outras leituras da mesma tela que o clique tambem recarrega (07/12/2026:
+   * em Cobrancas, o aviso de estorno e os codigos Pix vem do pagamento online).
+   * O horario mostrado continua sendo o de `queryKey`.
+   */
+  alsoRefresh?: QueryKey[];
+  className?: string;
+}) {
   const queryClient = useQueryClient();
   // Muda quando uma leitura comeca ou termina: refaz o horario lido do cache.
   const fetching = useIsFetching({ queryKey }) > 0;
@@ -42,6 +55,7 @@ export function RefreshStatus({ queryKey, className }: { queryKey: QueryKey; cla
         onClick={() => {
           setNow(Date.now());
           void queryClient.invalidateQueries({ queryKey });
+          for (const key of alsoRefresh) void queryClient.invalidateQueries({ queryKey: key });
         }}
         disabled={fetching}
         className="text-muted-foreground"

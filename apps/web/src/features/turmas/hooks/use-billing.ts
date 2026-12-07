@@ -9,6 +9,7 @@ import {
 import { queryKeys } from "@/lib/queryKeys";
 import { billingService } from "@/services/billing";
 import { onlinePaymentsService } from "@/services/onlinePayments";
+import type { MoneyOutCodeResult, MoneyOutConfirmation } from "@/services/onlinePayments/actions";
 import type {
   FileAttachment,
   ChargeFilter,
@@ -118,16 +119,20 @@ export function useMarkChargePaid() {
       method,
       paidOn,
       receipts = [],
+      transactionCode,
     }: {
       id: Id;
       method?: PaymentMethod;
       paidOn?: DateISO;
       /** Comprovantes ja enviados no diálogo (sobem ao serem escolhidos). */
       receipts?: FileAttachment[];
+      /** Codigo do comprovante da maquininha do espaco ou do Pix. */
+      transactionCode?: string;
     }) =>
       billingService.markPaid(id, method, {
         paidOn,
         receipts: receipts.length > 0 ? receipts : undefined,
+        transactionCode,
       }),
     onSuccess: () => invalidateMoney(qc),
   });
@@ -150,6 +155,8 @@ export class RefundBlockedError extends Error {
     message: string,
     readonly availableCents?: number,
     readonly neededCents?: number,
+    /** Erro do codigo de confirmacao: nada foi pedido, a tela fica no codigo. */
+    readonly codeError = false,
   ) {
     super(message);
     this.name = "RefundBlockedError";
@@ -164,13 +171,15 @@ export class RefundBlockedError extends Error {
 export function useRefundCharge() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: RefundChargeInput & { online: boolean }) => {
-      const { online, ...refund } = input;
+    mutationFn: async (input: RefundChargeInput & { online: boolean; confirmation?: MoneyOutConfirmation }) => {
+      const { online, confirmation, ...refund } = input;
       let needsConfirmation = false;
       if (online) {
         // O motivo vai junto: aparece no detalhe da cobranca estornada no Asaas.
-        const result = await onlinePaymentsService.refundOnline(refund.chargeId, refund.reason);
-        if (!result.ok) throw new RefundBlockedError(result.error, result.availableCents, result.neededCents);
+        const result = await onlinePaymentsService.refundOnline(refund.chargeId, refund.reason, confirmation);
+        if (!result.ok) {
+          throw new RefundBlockedError(result.error, result.availableCents, result.neededCents, result.reason === "code");
+        }
         needsConfirmation = Boolean(result.needsConfirmation);
       }
       const charge = await billingService.refundCharge(refund);
@@ -179,6 +188,11 @@ export function useRefundCharge() {
     // Mesmo recusado no meio, o estorno pode ter sido pedido: rele tudo.
     onSettled: () => invalidateMoney(qc),
   });
+}
+
+/** Codigo antes do estorno pelo parceiro (07/12/2026); na demonstracao, nenhum. */
+export function startRefundCode(chargeId: Id): Promise<MoneyOutCodeResult> {
+  return onlinePaymentsService.startRefundCode(chargeId);
 }
 
 export function useCancelCharge() {

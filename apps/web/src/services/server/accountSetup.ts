@@ -16,6 +16,7 @@ import type {
 import { logError } from "@/lib/log";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import { likeExact } from "@/lib/supabase/like";
+import { auditForAuthUser } from "./securityAudit";
 
 /**
  * Criacao e carga da conta no banco, comuns ao cadastro por e-mail e ao
@@ -260,6 +261,10 @@ async function acceptInvitation(admin: SupabaseClient, invitation: Row, authUser
     .from("organization_invitations")
     .update({ status: "accepted", accepted_at: nowIso })
     .eq("id", invitation.id as string);
+  // Auditoria (07/12/2026): convite aceito pelo Google.
+  await auditForAuthUser(admin, authUserId, "aceitou o convite com a conta do Google e ativou o acesso", {
+    organizationId: String(invitation.organization_id),
+  });
   return linked as Row;
 }
 

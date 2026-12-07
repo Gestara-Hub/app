@@ -261,7 +261,13 @@ export function TicketScanner({
     const chargeId = result?.value.pendingChargeId;
     if (!chargeId || !result) return;
     try {
-      await markPaid.mutateAsync({ id: chargeId, method: payment.method, paidOn: payment.paidOn, receipts: payment.receipts });
+      await markPaid.mutateAsync({
+        id: chargeId,
+        method: payment.method,
+        paidOn: payment.paidOn,
+        receipts: payment.receipts,
+        transactionCode: payment.transactionCode,
+      });
       setPaying(false);
       toast.success("Pagamento registrado.");
       await handleCode(result.code, true);
@@ -407,6 +413,7 @@ export function TicketScanner({
       </div>
 
       <PaymentDialog
+        withTransactionCode
         open={paying}
         title="Registrar pagamento"
         description="Confirme como a pessoa pagou na porta."

@@ -1,6 +1,7 @@
 "use client";
 
 import { PausedTag } from "@/features/clients";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -275,6 +276,9 @@ const currentCompetence = () => dateInSpace().slice(0, 7);
  * `?kind=membership|dropin|extra|course|package`.
  * Padrao inicial sem `?status=` na URL: `"open"` (A receber: pendentes + em atraso).
  */
+/** O "Atualizar" de Cobrancas tambem rele o pagamento online (aviso de estorno, codigos Pix em aberto). */
+const BILLING_ALSO_REFRESH = [queryKeys.onlinePayments.all];
+
 function useBillingFilters() {
   const router = useAppRouter();
   const pathname = usePathname();
@@ -468,7 +472,8 @@ export function BillingView() {
     (c) =>
       query === "" ||
       normalizeText(c.studentName).includes(query) ||
-      (c.description !== undefined && normalizeText(c.description).includes(query)),
+      (c.description !== undefined && normalizeText(c.description).includes(query)) ||
+      (c.transactionCode !== undefined && normalizeText(c.transactionCode).includes(query)),
   );
   const filteredList = searchMatchedList.filter((c) => matchesStatusFilter(c, statusFilter));
   const filterKey = `${search}:${kindFilter}:${statusFilter}:${competence}:${allOverdue}`;
@@ -605,6 +610,7 @@ export function BillingView() {
         <Skeleton className="h-40 w-full rounded-md" />
       ) : (
         <div className="space-y-4">
+          {chargeActions.onlineChargesPaused ? <PlatformPauseNotice switchKey="online_payments.charges_enabled" /> : null}
           {canViewFinance && (
             allOverdue ? (
               <AllOverdueSummary charges={list} isLoading={isLoading} />
@@ -695,8 +701,8 @@ export function BillingView() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Buscar aluno..."
-              aria-label="Buscar aluno"
+              placeholder="Buscar aluno ou código..."
+              aria-label="Buscar aluno ou código do comprovante"
             />
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <Select
@@ -768,7 +774,7 @@ export function BillingView() {
                   </button>
                 ) : null}
                 {/* Pagamento online chega pelo aviso do Asaas; a tela recarrega aqui. */}
-                <RefreshStatus queryKey={queryKeys.billing.all} />
+                <RefreshStatus queryKey={queryKeys.billing.all} alsoRefresh={BILLING_ALSO_REFRESH} />
               </div>
             </div>
           ) : (
@@ -783,7 +789,7 @@ export function BillingView() {
                   onClearFilters={clearListFilters}
                 />
               </div>
-              <RefreshStatus queryKey={queryKeys.billing.all} />
+              <RefreshStatus queryKey={queryKeys.billing.all} alsoRefresh={BILLING_ALSO_REFRESH} />
             </div>
           )}
 

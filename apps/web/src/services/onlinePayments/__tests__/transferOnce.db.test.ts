@@ -15,6 +15,9 @@ vi.mock("@/lib/asaas", async (importOriginal) => ({
   createTransfer,
 }));
 
+// O codigo de confirmacao (07/12/2026) tem teste proprio; aqui so a trava.
+vi.mock("../moneyOutCode", () => ({ checkMoneyOutCode: vi.fn(async () => null) }));
+
 const { requestSubaccountTransferAction } = await import("../balanceActions");
 
 const admin = adminClient();
@@ -66,6 +69,26 @@ describe("saque sem repetir", () => {
 
     expect((await transfer(randomUUID())).success).toBe(true);
     expect(createTransfer).toHaveBeenCalledTimes(2);
+  });
+
+  it("todo saque pedido e todo saque recusado ficam na Auditoria, sem a chave Pix", async () => {
+    expect((await transfer(randomUUID(), 10_000)).success).toBe(true);
+    createTransfer.mockRejectedValueOnce(new AsaasApiError("Saldo insuficiente.", 400));
+    expect((await transfer(randomUUID(), 7_000)).success).toBe(false);
+
+    const { data } = await admin
+      .from("audit_logs")
+      .select("summary, target, security, failed")
+      .eq("organization_id", tenant.organizationId)
+      .order("timestamp", { ascending: true })
+      .throwOnError();
+    const rows = (data ?? []).filter((r) => (r.target as { type: string }).type === "withdrawal");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ security: true, failed: false, target: { type: "withdrawal", id: "tra_1" } });
+    expect(rows[0].summary).toMatch(/pediu o saque de R\$\s100,00 por Pix para a chave e-mail/);
+    expect(rows[1]).toMatchObject({ security: true, failed: true });
+    expect(rows[1].summary).toContain("o parceiro recusou");
+    expect(rows.map((r) => r.summary).join(" ")).not.toContain("dono@exemplo.test");
   });
 
   it("valor diferente não é bloqueado", async () => {

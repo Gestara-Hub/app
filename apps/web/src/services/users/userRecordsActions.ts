@@ -12,6 +12,8 @@ import type { UpdateUser, UserProfile, UserView } from "@gestarahub/contracts";
 import { guard } from "./userActionsShared";
 import { resendInvitationAction } from "./inviteActions";
 import { logError, withErrorScope } from "@/lib/log";
+import { userProfileLabel } from "@/lib/labels";
+import { auditUserAction } from "./usersAudit";
 
 /**
  * Usuarios do espaco no banco: listar, editar e inativar.
@@ -120,7 +122,7 @@ export async function updateUserInDb(
       // 1. Confere estado atual do usuário (se tem auth_user_id, a conta já está confirmada/ativa)
       const { data: currentUser } = await admin
         .from("users")
-        .select("email, auth_user_id, professional_id, status")
+        .select("name, email, auth_user_id, professional_id, status, profile")
         .eq("id", userId)
         .eq("organization_id", organizationId)
         .maybeSingle();
@@ -194,6 +196,29 @@ export async function updateUserInDb(
         return { success: false, error: "Erro ao atualizar usuário no banco." };
       }
 
+      // Auditoria no servidor (07/12/2026): perfil, situacao, vinculo e e-mail.
+      const beforeProfile = currentUser.profile as UserProfile;
+      const afterProfile = payload.profile ?? beforeProfile;
+      const afterName = payload.name?.trim() || String(currentUser.name ?? "");
+      const changes = [];
+      if (afterProfile !== beforeProfile) {
+        changes.push({ field: "profile", label: "Perfil", before: userProfileLabel(beforeProfile), after: userProfileLabel(afterProfile) });
+      }
+      if (emailChanged) {
+        changes.push({ field: "email", label: "E-mail do convite", before: String(currentUser.email), after: nextEmail! });
+      }
+      if (payload.professionalId !== undefined && nextProfessional !== currentProfessional) {
+        changes.push({ field: "professionalId", label: "Vínculo com o instrutor", before: currentProfessional ? "Ligado" : "Sem vínculo", after: nextProfessional ? "Ligado" : "Sem vínculo" });
+      }
+      const reactivated = currentUser.status !== "active" && nextStatus === "active";
+      const inactivated = currentUser.status === "active" && nextStatus === "inactive";
+      await auditUserAction({
+        action: reactivated ? "activated" : inactivated ? "inactivated" : "updated",
+        user: { id: userId, name: afterName, profile: afterProfile },
+        predicate: `${reactivated ? "reativou" : inactivated ? "inativou" : "atualizou"} o usuário ${afterName}`,
+        changes,
+      });
+
       // Se o e-mail mudou enquanto o convite estava pendente, envia convite para o novo endereço
       if (emailChanged) {
         await resendInvitationAction(organizationId, userId);
@@ -219,6 +244,12 @@ export async function inactivateUserInDb(
     if (denied) return { success: false, error: denied };
     try {
       const admin = createSupabaseAdminClient();
+      const { data: target } = await admin
+        .from("users")
+        .select("name, profile")
+        .eq("id", userId)
+        .eq("organization_id", organizationId)
+        .maybeSingle();
 
       await admin
         .from("organization_invitations")
@@ -238,6 +269,12 @@ export async function inactivateUserInDb(
         return { success: false, error: "Não foi possível inativar o usuário." };
       }
 
+      const name = String(target?.name ?? "Usuário");
+      await auditUserAction({
+        action: "inactivated",
+        user: { id: userId, name, profile: (target?.profile as UserProfile) ?? "attendant" },
+        predicate: `inativou o usuário ${name}`,
+      });
       return { success: true };
     } catch (err) {
       logError("[usersBackend] Erro inesperado em inactivateUserInDb:", err);

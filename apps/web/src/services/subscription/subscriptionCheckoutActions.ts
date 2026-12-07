@@ -32,7 +32,9 @@ import {
 } from "../server/subscription";
 import { notifyPlanPaid } from "../server/planEmails";
 import { requireSameOrganization, requireTenant } from "../server/tenant";
-import { userActor } from "../server/systemAudit";
+import { recordServerAudit, userActor } from "../server/systemAudit";
+import { formatCents } from "@gestarahub/core/format";
+import { subscriptionTierLabel } from "@/lib/labels";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
 
 /**
@@ -428,6 +430,15 @@ export async function createAsaasSubscriptionCheckoutAction(
         tier: input.tier,
         interval: input.interval,
         createdAt: new Date().toISOString(),
+      });
+      // O plano so muda no pagamento (registro proprio); o Pix gerado fica na Auditoria.
+      await recordServerAudit(admin, {
+        organizationId: input.organizationId,
+        actor: (await author()).actor,
+        action: "updated",
+        target: { type: "subscription", label: "Plano GestaraHub" },
+        predicate: `gerou o Pix de ${formatCents(Math.round(priceConfig.value * 100))} para assinar o Plano GestaraHub ${subscriptionTierLabel(input.tier)}${input.interval === "yearly" ? " anual" : " mensal"}`,
+        security: true,
       });
 
       return {

@@ -5,6 +5,7 @@ import { plansService } from "./plansService";
 import { studentPackagesService } from "./studentPackagesService";
 import { delegateAll } from "../world/delegate";
 
+export { findChargeByTransactionCode, type TransactionCodeMatch } from "./transactionCode";
 export { chargePaymentsService, chargesService, lessonPackagesService, plansService, studentPackagesService };
 
 export {

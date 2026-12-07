@@ -309,3 +309,12 @@ Decisões do dono, depois do teste de estorno no sandbox do Asaas. Fase 1: "Esto
 - **Financeiro:** o estorno **sai do Recebido** (a cobrança deixa de contar como paga); sem lançamento de despesa. O histórico da cobrança guarda cada estorno: quando, quanto, como e o que foi decidido.
 - **Estorno feito direto no painel do Asaas:** o aviso do webhook segue chegando ("Pagamento estornado"); "Resolver agora" abre a mesma pergunta (reabrir ou encerrar), sem pedir outro estorno. Resolvido, o aviso some.
 - **Pagamento em dobro** (Pix e link pagos na mesma cobrança): estorna-se o pagamento a mais e a cobrança segue paga (depois, se aparecer).
+
+## Código do comprovante no pagamento manual (07/12/2026)
+
+- "Registrar pagamento" em Cobranças ganhou "Código do comprovante (opcional)". Aparece com Pix, Cartão e Outro, nunca com Dinheiro.
+- A dica muda com a forma: no cartão, o NSU ou a autorização impressos pela maquininha do próprio espaço; no Pix, o ID da transação (ou o NSU, se foi na maquininha).
+- Texto livre, até 60 caracteres (coluna `charges.transaction_code`, migração 115). Sem validar formato: cada maquininha imprime de um jeito.
+- Código já usado em outro pagamento pago do espaço (sem diferenciar maiúsculas): aviso com o aluno, o valor e a data, e "Registrar mesmo assim". Não bloqueia, porque maquininhas diferentes podem repetir números.
+- Onde aparece: na linha da cobrança ("código 123456"), na busca de Cobranças, no recibo em PDF e na Auditoria. Desfazer ou cancelar apaga; o estorno leva o código para o registro da devolução.
+- Ficou de fora, por decisão de 07/12/2026: cadastro de maquininhas ("Onde recebe"). Quem tem mais de uma escreve o fornecedor junto do código. Volta só se algum usuário pedir.

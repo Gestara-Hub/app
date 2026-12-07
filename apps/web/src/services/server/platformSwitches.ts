@@ -7,6 +7,7 @@ import {
 } from "@gestarahub/contracts";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { logError } from "@/lib/log";
+import { platformPauseMessage } from "@/lib/platform-pause";
 
 /**
  * Configuracoes da plataforma (07/12/2026, doc technical/26): interruptores de
@@ -60,11 +61,12 @@ export function resetPlatformSwitchesCache(): void {
 
 /** Mensagens de quando um interruptor esta desligado (mesmas no servidor e na tela). */
 export const SWITCH_OFF_MESSAGE = {
-  newAccounts: "Ativação pausada por enquanto. Volte em breve.",
-  charges: "Pagamento online indisponível no momento. Registre o pagamento à mão.",
-  publicCharge: "Pagamento online indisponível no momento. Fale com o espaço.",
-  withdrawals: "Saques e estornos pausados por enquanto. Tente mais tarde.",
-  whatsapp: "Envio pelo WhatsApp oficial pausado por enquanto.",
-  eventSignup: "Inscrições pelo link pausadas por enquanto. Fale com o organizador.",
-  newSpaces: "Novos cadastros pausados por enquanto. Volte em breve.",
+  newAccounts: platformPauseMessage("online_payments.new_accounts_enabled"),
+  charges: platformPauseMessage("online_payments.charges_enabled"),
+  // Paginas publicas: quem le e o aluno ou o participante, nao o espaco.
+  publicCharge: "O pagamento online está pausado por pouco tempo. Tente de novo em breve ou fale com o espaço.",
+  withdrawals: platformPauseMessage("online_payments.withdrawals_enabled"),
+  whatsapp: platformPauseMessage("whatsapp.official_sending_enabled"),
+  eventSignup: "Inscrições pausadas por pouco tempo. Tente de novo em breve ou fale com o organizador.",
+  newSpaces: platformPauseMessage("signup.new_spaces_enabled"),
 } as const;

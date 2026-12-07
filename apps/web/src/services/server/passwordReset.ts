@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-rules";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logError } from "@/lib/log";
+import { auditForAuthUser } from "./securityAudit";
 
 /**
  * "Esqueci minha senha" (migracao 36): link de 1 hora para quem tem senha. Quem
@@ -128,5 +129,7 @@ export async function resetPasswordWithToken(
     .update({ status: "revoked" })
     .eq("auth_user_id", check.authUserId)
     .eq("status", "pending");
+  await auditForAuthUser(admin, check.authUserId, "trocou a senha pelo link de redefinição enviado por e-mail");
   return { ok: true, email: check.email };
 }
+

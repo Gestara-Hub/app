@@ -508,7 +508,7 @@ Tela **Configurações** no grupo Plataforma do menu (`/settings`, permissão `s
 
 | Interruptor | Onde trava (servidor) | Pausado |
 | --- | --- | --- |
-| Novas contas de recebimento | `setupSubaccountAction`; botão "Ativar conta de recebimento" | "Ativação pausada por enquanto. Volte em breve." |
+| Novas contas de recebimento | `setupSubaccountAction`; botão "Ativar conta de recebimento" | Botão travado e aviso "Ativação pausada por pouco tempo" |
 | Cobrança online | `createOnlinePixPaymentAction`, `createOnlineLinkPaymentAction`, `createPublicChargePaymentAction` (página `/p/c`) | Pix e link novos recusados; pagamento registrado à mão |
 | Saque e estorno pelo app | `requestSubaccountTransferAction`, `refundOnlinePaymentAction` | Recusados com aviso |
 | WhatsApp oficial | `sendOfficial` (envio avulso e fila) | Mensagem fica "Falhou" com o motivo e reenvia pelo Histórico; o lembrete automático do dia conta como tratado |
@@ -518,5 +518,6 @@ Tela **Configurações** no grupo Plataforma do menu (`/settings`, permissão `s
 - **Sem conseguir ler o banco:** pausa o que custa ou move dinheiro (contas novas, saque e estorno) e segue o resto (`valueWhenUnreadable`).
 - **Liberação por espaço** (`platform.feature_rollouts`): cada novidade grande tem o modo Ninguém, Só piloto ou Todos e a lista de espaços piloto (adicionar pelo id ou por um nome único; tirar). "Todos" pede confirmação. Primeira: `student_area` (área do aluno e do professor, em construção). No app, `featureEnabledFor("student_area", organizationId)`.
 - **Leitura no app:** `services/server/platformSwitches.ts` chama `public.platform_switches()` (migração 113: devolve só os booleanos de `platform.settings` e as liberações) e guarda por 30 s em cada instância; mensagens de pausado em `SWITCH_OFF_MESSAGE`.
+- **Aviso nas telas (07/12/2026):** pausa ligada vira um aviso âmbar com título e explicação (`PlatformPauseNotice`, textos únicos em `lib/platform-pause.ts`, os mesmos das mensagens de erro do servidor): o que parou, que é por pouco tempo, que volta sem a pessoa fazer nada e o que fazer enquanto isso, sem prometer minutos. Onde aparece: Recebimentos online (ativação, pagamento online e saques, com "Sacar via Pix" travado), Cobranças (pagamento online, e "Cobrar online" com o motivo "pausado por pouco tempo"), gaveta de estorno (botão travado), Comunicação (WhatsApp oficial), evento (no lugar do link de inscrição) e a página pública do evento (antes do formulário). A tela lê as pausas por `getPausedPlatformSwitchesAction` (`usePlatformPaused`, relê a cada minuto e ao voltar para a aba), então o aviso some sozinho quando a pausa acaba. Cadastro de espaço novo e a página pública da cobrança avisam ao enviar, com o texto novo.
 - **Fora por ora:** Plano Expansão à venda (volta com a multiunidade, `SCALE_PLAN_ON_SALE`), e-mails automáticos (o envio de código e de senha não pode parar; separar antes), NFS-e (emitida pelo Asaas na assinatura), parâmetros da seção 6.11 e e-mails de aviso com a variável de ambiente como reserva.
 - **Testes:** regra em `services/server/__tests__/platformSwitches.test.ts`; a tela não foi aberta (pede o segundo fator).

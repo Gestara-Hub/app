@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { DateISO, FileAttachment, PaymentMethod } from "@gestarahub/contracts";
-import { DateField, FileDropField, PaymentMethodField } from "@/components/form";
+import { DateField, FileDropField, InputText, PaymentMethodField } from "@/components/form";
+import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import {
@@ -21,7 +22,17 @@ import { paymentFormSchema, type PaymentFormValues } from "@/lib/payment-form";
 import { dateInSpace } from "@gestarahub/core/date";
 
 const todayISO = () => dateInSpace();
-const defaults = (): Partial<PaymentFormValues> => ({ method: undefined, paidOn: todayISO(), receipts: [] });
+const defaults = (): Partial<PaymentFormValues> => ({ method: undefined, paidOn: todayISO(), receipts: [], transactionCode: "" });
+
+/**
+ * Dica do codigo do comprovante pela forma escolhida (07/12/2026): deixa claro
+ * que e o comprovante da maquininha do proprio espaco ou do Pix recebido.
+ */
+const TRANSACTION_CODE_HINT: Record<Exclude<PaymentMethod, "cash">, string> = {
+  card: "Pago na maquininha do espaço? Copie o NSU ou a autorização do comprovante impresso.",
+  pix: "Copie o ID da transação do comprovante do Pix, ou o NSU se foi na maquininha.",
+  other: "Se houver comprovante, copie o código impresso nele.",
+};
 
 /** O que o diálogo devolve: forma, dia do pagamento e comprovantes. */
 export interface PaymentDialogResult {
@@ -29,6 +40,8 @@ export interface PaymentDialogResult {
   paidOn: DateISO;
   /** Comprovantes ja enviados (sobem ao serem escolhidos, antes de confirmar). */
   receipts: FileAttachment[];
+  /** Codigo do comprovante (so com `withTransactionCode` e forma diferente de dinheiro). */
+  transactionCode?: string;
 }
 
 interface PaymentDialogProps {
@@ -45,6 +58,16 @@ interface PaymentDialogProps {
    * comprovante) aparece no campo, com foco (doc 07 §2.10); o resto vira aviso.
    */
   onConfirm: (payment: PaymentDialogResult) => void | Promise<unknown>;
+  /**
+   * Campo "Código do comprovante" (Cobrancas, 07/12/2026): aparece com Pix,
+   * Cartao e Outro, nunca com Dinheiro.
+   */
+  withTransactionCode?: boolean;
+  /**
+   * Codigo ja usado em outro pagamento? Devolve o texto do aviso (registrar
+   * mesmo assim ou voltar) ou `null` quando esta livre.
+   */
+  checkTransactionCode?: (code: string) => Promise<string | null>;
 }
 
 /**
@@ -62,8 +85,11 @@ export function PaymentDialog({
   isPending,
   onOpenChange,
   onConfirm,
+  withTransactionCode = false,
+  checkTransactionCode,
 }: PaymentDialogProps) {
   useReportDialogSaving(isPending);
+  const { confirm, dialog: confirmDialog } = useConfirmAction();
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentFormSchema),
     mode: "onSubmit",
@@ -77,9 +103,30 @@ export function PaymentDialog({
   }, [open, form]);
 
   // Sem forma escolhida, salvar mostra o erro no campo (evita baixa por clique acidental).
+  const method = useWatch({ control: form.control, name: "method" });
+  const showCode = withTransactionCode && method !== undefined && method !== "cash";
+
   const submit = form.handleSubmit(async (values) => {
+    const transactionCode = withTransactionCode && values.method !== "cash" ? values.transactionCode?.trim() || undefined : undefined;
+    // Mesmo comprovante lancado duas vezes: avisa, sem impedir (o codigo pode repetir entre maquininhas).
+    if (transactionCode && checkTransactionCode) {
+      const warning = await checkTransactionCode(transactionCode).catch(() => null);
+      if (warning) {
+        const ok = await confirm({
+          title: "Código já usado em outro pagamento",
+          description: warning,
+          confirmLabel: "Registrar mesmo assim",
+        });
+        if (!ok) return;
+      }
+    }
     try {
-      await onConfirm({ method: values.method, paidOn: values.paidOn, receipts: uploadedAttachments(values.receipts) });
+      await onConfirm({
+        method: values.method,
+        paidOn: values.paidOn,
+        receipts: uploadedAttachments(values.receipts),
+        transactionCode,
+      });
     } catch (error) {
       handleFormApiError(error, form, "Não foi possível registrar o pagamento.");
     }
@@ -109,6 +156,15 @@ export function PaymentDialog({
                 max={todayISO()}
                 disabled={isPending}
               />
+              {showCode ? (
+                <InputText<PaymentFormValues>
+                  name="transactionCode"
+                  label="Código do comprovante (opcional)"
+                  placeholder="Informe o código do comprovante"
+                  hint={TRANSACTION_CODE_HINT[method]}
+                  disabled={isPending}
+                />
+              ) : null}
               <FileDropField<PaymentFormValues>
                 name="receipts"
                 label="Comprovante (opcional)"
@@ -130,6 +186,7 @@ export function PaymentDialog({
             </div>
           </form>
         </FormProvider>
+        {confirmDialog}
       </SheetContent>
     </Sheet>
   );

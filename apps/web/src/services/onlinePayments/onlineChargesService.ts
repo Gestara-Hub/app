@@ -22,6 +22,9 @@ import {
   lastMessageForChargeFromDb,
   listOnlinePaymentsForChargeFromDb,
   refundOnlinePaymentAction,
+  startMoneyOutCodeAction,
+  type MoneyOutCodeResult,
+  type MoneyOutConfirmation,
   simulateOnlinePaidAction,
   type RefundOnlinePaymentResult,
 } from "./actions";
@@ -262,9 +265,17 @@ export const onlineChargesService = {
    * "Estorno de pagamento"): na conta real, pede o estorno ao parceiro (com a
    * conferencia de saldo); na demonstracao, nada a pedir (o registro marca).
    */
-  async refundOnline(chargeId: Id, reason?: string): Promise<RefundOnlinePaymentResult> {
+  async refundOnline(chargeId: Id, reason?: string, confirmation?: MoneyOutConfirmation): Promise<RefundOnlinePaymentResult> {
     if (!realAccountInBrowser()) return { ok: true };
-    return refundOnlinePaymentAction(chargeId, reason);
+    return refundOnlinePaymentAction(chargeId, reason, confirmation);
+  },
+  /**
+   * Codigo antes do estorno (07/12/2026, doc technical/25 §9): so na conta real;
+   * na demonstracao, nada a confirmar.
+   */
+  async startRefundCode(chargeId: Id): Promise<MoneyOutCodeResult> {
+    if (!realAccountInBrowser()) return { ok: true, required: false };
+    return startMoneyOutCodeAction({ kind: "refund", chargeId });
   },
   /**
    * Demonstracao: o aluno "pagou". Marca o pagamento online e a cobranca como
@@ -340,7 +351,17 @@ export const onlineChargesService = {
   cancelForCharge(chargeId: Id): Promise<{ canceled: number }> {
     return writeOp(() => {
       assertFeature("online_payments");
-      return { canceled: cancelOnlinePaymentsForCharge(chargeId) };
+      const canceled = cancelOnlinePaymentsForCharge(chargeId);
+      // Auditoria (07/12/2026): a equipe invalidou os codigos ja enviados ao aluno.
+      const c = store.charges.find((x) => x.id === chargeId);
+      if (canceled > 0 && c) {
+        auditLogService.record({
+          action: "cancelled",
+          target: { type: "online_payment", id: chargeId, label: chargeLabel(c) },
+          predicate: `cancelou ${canceled === 1 ? "o código de pagamento em aberto" : `${canceled} códigos de pagamento em aberto`} da ${chargeLabel(c)}`,
+        });
+      }
+      return { canceled };
     });
   },
 };

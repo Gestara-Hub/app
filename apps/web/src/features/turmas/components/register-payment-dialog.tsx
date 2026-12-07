@@ -3,6 +3,8 @@
 import { format, parseISO } from "date-fns";
 import type { ChargeView } from "@gestarahub/contracts";
 import { formatCents } from "@gestarahub/core/format";
+import { dateInSpace } from "@gestarahub/core/date";
+import { findChargeByTransactionCode } from "@/services/billing";
 import { PaymentDialog, type PaymentDialogResult } from "@/components/shared/payment-dialog";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { dueVerb } from "./charge-parts";
@@ -42,6 +44,13 @@ export function RegisterPaymentDialog({
       isPending={isPending}
       onOpenChange={onOpenChange}
       onConfirm={onConfirm}
+      withTransactionCode
+      checkTransactionCode={async (code) => {
+        const match = await findChargeByTransactionCode(code, charge?.id);
+        if (!match) return null;
+        const when = match.paidAt ? ` em ${format(parseISO(dateInSpace(match.paidAt)), "dd/MM/yyyy")}` : "";
+        return `Este código está no pagamento de ${match.studentName} (${formatCents(match.amountCents)}${when}). Registrar mesmo assim?`;
+      }}
       summary={
         charge ? (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">

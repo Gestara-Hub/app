@@ -6,6 +6,7 @@ import type { MethodSlice } from "../world/slices";
 import { runInWorld } from "../world/runWorld";
 import { runBirthdayGreetings } from "./communicationRules";
 import { reportError, dbError } from "@/lib/log";
+import { auditAutomaticMessages } from "@/services/server/systemAudit";
 
 /**
  * Parabens automatico na rotina de hora em hora (doc 19, secao 12): antes rodava
@@ -50,11 +51,13 @@ async function cronContext(organizationId: string): Promise<TenantContext | null
 export async function runBirthdayGreetingsFor(organizationId: string): Promise<number> {
   const ctx = await cronContext(organizationId);
   if (!ctx) return 0;
-  return runInWorld(ctx, async () => runBirthdayGreetings(), {
+  const sent = await runInWorld(ctx, async () => runBirthdayGreetings(), {
     fn: birthdayGreetingsSlice,
     args: [],
     name: "cron.birthdayGreetings",
   });
+  await auditAutomaticMessages(ctx.client, organizationId, sent, { singular: "mensagem de parabéns", plural: "mensagens de parabéns" });
+  return sent;
 }
 
 /** Todos os espacos com o WhatsApp oficial conectado. */

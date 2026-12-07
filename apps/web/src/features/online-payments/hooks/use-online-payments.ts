@@ -7,7 +7,6 @@ import {
   type UpdateOnlinePaymentSettings,
 } from "@/services/onlinePayments";
 import {
-  getNewSubaccountsEnabledAction,
   setupSubaccountAction,
   getSubaccountBalanceAction,
   requestSubaccountTransferAction,
@@ -15,6 +14,7 @@ import {
   listSubaccountReceiptsAction,
   getSubaccountOnboardingAction,
   replaceSubaccountApiKeyAction,
+  type MoneyOutConfirmation,
   type SetupSubaccountInput,
   type SubaccountReceiptsQuery,
 } from "@/services/onlinePayments/actions";
@@ -61,18 +61,6 @@ export function useSetupGatewaySubaccount() {
       qc.invalidateQueries({ queryKey: queryKeys.organization.detail });
       qc.invalidateQueries({ queryKey: queryKeys.onlinePayments.all });
     },
-  });
-}
-
-/**
- * Novas contas de recebimento liberadas pela plataforma (07/12/2026): pausadas
- * no painel admin ate o BaaS do Asaas. So decide se o "Ativar" fica disponivel.
- */
-export function useNewSubaccountsEnabled() {
-  return useQuery({
-    queryKey: [...queryKeys.onlinePayments.all, "new-accounts-enabled"],
-    queryFn: () => getNewSubaccountsEnabledAction(),
-    staleTime: 5 * 60_000,
   });
 }
 
@@ -144,6 +132,7 @@ export function useRequestSubaccountTransfer() {
       amountCents: number;
       pixKey: string;
       requestId: string;
+      confirmation?: MoneyOutConfirmation;
     }) => requestSubaccountTransferAction(input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.onlinePayments.all });

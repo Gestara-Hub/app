@@ -46,7 +46,7 @@ import {
 import { subscriptionTierLabel } from "@/lib/labels";
 import { logWarn, reportError } from "@/lib/log";
 import { formatCents } from "@gestarahub/core/format";
-import { recordSystemAudit } from "./systemAudit";
+import { recordServerAudit, recordSystemAudit, type SystemSource } from "./systemAudit";
 import { planNoticeCopy } from "@/lib/plan-notice-copy";
 import {
   decodePlanChangeReference,
@@ -193,6 +193,29 @@ export type PlanChangeStart =
  * Faz a troca: o que reduz fica marcado para o fim do periodo; o que aumenta
  * gera a cobranca avulsa da diferenca e liga quando ela e paga.
  */
+/**
+ * Troca que espera o pagamento da diferenca (07/12/2026): o plano so muda no
+ * pagamento (que tem o proprio registro), mas o pedido e a cobranca gerada
+ * ficam na Auditoria.
+ */
+async function auditPlanChangeRequested(
+  admin: SupabaseClient,
+  organizationId: string,
+  author: PlanAuthor,
+  target: PlanChoice,
+  amountCents: number,
+): Promise<void> {
+  await recordServerAudit(admin, {
+    organizationId,
+    actor: author.actor,
+    source: author.source,
+    action: "updated",
+    target: { type: "subscription", label: "Plano GestaraHub" },
+    predicate: `pediu a troca do Plano GestaraHub para o ${planName(target)} e gerou a cobrança da diferença de ${formatCents(amountCents)}`,
+    security: true,
+  });
+}
+
 export async function startPlanChange(
   admin: SupabaseClient,
   organizationId: string,
@@ -260,6 +283,7 @@ export async function startPlanChange(
     const paymentId = `${MOCK_CHANGE_PREFIX}${Date.now()}`;
     const next: Subscription = { ...subscription, pendingChange: { ...pending, paymentId }, scheduledChange: undefined };
     await writeOrganizationSubscription(admin, organizationId, next);
+    await auditPlanChangeRequested(admin, organizationId, author, target, quote.chargeTodayCents);
     return { kind: "awaiting_payment", subscription: next, payment: { id: paymentId, amountCents: quote.chargeTodayCents } };
   }
 
@@ -291,6 +315,7 @@ export async function startPlanChange(
   }
   const next: Subscription = { ...subscription, pendingChange: { ...pending, paymentId: payment.id }, scheduledChange: undefined };
   await writeOrganizationSubscription(admin, organizationId, next);
+  await auditPlanChangeRequested(admin, organizationId, author, target, quote.chargeTodayCents);
   return {
     kind: "awaiting_payment",
     subscription: next,
@@ -674,6 +699,7 @@ export async function recordPlanPixAutomatic(
   admin: SupabaseClient,
   authorization: Pick<AsaasPixAutomaticAuthorization, "id" | "status" | "subscriptionId">,
   knownOrganizationId?: string,
+  source: SystemSource = "webhook.asaas",
 ): Promise<boolean> {
   const subscriptionId = authorization.subscriptionId;
   if (!subscriptionId) return false;
@@ -692,6 +718,21 @@ export async function recordPlanPixAutomatic(
     ...subscription,
     pixAutomatic: { authorizationId: authorization.id, status: authorization.status, updatedAt: new Date().toISOString() },
   });
+  // Auditoria (07/12/2026): liga ou desliga o debito automatico das renovacoes do plano.
+  const active = authorization.status === "ACTIVE";
+  const wasActive = current?.status === "ACTIVE";
+  if (active !== wasActive) {
+    await recordSystemAudit(admin, source, {
+      organizationId,
+      action: "updated",
+      target: { type: "subscription", id: organizationId, label: "Plano GestaraHub" },
+      predicate: active
+        ? "registrou o Pix Automático do plano como ativo: as renovações passam a ser debitadas no vencimento"
+        : `registrou que o Pix Automático do plano deixou de valer (situação no parceiro: ${authorization.status})`,
+      changes: [{ field: "pixAutomatic", label: "Pix Automático do plano", before: wasActive ? "Ativo" : "Inativo", after: active ? "Ativo" : "Inativo" }],
+      security: true,
+    });
+  }
   return true;
 }
 
@@ -702,7 +743,7 @@ async function reconcilePlanPixAutomatic(admin: SupabaseClient, organizationId: 
     const authorizations = await listSubscriptionPixAutomaticAuthorizations(subscription.asaasSubscriptionId);
     // A mais relevante: a ativa, se houver; senao a primeira da lista.
     const chosen = authorizations.find((a) => a.status === "ACTIVE") ?? authorizations[0];
-    if (chosen) await recordPlanPixAutomatic(admin, { ...chosen, subscriptionId: subscription.asaasSubscriptionId }, organizationId);
+    if (chosen) await recordPlanPixAutomatic(admin, { ...chosen, subscriptionId: subscription.asaasSubscriptionId }, organizationId, "cron.daily");
   } catch (err) {
     logWarn("[subscriptionPlan] Pix Automático do plano não conferido:", err);
   }

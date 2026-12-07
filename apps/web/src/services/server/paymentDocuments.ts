@@ -91,6 +91,7 @@ export async function paymentRecordModel(chargeId: Id): Promise<DocumentModel> {
     chargeAmountCents: charge.amountCents,
     paidAt: charge.paidAt,
     methodLabel: methodLabelOf(charge),
+    transactionCode: charge.transactionCode,
     issuedAt: new Date().toISOString(),
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAfterDialogClose } from "@/lib/use-dialog-presence";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 import { cancelOpenCodeNote, chargeAccessibleLabel } from "../charge-label";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { toast } from "@/lib/toast";
@@ -92,13 +93,17 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   // Lembrete pelo WhatsApp do proprio espaco (assistido no gratis, oficial no Pro).
   const whatsapp = useWhatsAppSend();
   const onlineEnabled = Boolean(org?.settings?.onlinePayments?.enabled);
+  // Pausa da plataforma (07/12/2026): a tela mostra o aviso e o menu diz o motivo.
+  const chargesPaused = usePlatformPaused("online_payments.charges_enabled", org?.id);
   const onlineBlockedReason = !hasOnlineFeature
     ? "Plano Profissional"
     : !onlineEnabled
       ? "ative em Recebimentos online"
-      : org?.settings?.onlinePayments?.apiKeyStatus?.state === "invalid"
-        ? "indisponível no momento"
-        : null;
+      : chargesPaused
+        ? "pausado por pouco tempo"
+        : org?.settings?.onlinePayments?.apiKeyStatus?.state === "invalid"
+          ? "indisponível no momento"
+          : null;
 
   // Codigo em aberto da cobranca (Pix ou link): o lembrete manda a pagina dele.
   const { data: awaitingOnline } = useAwaitingOnlinePayments(hasOnlineFeature && onlineEnabled && can("billing:view"));
@@ -128,8 +133,8 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   };
 
   // Erro de gravacao volta para o PaymentDialog: erro de campo no campo, o resto em aviso.
-  const pay = async (c: ChargeView, { method, paidOn, receipts }: PaymentDialogResult) => {
-    await paidMut.mutateAsync({ id: c.id, method, paidOn, receipts });
+  const pay = async (c: ChargeView, { method, paidOn, receipts, transactionCode }: PaymentDialogResult) => {
+    await paidMut.mutateAsync({ id: c.id, method, paidOn, receipts, transactionCode });
     toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
     setChargeToPay(null);
   };
@@ -484,6 +489,8 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   return {
     canManage,
     isOrgPending,
+    /** Pagamento online pausado pela plataforma, com a conta ligada: aviso no topo. */
+    onlineChargesPaused: hasOnlineFeature && onlineEnabled && chargesPaused,
     overRecurringLimit,
     contextActions,
     withContextMenu,

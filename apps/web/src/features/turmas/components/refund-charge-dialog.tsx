@@ -19,8 +19,17 @@ import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCurrentUser } from "@/features/auth";
-import { ASAAS_LOGIN_URL, useSubaccountBalance } from "@/features/online-payments";
-import { RefundBlockedError, useDisputedOnlinePayments, useOnlineCheckout, useRefundCharge } from "../hooks/use-billing";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
+import { ASAAS_LOGIN_URL, MoneyOutCodeStep, type MoneyOutCodeStarted, useSubaccountBalance } from "@/features/online-payments";
+import type { MoneyOutConfirmation } from "@/services/onlinePayments/actions";
+import {
+  RefundBlockedError,
+  startRefundCode,
+  useDisputedOnlinePayments,
+  useOnlineCheckout,
+  useRefundCharge,
+} from "../hooks/use-billing";
 import { getCycleTitle, isPaidOnline } from "./charge-parts";
 
 /**
@@ -85,6 +94,8 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
       ),
   );
   const askPartner = online && !alreadyRefunded;
+  // Saques e estornos pausados pela plataforma (07/12/2026): aviso e botao travado.
+  const refundsPaused = usePlatformPaused("online_payments.withdrawals_enabled", organizationId) && askPartner;
   const balance = useSubaccountBalance(open && askPartner ? organizationId : undefined);
   const availableCents = balance.data?.availableForTransferCents;
   const amountCents = charge?.amountCents ?? 0;
@@ -100,8 +111,17 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
     : charge?.method === "card";
   // Pedido feito, mas o Asaas espera o token ou o codigo (evento critico): a gaveta diz o que falta.
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  // Codigo antes do estorno pelo parceiro (07/12/2026): os valores ficam
+  // guardados enquanto a pessoa digita o codigo.
+  const [codeStep, setCodeStep] = useState<{ values: FormValues; started: MoneyOutCodeStarted } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [startingCode, setStartingCode] = useState(false);
   const handleOpenChange = (next: boolean) => {
-    if (!next) setAwaitingConfirmation(false);
+    if (!next) {
+      setAwaitingConfirmation(false);
+      setCodeStep(null);
+      setCodeError(null);
+    }
     onOpenChange(next);
   };
 
@@ -127,11 +147,35 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
         variant: "destructive",
       });
       if (!ok) return;
+      setStartingCode(true);
+      try {
+        const started = await startRefundCode(charge.id);
+        if (!started.ok) {
+          toast.error(started.message);
+          return;
+        }
+        if (started.required) {
+          setCodeError(null);
+          setCodeStep({ values, started });
+          return;
+        }
+      } catch {
+        toast.error("Não foi possível pedir o código. Tente novamente.");
+        return;
+      } finally {
+        setStartingCode(false);
+      }
     }
+    await send(values);
+  });
+
+  const send = async (values: FormValues, confirmation?: MoneyOutConfirmation) => {
+    if (!charge) return;
     try {
       const result = await refund.mutateAsync({
         chargeId: charge.id,
         online,
+        confirmation,
         outcome: values.outcome,
         reason: values.reason || undefined,
         refundedOn: values.manual ? values.refundedOn : undefined,
@@ -139,13 +183,20 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
         receipts: values.manual ? uploadedAttachments(values.receipts) : undefined,
       });
       const what = values.outcome === "reopened" ? "Cobrança reaberta." : "Cobrança encerrada como estornada.";
+      setCodeStep(null);
       if (result.needsConfirmation) {
         setAwaitingConfirmation(true);
         return;
       }
       toast.success(`Pagamento estornado. ${what}`);
-      onOpenChange(false);
+      handleOpenChange(false);
     } catch (err) {
+      if (err instanceof RefundBlockedError && err.codeError) {
+        setCodeError(err.message);
+        return;
+      }
+      // Fora do passo do codigo, os erros aparecem no formulario.
+      setCodeStep(null);
       if (err instanceof RefundBlockedError && err.neededCents !== undefined && err.availableCents !== undefined) {
         toast.error(
           `Saldo disponível insuficiente: há ${formatCents(err.availableCents)} e o estorno precisa de ${formatCents(err.neededCents)}.`,
@@ -156,7 +207,7 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
       // Erro de campo fica no campo; o resto vira aviso.
       handleFormApiError(err, form, "Não foi possível estornar o pagamento.");
     }
-  });
+  };
 
   const title = alreadyRefunded ? "Resolver estorno" : "Estornar pagamento";
   const confirmLabel = alreadyRefunded ? "Salvar" : askPartner ? `Estornar ${formatCents(amountCents)}` : "Registrar estorno";
@@ -211,6 +262,21 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
                 </Button>
               </div>
             </div>
+          ) : codeStep && charge ? (
+            <MoneyOutCodeStep
+              target={{ kind: "refund", chargeId: charge.id }}
+              started={codeStep.started}
+              what={`o estorno de ${formatCents(amountCents)}`}
+              confirmLabel="Confirmar estorno"
+              pendingLabel="Estornando..."
+              pending={refund.isPending}
+              error={codeError}
+              onConfirm={(confirmation) => void send(codeStep.values, confirmation)}
+              onBack={() => {
+                setCodeStep(null);
+                setCodeError(null);
+              }}
+            />
           ) : (
           <FormProvider {...form}>
             <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -244,6 +310,7 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
                   </div>
                 ) : null}
 
+                {refundsPaused ? <PlatformPauseNotice switchKey="online_payments.withdrawals_enabled" /> : null}
                 {alreadyRefunded ? (
                   <Notice tone="info" title="O estorno já foi feito no parceiro">Falta decidir o que acontece com a cobrança.</Notice>
                 ) : askPartner ? (
@@ -338,9 +405,9 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
                 <Button
                   type="submit"
                   variant={askPartner ? "destructive" : "default"}
-                  disabled={refund.isPending || shortCents > 0 || (askPartner && balance.isLoading)}
+                  disabled={refund.isPending || startingCode || refundsPaused || shortCents > 0 || (askPartner && balance.isLoading)}
                 >
-                  {refund.isPending ? "Estornando..." : confirmLabel}
+                  {refund.isPending || startingCode ? "Estornando..." : confirmLabel}
                 </Button>
               </div>
             </form>

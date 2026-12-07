@@ -241,6 +241,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
       "updateSettings",
       "simulatePaid",
       "refundOnline",
+      "startRefundCode",
       "getRecurringForStudent",
       "listActiveRecurring",
       "requestRecurring",

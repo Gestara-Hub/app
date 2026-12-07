@@ -1,4 +1,6 @@
 import type { Client, DocumentModel, Id } from "@gestarahub/contracts";
+import { loadTransferMovements, type TransferMovementsResult } from "../onlinePayments/transferHistory";
+import { transferCountsAsWithdrawn } from "../onlinePayments/transferHistoryRules";
 import { notFoundError } from "@gestarahub/core/api-error";
 import { formatAverage, formatGrade, scaleMax, usesPointsSum } from "@gestarahub/core/grades";
 import { onlineFundsLabel, onlinePaymentMethodLabel } from "@gestarahub/core/payment-fees";
@@ -157,12 +159,25 @@ function competenceOf(iso: string): string {
 }
 
 /** Extrato dos pagamentos online confirmados no mes (valor, taxas, liquido e saldo). */
-export function buildOnlineStatement(ctx: TenantContext, competence: string): Promise<DocumentModel> {
-  return runInWorld(ctx, () => onlineStatementModel(competence), { fn: documentSlices.onlineStatement, args: [competence] });
+export async function buildOnlineStatement(ctx: TenantContext, competence: string): Promise<DocumentModel> {
+  // Saques do mes (07/12/2026): vem do parceiro, fora do recorte do banco.
+  const transfers = await loadTransferMovements(ctx.organizationId);
+  return runInWorld(ctx, () => onlineStatementModel(competence, transfers), {
+    fn: documentSlices.onlineStatement,
+    args: [competence],
+  });
 }
 
+const TRANSFER_STATUS_LABEL: Record<string, string> = {
+  DONE: "Concluído",
+  PENDING: "Agendado",
+  BANK_PROCESSING: "Em processamento",
+  CANCELLED: "Cancelado",
+  FAILED: "Falhou",
+};
+
 /** O documento sobre o espaco ja carregado (o recorte e conferido nos testes). */
-export async function onlineStatementModel(competence: string): Promise<DocumentModel> {
+export async function onlineStatementModel(competence: string, transferResult?: TransferMovementsResult): Promise<DocumentModel> {
   const rows = store.onlinePayments
     .filter((p) => p.status === "paid" && p.paidAt && competenceOf(p.paidAt) === competence)
     .sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)))
@@ -192,12 +207,26 @@ export async function onlineStatementModel(competence: string): Promise<Document
         refunded,
       };
     });
+  const transfers = transferResult?.transfers
+    .filter((t) => competenceOf(t.eventAt) === competence)
+    .sort((a, b) => a.eventAt.localeCompare(b.eventAt))
+    .map((t) => ({
+      requestedAt: t.eventAt,
+      dateOnly: !t.hasTime,
+      requestedBy: t.requestedByName ?? "Sem registro de quem pediu",
+      amountCents: t.valueCents,
+      feeCents: t.feeCents,
+      statusLabel: t.needsConfirmation ? "Aguardando confirmação" : (TRANSFER_STATUS_LABEL[t.status] ?? t.status),
+      stopped: !transferCountsAsWithdrawn(t.status),
+    }));
   return onlineStatementDocument({
     organizationName: store.organization.name,
     organizationDetails: organizationDetails(),
     competence,
     competenceLabel: competenceLongLabel(competence),
     rows,
+    transfers,
+    transfersUnavailable: transferResult?.unavailable,
     issuedAt: new Date().toISOString(),
   });
 }

@@ -29,7 +29,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type PageTab, PageTabs } from "@/components/shared/page-tabs";
-import { useCan } from "@/features/auth";
+import { useCan, useCurrentUser } from "@/features/auth";
+import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
+import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 import { cn } from "@/lib/utils";
 import {
   useCommunicationMetrics,
@@ -339,6 +341,8 @@ export function CommunicationView() {
   const { data: connection } = useWhatsAppConnection();
   const { data: metrics, isPending: metricsPending } = useCommunicationMetrics();
   const official = connection?.mode === "official";
+  // Pausa da plataforma no envio oficial (07/12/2026): aviso logo abaixo do titulo.
+  const officialPaused = usePlatformPaused("whatsapp.official_sending_enabled", useCurrentUser().organizationId);
   const { data: composerContext } = useMessageComposerContext(official);
 
   const openHistory = (preset: HistoryPreset) => {
@@ -365,6 +369,8 @@ export function CommunicationView() {
           Nova mensagem
         </Button>
       </PageHeader>
+
+      {official && officialPaused ? <PlatformPauseNotice switchKey="whatsapp.official_sending_enabled" /> : null}
 
       {connection ? (
         <ModeBanner

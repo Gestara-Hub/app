@@ -10,9 +10,11 @@ import {
   attachOutflowOperation,
   markOutflowFailed,
   recordOutflowRequest,
-  withdrawalValidationConfigured,
 } from "./gatewayOutflows";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
+import { type MoneyOutConfirmation, checkMoneyOutCode } from "./moneyOutCode";
+import { forgetTransferMovements, transferAwaitsConfirmation } from "./transferHistory";
+import { auditTransfer } from "./moneyOutAudit";
 
 /**
  * Saldo da subconta e saques via Pix.
@@ -159,6 +161,8 @@ export interface TransferActionResult {
    */
   needsConfirmation?: boolean;
   error?: string;
+  /** O erro e do codigo de confirmacao: a tela fica no passo do codigo. */
+  codeError?: boolean;
 }
 
 /**
@@ -170,6 +174,8 @@ export async function requestSubaccountTransferAction(input: {
   pixKey: string;
   /** Id do pedido, gerado pela tela: o mesmo pedido nunca vira dois saques. */
   requestId: string;
+  /** Codigo de confirmacao (07/12/2026): obrigatorio quando o saque sai de verdade. */
+  confirmation?: MoneyOutConfirmation;
 }): Promise<TransferActionResult> {
   return withErrorScope(async () => {
     // Tirar dinheiro da subconta: so o dono do espaco.
@@ -183,6 +189,24 @@ export async function requestSubaccountTransferAction(input: {
     }
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(input.requestId ?? "")) {
       return { success: false, error: "Pedido de saque inválido. Abra a tela de novo." };
+    }
+
+    const adminClient = createSupabaseAdminClient();
+    const { data: org } = await adminClient
+      .from("organizations")
+      .select("gateway_api_key")
+      .eq("id", input.organizationId)
+      .maybeSingle();
+    const realTransfer = Boolean(org?.gateway_api_key && process.env.ASAAS_API_KEY);
+
+    // Codigo antes de tirar dinheiro (07/12/2026, doc technical/25 §9): confere
+    // antes de reservar o pedido, para o codigo errado nao travar a nova tentativa.
+    if (realTransfer) {
+      const codeError = await checkMoneyOutCode(input.confirmation);
+      if (codeError) {
+        await auditTransfer(adminClient, ctx, { kind: "wrong_code", amountCents: input.amountCents });
+        return { success: false, error: codeError, codeError: true };
+      }
     }
 
     // Saque em dobro (19/11/2026): o mesmo pedido (clique duplo, nova tentativa)
@@ -210,14 +234,7 @@ export async function requestSubaccountTransferAction(input: {
       };
     }
 
-    const adminClient = createSupabaseAdminClient();
-    const { data: org } = await adminClient
-      .from("organizations")
-      .select("gateway_api_key")
-      .eq("id", input.organizationId)
-      .maybeSingle();
-
-    if (org?.gateway_api_key && process.env.ASAAS_API_KEY) {
+    if (realTransfer && org?.gateway_api_key) {
       // Registro antes de pedir (07/12/2026): o webhook de validacao de saque so
       // aprova o que esta gravado aqui. Sem gravar, nao pede.
       const outflowId = await recordOutflowRequest(adminClient, {
@@ -231,8 +248,8 @@ export async function requestSubaccountTransferAction(input: {
         await resetRateLimit(sameKey);
         return { success: false, error: "Não foi possível conferir o saque agora. Tente de novo em instantes." };
       }
+      const keyType = detectPixKeyType(input.pixKey);
       try {
-        const keyType = detectPixKeyType(input.pixKey);
         const res = await createTransfer(
           {
             value: input.amountCents / 100,
@@ -244,16 +261,27 @@ export async function requestSubaccountTransferAction(input: {
           org.gateway_api_key,
         );
         await attachOutflowOperation(adminClient, outflowId, res.id);
+        forgetTransferMovements(input.organizationId);
+        const needsConfirmation = transferAwaitsConfirmation(res);
+        // Auditoria (07/12/2026): todo saque pedido fica registrado, com quem pediu.
+        await auditTransfer(adminClient, ctx, {
+          kind: "requested",
+          amountCents: input.amountCents,
+          pixKeyKind: keyType,
+          transferId: res.id,
+          needsConfirmation,
+        });
 
         return {
           success: true,
           transferId: res.id,
           status: res.status,
-          needsConfirmation: awaitsConfirmation(res),
+          needsConfirmation,
         };
       } catch (err: unknown) {
         logError("[requestSubaccountTransferAction] Erro no Asaas:", err);
         await markOutflowFailed(adminClient, outflowId);
+        await auditTransfer(adminClient, ctx, { kind: "refused", amountCents: input.amountCents, pixKeyKind: keyType });
         // Recusado: libera o mesmo valor para tentar de novo (a tela gera outro id).
         await resetRateLimit(sameKey);
         const msg =
@@ -282,15 +310,6 @@ export interface SubaccountTransferItem {
 }
 
 /**
- * Saque criado e ainda sem a confirmacao por codigo no Asaas. Com o webhook de
- * validacao ligado (07/12/2026), quem confirma e o GestaraHub, segundos depois:
- * nao ha codigo para pedir ao dono.
- */
-function awaitsConfirmation(t: { status: string; authorized?: boolean }): boolean {
-  return t.status === "PENDING" && t.authorized === false && !withdrawalValidationConfigured();
-}
-
-/**
  * Lista as transferências realizadas na subconta.
  */
 export async function listSubaccountTransfersAction(
@@ -313,7 +332,7 @@ export async function listSubaccountTransfersAction(
           dateCreated: t.dateCreated,
           valueCents: Math.round(t.value * 100),
           status: t.status,
-          needsConfirmation: awaitsConfirmation(t),
+          needsConfirmation: transferAwaitsConfirmation(t),
           receiptUrl: t.transactionReceiptUrl,
         }));
       } catch (err) {

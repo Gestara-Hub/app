@@ -161,18 +161,7 @@ export const usersService = {
           res.user,
         ];
 
-        auditLogService.record({
-          action: "created",
-          target: {
-            type: "user",
-            id: res.user.id,
-            label: res.user.name,
-            profile: res.user.profile,
-          },
-          predicate: `criou o usuário ${res.user.name} (${userProfileLabel(res.user.profile)}) com convite por e-mail`,
-          security: true,
-        });
-
+        // Auditoria gravada no servidor (createUserAndInviteAction, 07/12/2026).
         return { ...clone(res.user), inviteSent: Boolean(res.inviteSent), inviteError: res.inviteError };
       }
 

@@ -459,6 +459,11 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "jsonb",
         "nullable": false,
         "hasDefault": true
+      },
+      "transaction_code": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },

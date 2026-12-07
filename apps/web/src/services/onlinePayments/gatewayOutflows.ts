@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logError, logWarn, reportError } from "@/lib/log";
+import { formatCents } from "@gestarahub/core/format";
+import { recordSystemAudit } from "../server/systemAudit";
 import {
   PENDING_MATCH_WINDOW_MS,
   decideOutflow,
@@ -118,6 +120,19 @@ export async function validateOutflow(admin: SupabaseClient, request: Validation
       .eq("id", row.id)
       .eq("status", "requested");
     if (error) logWarn("[gatewayOutflows] Decisão não gravada:", error);
+  }
+
+  // Saida bloqueada de um espaco conhecido: fica na Auditoria dele (07/12/2026).
+  if (decision.status === "REFUSED" && row?.organization_id) {
+    const what = row.kind === "transfer" ? "saque" : "estorno";
+    await recordSystemAudit(admin, "webhook.asaas", {
+      organizationId: String(row.organization_id),
+      action: "updated",
+      target: { type: "withdrawal", id: request.operationId ?? undefined, label: `${what === "saque" ? "Saque" : "Estorno"} de ${formatCents(Number(row.amount_cents) || 0)}` },
+      predicate: `bloqueou o ${what} de ${formatCents(Number(row.amount_cents) || 0)}: ${decision.refuseReason}`,
+      security: true,
+      failed: true,
+    });
   }
 
   if (decision.status === "REFUSED") {

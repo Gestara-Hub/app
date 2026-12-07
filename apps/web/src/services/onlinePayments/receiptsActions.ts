@@ -6,10 +6,18 @@ import type { OnlinePayment } from "@gestarahub/contracts";
 import { getClientForTenant } from "@/lib/supabase/tenant-client";
 import { expireDueOnlinePayments } from "./gateway";
 import { logError, withErrorScope } from "@/lib/log";
-import { startOfDayInSpace } from "@gestarahub/core/date";
+import { dateInSpace, startOfDayInSpace } from "@gestarahub/core/date";
 import type { ChargeKind } from "@gestarahub/contracts";
 import { chargeLabelOf, competenceLabelOf } from "../server/paymentPage";
 import { likeExact } from "@/lib/supabase/like";
+import { loadTransferMovements } from "./transferHistory";
+import {
+  planHistoryPage,
+  transferCountsAsWithdrawn,
+  transferMatchesStatus,
+  type HistoryPagePlan,
+  type TransferMovement,
+} from "./transferHistoryRules";
 
 /**
  * Extrato de recebimentos online da subconta (filtros, resumo e paginas).
@@ -79,7 +87,8 @@ export interface SubaccountReceiptsQuery {
   from?: string;
   to?: string;
   status: ReceiptStatusFilter;
-  method: "all" | OnlinePayment["method"];
+  /** `transfer`: so os saques (07/12/2026). `all`: recebimentos e saques. */
+  method: "all" | OnlinePayment["method"] | "transfer";
   /** Busca pelo nome do aluno (26/11/2026). */
   search?: string;
   page: number;
@@ -109,10 +118,21 @@ export interface SubaccountReceiptsListTotals {
   receivedNetCents: number;
   /** Codigos em aberto: o valor que o aluno ainda vai pagar. */
   awaitingCents: number;
+  /** Saques da lista que nao foram cancelados (07/12/2026). */
+  withdrawnCents: number;
 }
+
+/** Linha do historico (07/12/2026): recebimento ou saque, pela data. */
+export type SubaccountHistoryEntry =
+  | { kind: "receipt"; receipt: SubaccountReceiptItem }
+  | { kind: "transfer"; transfer: TransferMovement };
 
 export interface SubaccountReceiptsPage {
   items: SubaccountReceiptItem[];
+  /** A pagina na ordem da tela, com os saques entre os recebimentos. */
+  entries: SubaccountHistoryEntry[];
+  /** O Asaas nao respondeu: a lista mostra so os recebimentos. */
+  transfersUnavailable?: boolean;
   total: number;
   summary: SubaccountReceiptsSummary;
   listTotals: SubaccountReceiptsListTotals;
@@ -171,6 +191,11 @@ export async function listSubaccountReceiptsAction(
     // do Asaas fica para depois da resposta (a rotina de hora em hora tambem faz).
     await afterResponse("Expirar códigos vencidos", () => expireDueOnlinePayments(organizationId));
     const statuses = STATUS_FILTER_VALUES[query.status];
+    // Saques no historico (07/12/2026): "Saques" mostra so eles; uma forma de
+    // pagamento, so os recebimentos; "Todas as formas", os dois.
+    const includeReceipts = query.method !== "transfer";
+    const includeTransfers = query.method === "all" || query.method === "transfer";
+    const receiptMethod = query.method === "transfer" ? "all" : query.method;
     const refunds = refundFilter(query.status);
 
     // Mesmo filtro para a pagina e para os totais.
@@ -208,13 +233,13 @@ export async function listSubaccountReceiptsAction(
     const listTotalsQuery = () => {
       let totals = client
         .from("online_payments")
-        .select(`status, amount_cents, net_amount_cents, dispute_status${search ? ", charges!inner(clients!inner(name))" : ""}`)
+        .select(`status, amount_cents, net_amount_cents, dispute_status, event_at${search ? ", charges!inner(clients!inner(name))" : ""}`)
         .eq("organization_id", organizationId);
       if (period) totals = totals.or(period);
       if (statuses) totals = totals.in("status", statuses);
       if (refunds.onlyRefunded) totals = totals.in("dispute_status", ["refunded", "refund_in_progress"]);
       if (refunds.withoutRefunded) totals = totals.or(`dispute_status.is.null,dispute_status.not.in.${REFUND_DISPUTES}`);
-      if (query.method !== "all") totals = totals.eq("method", query.method);
+      if (receiptMethod !== "all") totals = totals.eq("method", receiptMethod);
       if (search) totals = totals.ilike("charges.clients.name", nameFilter);
       return totals;
     };
@@ -227,21 +252,61 @@ export async function listSubaccountReceiptsAction(
         .select("status, amount_cents, split_amount_cents, gateway_fee_cents, net_amount_cents, funds_released, dispute_status, paid_method")
         .eq("organization_id", organizationId);
       if (period) totals = totals.or(period);
-      if (query.method !== "all") totals = totals.eq("method", query.method);
+      if (receiptMethod !== "all") totals = totals.eq("method", receiptMethod);
       return totals;
     };
     if (period) pageQuery = pageQuery.or(period);
     if (statuses) pageQuery = pageQuery.in("status", statuses);
     if (refunds.onlyRefunded) pageQuery = pageQuery.in("dispute_status", ["refunded", "refund_in_progress"]);
     if (refunds.withoutRefunded) pageQuery = pageQuery.or(`dispute_status.is.null,dispute_status.not.in.${REFUND_DISPUTES}`);
-    if (query.method !== "all") pageQuery = pageQuery.eq("method", query.method);
+    if (receiptMethod !== "all") pageQuery = pageQuery.eq("method", receiptMethod);
 
-    const [pageRes, totalsRes, listRes] = await Promise.all([
-      // Pelo ultimo acontecimento (o mesmo dia e hora mostrados na lista).
-      pageQuery.order("event_at", { ascending: false }).range(offset, offset + query.pageSize - 1),
-      selectAllRows(totalsQuery),
-      selectAllRows(listTotalsQuery),
-    ]);
+    // Saques do mesmo filtro: periodo pelo dia, situacao e busca por quem pediu.
+    const transferResult = includeTransfers
+      ? await loadTransferMovements(organizationId)
+      : { transfers: [] as TransferMovement[], unavailable: false };
+    const searchLower = search.toLocaleLowerCase("pt-BR");
+    const transfers = transferResult.transfers.filter((t) => {
+      const day = dateInSpace(t.eventAt);
+      if (query.from && day < query.from) return false;
+      if (query.to && day > query.to) return false;
+      if (!transferMatchesStatus(t.status, query.status)) return false;
+      if (searchLower && !(t.requestedByName ?? "").toLocaleLowerCase("pt-BR").includes(searchLower)) return false;
+      return true;
+    });
+    const withdrawnCents = transfers
+      .filter((t) => transferCountsAsWithdrawn(t.status))
+      .reduce((total, t) => total + t.valueCents, 0);
+
+    type PageResult = { data: Array<Record<string, unknown>> | null; error: { message: string } | null; count: number | null };
+    const noPage: PageResult = { data: [], error: null, count: 0 };
+    const noRows = { data: [] as Array<Record<string, unknown>>, error: null };
+    // Pelo ultimo acontecimento (o mesmo dia e hora mostrados na lista).
+    const fetchPage = async (from: number, to: number): Promise<PageResult> =>
+      (await pageQuery.order("event_at", { ascending: false }).range(from, to)) as unknown as PageResult;
+
+    const listFetch = () => (includeReceipts ? selectAllRows(listTotalsQuery) : Promise.resolve(noRows));
+    let plan: HistoryPagePlan | null = null;
+    let pageRes: PageResult;
+    let totalsRes: Awaited<ReturnType<typeof selectAllRows<Record<string, unknown>>>>;
+    let listRes: { data: Array<Record<string, unknown>>; error: { message: string } | null };
+    if (!transfers.length) {
+      // Sem saque no filtro: a pagina vem junto com os totais, como antes.
+      [pageRes, totalsRes, listRes] = await Promise.all([
+        includeReceipts ? fetchPage(offset, offset + query.pageSize - 1) : Promise.resolve(noPage),
+        selectAllRows(totalsQuery) as Promise<typeof totalsRes>,
+        listFetch() as Promise<typeof listRes>,
+      ]);
+    } else {
+      // Com saques: a posicao de cada recebimento vem dos instantes de toda a lista.
+      [totalsRes, listRes] = await Promise.all([
+        selectAllRows(totalsQuery) as Promise<typeof totalsRes>,
+        listFetch() as Promise<typeof listRes>,
+      ]);
+      const times = listRes.data.map((r) => String(r.event_at)).sort((x, y) => Date.parse(y) - Date.parse(x));
+      plan = planHistoryPage(times, transfers, offset, query.pageSize);
+      pageRes = plan.receiptRange ? await fetchPage(plan.receiptRange.from, plan.receiptRange.to) : noPage;
+    }
 
     const empty: SubaccountReceiptsPage = {
       items: [],
@@ -258,7 +323,8 @@ export async function listSubaccountReceiptsAction(
         refundedCents: 0,
         refundCostCents: 0,
       },
-      listTotals: { receivedNetCents: 0, awaitingCents: 0 },
+      entries: [],
+      listTotals: { receivedNetCents: 0, awaitingCents: 0, withdrawnCents: 0 },
     };
     if (pageRes.error || !pageRes.data) {
       logError("[listSubaccountReceiptsAction] Erro ao listar recebimentos:", pageRes.error);
@@ -292,7 +358,7 @@ export async function listSubaccountReceiptsAction(
         if (r.status === "awaiting") acc.awaitingCents += Number(r.amount_cents) || 0;
         return acc;
       },
-      { receivedNetCents: 0, awaitingCents: 0 },
+      { receivedNetCents: 0, awaitingCents: 0, withdrawnCents },
     );
 
     const items = pageRes.data.map((r) => {
@@ -364,6 +430,14 @@ export async function listSubaccountReceiptsAction(
       };
     });
 
-    return { items, total: pageRes.count ?? items.length, summary, listTotals };
+    const entries: SubaccountHistoryEntry[] = plan
+      ? plan.slots.flatMap<SubaccountHistoryEntry>((slot) => {
+          if (slot.kind === "transfer") return [{ kind: "transfer", transfer: slot.transfer }];
+          const receipt = items[slot.index - (plan?.receiptRange?.from ?? 0)];
+          return receipt ? [{ kind: "receipt", receipt }] : [];
+        })
+      : items.map((receipt) => ({ kind: "receipt", receipt }));
+    const total = plan ? plan.total : (pageRes.count ?? items.length);
+    return { items, entries, total, summary, listTotals, transfersUnavailable: transferResult.unavailable || undefined };
   });
 }

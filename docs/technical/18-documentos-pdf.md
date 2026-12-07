@@ -31,6 +31,8 @@ Cabeçalho (nome do espaço, unidade, meta à direita), título e subtítulo, e 
 | Boletim do aluno | Gaveta de Notas | `/api/documents/students/<id>/report-card` | `clients:view` |
 | Extrato de recebimentos online | Recebimentos online, "Extrato em PDF" | `/api/documents/online-payments?competencia=` | `finance:view` |
 
+Extrato de recebimentos online com saques (07/12/2026): depois dos pagamentos, a tabela "Saques" com o dia, quem pediu (registro `gateway_outflows`), valor, taxa e situação, e o total sacado sem os cancelados. Os saques vêm do Asaas na hora de gerar (`services/onlinePayments/transferHistory.ts`); sem resposta, a tabela avisa em vez de sair vazia. Com saques, o topo troca "Pagamentos" por "Sacado" (Recebido, Taxas, Líquido, Sacado) e o fim ganha o "Resumo do mês": Líquido recebido, Sacado, Estornado aos alunos (informativo, já fora do líquido) e "Recebido menos sacado".
+
 As rotas resolvem o espaço pela sessão (`requireTenant`) e rodam os mesmos serviços da tela dentro de `runInWorld`. Erro de regra vira JSON com o status certo (401 sem sessão, 403 sem permissão ou fora do plano, 404, 422).
 
 ## Pagador no recibo e na declaração

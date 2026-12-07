@@ -63,6 +63,18 @@ export async function saveAccountStatus(
     .eq("id", organizationId)
     .throwOnError();
 
+  // Outras mudancas da analise (recusada, pendente, em analise) tambem entram na Auditoria (07/12/2026).
+  if (status.general !== "APPROVED" && status.general && status.general !== before) {
+    const { recordSystemAudit } = await import("../server/systemAudit");
+    const label: Record<string, string> = { REJECTED: "recusada", PENDING: "pendente de documentos", AWAITING_APPROVAL: "em análise" };
+    await recordSystemAudit(admin, "webhook.asaas", {
+      organizationId,
+      action: "updated",
+      target: { type: "settings", id: organizationId, label: "Recebimentos online" },
+      predicate: `registrou a conta de recebimento como ${label[status.general] ?? status.general.toLowerCase()} pelo parceiro de pagamentos`,
+      security: status.general === "REJECTED",
+    });
+  }
   if (status.general !== "APPROVED" || before === "APPROVED") return;
   // Carregados so na aprovacao: o e-mail puxa o SDK da AWS, e este modulo entra
   // no barril de acoes de Recebimentos online (o teste do registro de servicos

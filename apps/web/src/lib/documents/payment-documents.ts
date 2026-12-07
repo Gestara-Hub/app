@@ -1,6 +1,7 @@
-import type { DocumentField, DocumentModel, DocumentTableRow } from "@gestarahub/contracts";
+import type { DocumentBlock, DocumentField, DocumentModel, DocumentTableRow } from "@gestarahub/contracts";
 import { formatCpf } from "@gestarahub/core/payer";
-import { displayCell, documentDateTime } from "./format";
+import { plural } from "@gestarahub/core/format";
+import { displayCell, documentDate, documentDateTime } from "./format";
 
 /**
  * Documentos de pagamento no layout unico: recibo de uma cobranca paga,
@@ -32,6 +33,8 @@ export interface PaymentRecordInput {
   chargeAmountCents?: number;
   paidAt?: string;
   methodLabel?: string;
+  /** Codigo do comprovante da maquininha ou do Pix (pagamento manual). */
+  transactionCode?: string;
   issuedAt: string;
 }
 
@@ -56,6 +59,7 @@ export function paymentRecordDocument(input: PaymentRecordInput): DocumentModel 
     ...(input.payer.name !== input.studentName ? [{ label: "Aluno", value: input.studentName }] : []),
     { label: "Pago em", value: input.paidAt, format: "datetime" },
     { label: "Forma de pagamento", value: input.methodLabel },
+    ...(input.transactionCode ? [{ label: "Código do comprovante", value: input.transactionCode }] : []),
     { label: "Recebedor", value: input.organizationName },
   ];
   return {
@@ -258,12 +262,29 @@ export interface OnlineStatementRow {
   refunded?: boolean;
 }
 
+/** Saque do mes no extrato (07/12/2026). */
+export interface OnlineStatementTransferRow {
+  /** Instante do pedido; `dateOnly` quando o parceiro so informa o dia. */
+  requestedAt: string;
+  dateOnly?: boolean;
+  requestedBy: string;
+  amountCents: number;
+  feeCents: number;
+  statusLabel: string;
+  /** Cancelado ou com falha: fica na lista, fora do total. */
+  stopped?: boolean;
+}
+
 export interface OnlineStatementInput {
   organizationName: string;
   organizationDetails?: string;
   competence: string;
   competenceLabel: string;
   rows: OnlineStatementRow[];
+  /** Saques do mes; sem o campo, o extrato sai sem a tabela de saques. */
+  transfers?: OnlineStatementTransferRow[];
+  /** O parceiro nao respondeu: a tabela de saques avisa em vez de sair vazia. */
+  transfersUnavailable?: boolean;
   issuedAt: string;
 }
 
@@ -274,10 +295,60 @@ export function onlineStatementDocument(input: OnlineStatementInput): DocumentMo
   const paid = sum((r) => r.amountCents);
   const fees = sum((r) => r.feeCents);
   const net = sum((r) => r.netCents);
+  const transfers = input.transfers;
+  const withdrawn = (transfers ?? []).reduce((total, t) => (t.stopped ? total : total + t.amountCents + t.feeCents), 0);
+  const paidCount = input.rows.filter((r) => !r.refunded).length;
+  const refundedCents = input.rows.reduce((total, r) => (r.refunded ? total + r.amountCents : total), 0);
+  // Resumo do mes (07/12/2026): fecha a conta do que entrou e saiu, para quem confere.
+  const summaryBlock: DocumentBlock[] = transfers
+    ? [
+        {
+          type: "fields",
+          title: "Resumo do mês",
+          items: [
+            { label: "Líquido recebido", value: net, format: "money", tone: "positive" },
+            { label: "Sacado", value: -withdrawn, format: "money", tone: withdrawn > 0 ? "negative" : "default" },
+            ...(refundedCents
+              ? [{ label: "Estornado aos alunos (fora do líquido)", value: refundedCents, format: "money" as const, tone: "muted" as const }]
+              : []),
+            { label: "Recebido menos sacado", value: net - withdrawn, format: "money", strong: true },
+          ],
+        },
+      ]
+    : [];
+  const transfersBlock: DocumentBlock[] = transfers
+    ? [
+        {
+          type: "table",
+          title: "Saques",
+          columns: [
+            { key: "requestedAt", label: "Pedido em", width: 1.2 },
+            { key: "requestedBy", label: "Pedido por", width: 2 },
+            { key: "amount", label: "Valor", format: "money" },
+            { key: "fee", label: "Taxa", format: "money" },
+            { key: "status", label: "Situação", width: 1.3 },
+          ],
+          rows: transfers.map((t) => ({
+            cells: {
+              requestedAt: t.dateOnly ? documentDate(t.requestedAt) : documentDateTime(t.requestedAt),
+              requestedBy: t.requestedBy,
+              amount: t.amountCents,
+              fee: t.feeCents,
+              status: t.statusLabel,
+            },
+            tones: { status: t.stopped ? "negative" : "default" },
+          })),
+          totals: { requestedBy: "Total sacado", amount: withdrawn },
+          emptyText: input.transfersUnavailable ? "Saques indisponíveis agora. Gere o extrato de novo em instantes." : "Nenhum saque neste mês.",
+        },
+      ]
+    : [];
   return {
     fileName: `extrato-recebimentos-online-${input.competence}`,
     title: "Extrato de recebimentos online",
-    subtitle: `Pagamentos confirmados em ${input.competenceLabel.toLowerCase()}.`,
+    subtitle: transfers
+      ? `Pagamentos confirmados e saques em ${input.competenceLabel.toLowerCase()}.`
+      : `Pagamentos confirmados em ${input.competenceLabel.toLowerCase()}.`,
     header: { organizationName: input.organizationName, details: input.organizationDetails },
     meta: [
       { label: "Período", value: input.competenceLabel },
@@ -288,14 +359,19 @@ export function onlineStatementDocument(input: OnlineStatementInput): DocumentMo
       {
         type: "kpis",
         items: [
-          { label: "Pagamentos", value: input.rows.length, format: "integer" },
-          { label: "Recebido", value: paid, format: "money" },
+          // Com saques (07/12/2026): "Sacado" no lugar da contagem, no fim (entrou, taxas, liquido, saiu).
+          ...(transfers ? [] : [{ label: "Pagamentos", value: input.rows.length, format: "integer" as const }]),
+          { label: "Recebido", value: paid, format: "money", sub: transfers ? plural(paidCount, "pagamento", "pagamentos") : undefined },
           { label: "Taxas", value: fees, format: "money", tone: fees > 0 ? "negative" : "default" },
           { label: "Líquido", value: net, format: "money", tone: "positive" },
+          ...(transfers
+            ? [{ label: "Sacado", value: withdrawn, format: "money" as const, sub: plural(transfers.filter((t) => !t.stopped).length, "saque", "saques") }]
+            : []),
         ],
       },
       {
         type: "table",
+        title: transfers ? "Recebimentos" : undefined,
         columns: [
           { key: "paidAt", label: "Pago em", format: "datetime", width: 1.2 },
           { key: "student", label: "Aluno", width: 1.7 },
@@ -322,6 +398,8 @@ export function onlineStatementDocument(input: OnlineStatementInput): DocumentMo
         totals: { student: "Total", amount: paid, fee: fees, net },
         emptyText: "Nenhum pagamento online neste mês.",
       },
+      ...transfersBlock,
+      ...summaryBlock,
     ],
     footnote: "Valores do parceiro de pagamentos regulado. Taxas incluem a tarifa do parceiro e a do GestaraHub.",
   };

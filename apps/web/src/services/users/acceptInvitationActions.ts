@@ -9,6 +9,7 @@ import type { UserProfile, UserView } from "@gestarahub/contracts";
 import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordLongEnough } from "@/lib/password-rules";
 import { hashToken } from "./userActionsShared";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
+import { auditForAuthUser } from "../server/securityAudit";
 
 /**
  * Aceite do convite: validar o link e criar o acesso.
@@ -175,6 +176,11 @@ export async function acceptInvitationAction(input: {
           accepted_at: new Date().toISOString(),
         })
         .eq("id", inv.id);
+
+      // Auditoria (07/12/2026): acesso ativado pelo convite, no espaco que convidou.
+      await auditForAuthUser(admin, authUserId, "aceitou o convite, definiu a senha e ativou o acesso", {
+        organizationId: inv.organization_id,
+      });
 
       // 5. Inicia sessão do usuário logando com a nova senha
       const supabaseServer = await createSupabaseServerClient();

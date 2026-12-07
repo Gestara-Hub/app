@@ -2,6 +2,32 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7-3 (2026-12-07)
+
+Desde v2026.12.7-2.
+
+### Documentação
+
+- billing: estorno feito por fora de cobrança paga online fica para depois
+- audit: revisão completa da Auditoria e o que ficou de fora
+
+### Novo
+
+- billing: código do comprovante no pagamento manual
+- platform: aviso claro nas telas quando um botão de emergência pausa algo
+- online-payments: saques no histórico e no extrato
+- online-payments: código de confirmação antes do saque e do estorno
+- audit: saque, estorno e conta de recebimento na Auditoria
+- audit: usuários, convites, senha e verificação em duas etapas no servidor
+- audit: pagamento online, plano e mensagens automáticas na Auditoria
+- audit: autorização do menor e inscrições de evento na Auditoria
+- events: código do comprovante no pagamento pelo leitor de ingressos
+
+### Correções
+
+- billing: Atualizar de Cobranças também relê o pagamento online
+- admin: pedido LGPD com espaço e reinício da verificação em duas etapas sempre registrado
+
 ## 2026.12.7-2 (2026-12-07)
 
 Desde v2026.12.7.

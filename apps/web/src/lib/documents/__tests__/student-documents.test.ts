@@ -85,4 +85,31 @@ describe("documentos do aluno", () => {
     expect(documentToCsv(model)).toContain('"";"Total";"";"";"450,00";"13,99";"436,01";""');
     expect((await pdf(model)).subarray(0, 4).toString()).toBe("%PDF");
   });
+
+  it("extrato com saques: tabela própria, quem pediu e total sem o cancelado", async () => {
+    const model = onlineStatementDocument({
+      organizationName: "Academia Exemplo",
+      competence: "2026-10",
+      competenceLabel: "Outubro de 2026",
+      rows: [],
+      transfers: [
+        { requestedAt: "2026-10-10T15:00:00.000Z", requestedBy: "Joana Dias", amountCents: 20000, feeCents: 0, statusLabel: "Concluído" },
+        { requestedAt: "2026-10-12T15:00:00.000Z", dateOnly: true, requestedBy: "Sem registro de quem pediu", amountCents: 5000, feeCents: 0, statusLabel: "Cancelado", stopped: true },
+      ],
+      issuedAt: ISSUED,
+    });
+    const csv = documentToCsv(model);
+    expect(csv).toContain("Joana Dias");
+    expect(csv).toContain('"Total sacado";"200,00"');
+    // Topo com "Sacado" no lugar da contagem e o resumo do mes no fim.
+    const kpis = model.blocks.find((b) => b.type === "kpis");
+    expect(kpis?.type === "kpis" && kpis.items.map((k) => k.label)).toEqual(["Recebido", "Taxas", "Líquido", "Sacado"]);
+    const summary = model.blocks.find((b) => b.type === "fields" && b.title === "Resumo do mês");
+    expect(summary?.type === "fields" && summary.items.map((i) => [i.label, i.value])).toEqual([
+      ["Líquido recebido", 0],
+      ["Sacado", -20000],
+      ["Recebido menos sacado", -20000],
+    ]);
+    expect((await pdf(model)).subarray(0, 4).toString()).toBe("%PDF");
+  });
 });

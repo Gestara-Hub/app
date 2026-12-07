@@ -5,6 +5,7 @@ import {
   renderBrandEmailLayout,
   renderEmailNoticeHtml,
 } from "@gestarahub/core/email-layouts";
+import { recordAudit } from "./audit";
 import { clearEmailTwoFactor, resetFactors } from "./auth-admin";
 import { sendEmail } from "./email";
 import { sql } from "./db";
@@ -55,6 +56,9 @@ export async function resetUserTwoFactor(input: { organizationId: string; userId
   if (!user.authUserId) throw new UserTwoFactorError("Esta pessoa ainda não tem login (convite não aceito).");
   if (!user.app && !user.email2fa) throw new UserTwoFactorError("Esta pessoa não usa a verificação em duas etapas.");
 
+  // Mesma regra da funcao do banco, antes de mexer no Auth: sem motivo, nada muda.
+  if (input.reason.trim().length < 5) throw new UserTwoFactorError("Diga o motivo.");
+
   // Primeiro o Auth (o que tranca a pessoa), depois a limpeza e o registro no banco.
   await resetFactors(user.authUserId);
   await clearEmailTwoFactor(user.authUserId);
@@ -62,6 +66,14 @@ export async function resetUserTwoFactor(input: { organizationId: string; userId
   try {
     await sql()`select platform.finish_user_two_factor_reset(${input.organizationId}, ${input.userId}, ${input.reason}, ${input.admin.id}, ${input.admin.name}, ${ip}, ${userAgent})`;
   } catch (error) {
+    // O Auth ja mudou: o reinicio fica registrado no painel mesmo sem o registro do espaco.
+    await recordAudit({
+      admin: input.admin,
+      action: "space.user_two_factor_reset",
+      organizationId: input.organizationId,
+      target: { userId: input.userId, finished: false },
+      reason: input.reason,
+    }).catch(() => undefined);
     const pg = error as { code?: string; message?: string };
     if (pg.code === "22023" || pg.code === "P0002") throw new UserTwoFactorError(pg.message ?? "Não foi possível concluir.");
     throw error;

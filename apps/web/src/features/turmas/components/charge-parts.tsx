@@ -552,6 +552,7 @@ export function ChargeDetails({ charge: c, showSubject = true }: { charge: Charg
     const when = c.paidAt ? ` em ${dueDateLabel(dateInSpace(c.paidAt))}` : "";
     const how = c.method ? ` via ${paymentMethodLabel(c.method)}` : "";
     parts.push(`${c.paidVia === "online" ? "pago online" : "pago"}${how}${when}`);
+    if (c.transactionCode) parts.push(`código ${c.transactionCode}`);
     const receipts = c.attachments?.length ?? 0;
     if (receipts > 0) parts.push(receipts === 1 ? "com comprovante" : `${receipts} comprovantes`);
   }

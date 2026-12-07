@@ -53,6 +53,7 @@ export type AuditEntityType =
   | "teacher_payout"
   | "teacher_pay_rule"
   | "online_payment"
+  | "withdrawal" // saque da conta de recebimento (07/12/2026)
   | "subscription"
   | "communication_session"
   | "message_template"
