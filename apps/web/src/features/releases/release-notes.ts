@@ -27,6 +27,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { text: "Atualizar em Cobranças traz também os avisos de pagamento." },
       { text: "Avisos claros quando algo está pausado por pouco tempo." },
       { text: "Código do comprovante da maquininha no pagamento registrado." },
+      { text: "Auditoria registra saques, estornos, acessos e mensagens automáticas." },
     ],
   },
   {
