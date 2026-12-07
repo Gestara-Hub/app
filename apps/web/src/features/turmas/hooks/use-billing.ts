@@ -119,16 +119,20 @@ export function useMarkChargePaid() {
       method,
       paidOn,
       receipts = [],
+      transactionCode,
     }: {
       id: Id;
       method?: PaymentMethod;
       paidOn?: DateISO;
       /** Comprovantes ja enviados no diálogo (sobem ao serem escolhidos). */
       receipts?: FileAttachment[];
+      /** Codigo do comprovante da maquininha do espaco ou do Pix. */
+      transactionCode?: string;
     }) =>
       billingService.markPaid(id, method, {
         paidOn,
         receipts: receipts.length > 0 ? receipts : undefined,
+        transactionCode,
       }),
     onSuccess: () => invalidateMoney(qc),
   });

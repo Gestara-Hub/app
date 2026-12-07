@@ -133,8 +133,8 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   };
 
   // Erro de gravacao volta para o PaymentDialog: erro de campo no campo, o resto em aviso.
-  const pay = async (c: ChargeView, { method, paidOn, receipts }: PaymentDialogResult) => {
-    await paidMut.mutateAsync({ id: c.id, method, paidOn, receipts });
+  const pay = async (c: ChargeView, { method, paidOn, receipts, transactionCode }: PaymentDialogResult) => {
+    await paidMut.mutateAsync({ id: c.id, method, paidOn, receipts, transactionCode });
     toast.success(`Pagamento registrado (${paymentMethodLabel(method)}).`);
     setChargeToPay(null);
   };

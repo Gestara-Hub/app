@@ -33,6 +33,8 @@ export interface PaymentRecordInput {
   chargeAmountCents?: number;
   paidAt?: string;
   methodLabel?: string;
+  /** Codigo do comprovante da maquininha ou do Pix (pagamento manual). */
+  transactionCode?: string;
   issuedAt: string;
 }
 
@@ -57,6 +59,7 @@ export function paymentRecordDocument(input: PaymentRecordInput): DocumentModel 
     ...(input.payer.name !== input.studentName ? [{ label: "Aluno", value: input.studentName }] : []),
     { label: "Pago em", value: input.paidAt, format: "datetime" },
     { label: "Forma de pagamento", value: input.methodLabel },
+    ...(input.transactionCode ? [{ label: "Código do comprovante", value: input.transactionCode }] : []),
     { label: "Recebedor", value: input.organizationName },
   ];
   return {

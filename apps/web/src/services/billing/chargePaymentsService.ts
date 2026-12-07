@@ -1,4 +1,12 @@
-import type { ChargeRefund, ChargeView, Id, ManualPaymentDetails, PaymentMethod, RefundChargeInput } from "@gestarahub/contracts";
+import {
+  TRANSACTION_CODE_MAX_LENGTH,
+  type ChargeRefund,
+  type ChargeView,
+  type Id,
+  type ManualPaymentDetails,
+  type PaymentMethod,
+  type RefundChargeInput,
+} from "@gestarahub/contracts";
 import { confirmPaidReservation } from "../events/eventShared";
 import { coversPeriod } from "@gestarahub/core/membership-generation";
 import { store } from "@/services/world/store";
@@ -27,18 +35,31 @@ export const chargePaymentsService = {
       if (c.status === "canceled") {
         throw apiError("VALIDATION", "Esta cobrança está cancelada. Reabra antes de registrar o pagamento.", { httpStatus: 409 });
       }
+      const transactionCode = details.transactionCode?.trim() || undefined;
+      if (transactionCode && transactionCode.length > TRANSACTION_CODE_MAX_LENGTH) {
+        throw apiError("VALIDATION", "Confira o código do comprovante.", {
+          httpStatus: 422,
+          fields: [{ field: "transactionCode", message: `Use até ${TRANSACTION_CODE_MAX_LENGTH} caracteres.` }],
+        });
+      }
       const paidAt = paidAtFromDate(details.paidOn);
       c.status = "paid";
       c.paidAt = paidAt;
       c.method = method;
       c.paidVia = "manual";
+      c.transactionCode = transactionCode;
       if (details.receipts?.length) c.attachments = [...(c.attachments ?? []), ...details.receipts];
       c.updatedAt = nowIso();
       // Pago na mao: o Pix/link em aberto nao vale mais.
       cancelOnlinePaymentsForCharge(c.id, "Baixa manual da cobrança");
       // Evento "vaga so com o pagamento": pagou, a reserva vira inscricao com ingresso.
       if (c.kind === "event") confirmPaidReservation(c.eventRegistrationId);
-      recordChargeEvent(c, "status_changed", `registrou${paidOnNote(details.paidOn)} o pagamento da`);
+      recordChargeEvent(
+        c,
+        "status_changed",
+        `registrou${paidOnNote(details.paidOn)} o pagamento da`,
+        transactionCode ? `código do comprovante ${transactionCode}` : undefined,
+      );
       return clone(toChargeView(c));
     });
   },
@@ -60,6 +81,7 @@ export const chargePaymentsService = {
       c.method = undefined;
       c.paidVia = undefined;
       c.attachments = undefined;
+      c.transactionCode = undefined;
       c.updatedAt = nowIso();
       recordChargeEvent(c, "status_changed", "desfez o pagamento da");
       return clone(toChargeView(c));
@@ -125,6 +147,7 @@ export const chargePaymentsService = {
         paidMethod: c.method,
         paidVia: c.paidVia,
         paidReceipts: c.attachments?.length ? c.attachments : undefined,
+        paidTransactionCode: c.transactionCode,
         receipts: !online && input.receipts?.length ? input.receipts : undefined,
         outcome: input.outcome,
         reason,
@@ -136,6 +159,7 @@ export const chargePaymentsService = {
       c.method = undefined;
       c.paidVia = undefined;
       c.attachments = undefined;
+      c.transactionCode = undefined;
       c.updatedAt = nowIso();
       recordChargeEvent(
         c,
@@ -161,6 +185,7 @@ export const chargePaymentsService = {
       c.paidAt = undefined;
       c.method = undefined;
       c.paidVia = undefined;
+      c.transactionCode = undefined;
       c.updatedAt = nowIso();
       cancelOnlinePaymentsForCharge(c.id, c.cancelReason || "Cobrança cancelada");
       recordChargeEvent(c, "cancelled", "cancelou a", c.cancelReason);

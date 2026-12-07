@@ -84,6 +84,8 @@ export interface ChargeRefund {
   paidVia?: ChargePaidVia;
   /** Comprovantes do pagamento devolvido (saem da cobranca, ficam aqui). */
   paidReceipts?: FileAttachment[];
+  /** Codigo da transacao do pagamento devolvido (sai da cobranca, fica aqui). */
+  paidTransactionCode?: string;
   /** Comprovantes da devolucao (fora do app). */
   receipts?: FileAttachment[];
   outcome: ChargeRefundOutcome;
@@ -122,6 +124,11 @@ export interface Charge {
   paidVia?: ChargePaidVia;
   /** Comprovantes anexados ao registrar o pagamento manual. */
   attachments?: FileAttachment[];
+  /**
+   * Pagamento manual: codigo do comprovante impresso (NSU ou autorizacao da
+   * maquininha do espaco, ID do Pix), para achar no extrato (07/12/2026).
+   */
+  transactionCode?: string;
   canceledBy?: ChargeCanceledBy; // so quando status = "canceled"; ausente em dados antigos
   /** Motivo do cancelamento manual (texto livre, ex.: "Plano errado"). */
   cancelReason?: string;
@@ -165,7 +172,12 @@ export interface Charge {
 export interface ManualPaymentDetails {
   paidOn?: DateISO;
   receipts?: FileAttachment[];
+  /** Codigo do comprovante (NSU ou autorizacao da maquininha, ID do Pix). */
+  transactionCode?: string;
 }
+
+/** Tamanho maximo do codigo da transacao (coluna `charges.transaction_code`). */
+export const TRANSACTION_CODE_MAX_LENGTH = 60;
 
 /**
  * New extra charge (cobranca avulsa). `totalCents` is split into

@@ -16,7 +16,7 @@ Guia: /classes/billing
 + item "Marcar pago": Escolha esta opção para registrar o pagamento.
 + campo "Forma de pagamento": Escolha como o aluno pagou: Pix, dinheiro, cartão ou outra.
 + botão "Registrar pagamento": Confirme para dar baixa na cobrança.
-No menu ⋮ da cobrança, "Marcar pago". Escolha a forma (Pix, dinheiro, cartão ou outra), a data e, se quiser, anexe o comprovante. Dá para desfazer o pagamento depois, com confirmação.
+No menu ⋮ da cobrança, "Marcar pago". Escolha a forma (Pix, dinheiro, cartão ou outra), a data e, se quiser, anexe o comprovante. Se recebeu na maquininha do espaço ou por Pix, dá para informar o código do comprovante (NSU, autorização ou ID do Pix): ele aparece na cobrança, no recibo e entra na busca. Dá para desfazer o pagamento depois, com confirmação.
 
 ## Desfazer um pagamento
 Guia: /classes/billing

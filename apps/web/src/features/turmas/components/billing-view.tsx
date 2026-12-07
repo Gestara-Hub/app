@@ -472,7 +472,8 @@ export function BillingView() {
     (c) =>
       query === "" ||
       normalizeText(c.studentName).includes(query) ||
-      (c.description !== undefined && normalizeText(c.description).includes(query)),
+      (c.description !== undefined && normalizeText(c.description).includes(query)) ||
+      (c.transactionCode !== undefined && normalizeText(c.transactionCode).includes(query)),
   );
   const filteredList = searchMatchedList.filter((c) => matchesStatusFilter(c, statusFilter));
   const filterKey = `${search}:${kindFilter}:${statusFilter}:${competence}:${allOverdue}`;
@@ -700,8 +701,8 @@ export function BillingView() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Buscar aluno..."
-              aria-label="Buscar aluno"
+              placeholder="Buscar aluno ou código..."
+              aria-label="Buscar aluno ou código do comprovante"
             />
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <Select

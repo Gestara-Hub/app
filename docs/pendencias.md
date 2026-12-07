@@ -61,6 +61,7 @@ Rodada final feita em 24/10/2026 (execução noturna): e2e completo (406 verdes,
 
 | O que | Cobre | Como (tempo) |
 | --- | --- | --- |
+| Conferir na tela o código do comprovante: campo some com Dinheiro, dica muda entre Cartão, Pix e Outro, aviso de código repetido, código na linha, na busca e no recibo em PDF | Registrar pagamento em Cobranças (07/12/2026) | No app, conta real e demonstração (minutos) |
 | Conferir na tela (os e2e de comunicação, alunos e configuração rodaram em 25/11/2026: verdes, fora o certificado instável da linha abaixo e uma corrida em `ficha-aluno.spec.ts:512`, que passou 2 de 2 sozinho): Configurações (4 abas, largura inteira), drawer de ativar recebimentos e cadastro de aluno (endereço pela largura do bloco, celular sem o 9 recusado) | Comunicação (lista no padrão de Relatórios), Configurações, endereço | No app, com e sem o WhatsApp oficial (minutos) |
 | e2e instável: `areas-settings.spec.ts` "Certificados › Pro: salvar, recarregar, remover a logo…" às vezes não mostra "Modelo de certificado salvo." (1 de 2 em 18/11/2026; também sem as mudanças do dia). Investigar a espera do envio da logo antes do Salvar | Certificado (Pro) | `pnpm exec playwright test e2e/areas-settings.spec.ts:742 --repeat-each=3` |
 | À mão: sincronizar os modelos no Dojo Forte (local, Meta real) e conferir os cinco de cobrança criados pela biblioteca (aprovados na hora, botão "Pagar agora") e os onze próprios em análise; envio real de um lembrete com o botão abrindo a página da cobrança | Criação pela biblioteca e envio com botão (`technical/07` §1.7) | Comunicação, aba Mensagens |
@@ -157,3 +158,4 @@ Rodada final feita em 24/10/2026 (execução noturna): e2e completo (406 verdes,
 | Rodada de testes pendentes (regras da mensalidade e horários na primeira vez, configuração inicial e landing atualizadas sem rodar, sessão, esqueletos, agenda) | Lista na memória do agente; vira doc quando a rodada começar |
 | Ideias de certificado e notas | `product/21-ideias-certificados-e-notas.md` |
 | Barbearia (modelo de agendamento) segue no modo demonstração | `product/16-backlog-barbearia.md` |
+| Cadastro de maquininhas ("Onde recebe") para separar o código do comprovante por fornecedor e somar por maquininha no extrato, adiado em 07/12/2026: hoje o código é texto livre | `product/15` "Código do comprovante no pagamento manual" |
