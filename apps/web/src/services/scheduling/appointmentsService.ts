@@ -272,12 +272,6 @@ export const appointmentsService = {
         updatedAt: ts,
       };
       store.appointments.push(appointment);
-      const name = clientNameOf(appointment.clientId);
-      auditLogService.record({
-        action: "created",
-        target: { type: "appointment", id: appointment.id, label: name },
-        predicate: `criou o agendamento de ${name}`,
-      });
       return clone(toView(appointment));
     });
   },
@@ -310,12 +304,6 @@ export const appointmentsService = {
         updatedAt: nowIso(),
       };
       store.appointments[idx] = updated;
-      const name = clientNameOf(updated.clientId);
-      auditLogService.record({
-        action: "updated",
-        target: { type: "appointment", id: updated.id, label: name },
-        predicate: `atualizou o agendamento de ${name}`,
-      });
       return clone(toView(updated));
     });
   },
@@ -359,7 +347,6 @@ export const appointmentsService = {
         updatedAt: nowIso(),
       };
       store.appointments[idx] = updated;
-      const name = clientNameOf(updated.clientId);
       const changes: AuditChange[] = [];
       if (merged.date !== current.date) {
         changes.push({ field: "date", label: "Data", before: current.date, after: merged.date });
@@ -367,12 +354,6 @@ export const appointmentsService = {
       if (merged.start !== current.start) {
         changes.push({ field: "start", label: "Horário", before: current.start, after: merged.start });
       }
-      auditLogService.record({
-        action: "rescheduled",
-        target: { type: "appointment", id: updated.id, label: name },
-        predicate: `remarcou o agendamento de ${name}`,
-        changes,
-      });
       return clone(toView(updated));
     });
   },
@@ -441,12 +422,6 @@ export const appointmentsService = {
         updatedCount += 1;
       }
       if (updatedCount > 0) {
-        const name = clientNameOf(occ.clientId);
-        auditLogService.record({
-          action: "rescheduled",
-          target: { type: "appointment", id: occ.id, label: name },
-          predicate: `remarcou ${updatedCount} ocorrência(s) da série de ${name}`,
-        });
       }
       return clone({ updatedCount, conflicts });
     });
@@ -465,7 +440,9 @@ export const appointmentsService = {
         updatedAt: nowIso(),
       };
       const name = clientNameOf(store.appointments[idx].clientId);
-      auditLogService.record({
+      // So a falta entra na Auditoria (cancelar tem o proprio registro); confirmar,
+      // iniciar e concluir sao operacao do dia a dia (07/12/2026).
+      if (status === "no_show") auditLogService.record({
         action: "status_changed",
         target: { type: "appointment", id, label: name },
         predicate: `marcou o agendamento de ${name} como ${appointmentStatusLabel(status)}`,

@@ -571,9 +571,8 @@ describe("curso fechado: pagamento online (Pro)", () => {
     const [first] = courseCharges(student.id);
     const pix = await onlinePaymentsService.createForCharge(first.id, "pix");
     expect(pix).toMatchObject({ status: "awaiting", amountCents: 20000, chargeId: first.id });
-    expect(lastAudit()).toBe(
-      'Ana Ribeiro gerou a cobrança online por Pix da parcela 1 de 4 do curso "Confeitaria" de Ana Clara (R$ 200,00)',
-    );
+    // Codigo gerado fica fora da Auditoria (07/12/2026): so o pagamento confirmado entra.
+    expect(lastAudit() ?? "").not.toContain("gerou a cobrança online");
     await onlinePaymentsService.simulatePaid(pix.id);
     expect(store.charges.find((c) => c.id === first.id)).toMatchObject({ status: "paid", paidVia: "online" });
   });

@@ -13,7 +13,6 @@ import { dateInSpace, isIsoDate } from "@gestarahub/core/date";
 import { apiError, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { getCurrentActor } from "@/services/world/actor";
-import { auditLogService } from "../audit/auditLogService";
 import { assertCanManageProgression, assertTeacherSeesStudent } from "../classes/teacherScope";
 
 /**
@@ -42,10 +41,6 @@ function studentOf(studentId: Id) {
   const student = store.clients.find((c) => c.id === studentId);
   if (!student) throw notFoundError("Aluno não encontrado.");
   return student;
-}
-
-function modalityName(modalityId: Id): string {
-  return store.categories.find((c) => c.id === modalityId)?.name ?? "Modalidade";
 }
 
 /** Medidas ligadas da modalidade, ou undefined. */
@@ -105,10 +100,6 @@ function findMeasurement(id: Id): StudentMeasurement {
   return found;
 }
 
-function label(m: Pick<StudentMeasurement, "studentId" | "modalityId">): string {
-  return `${studentOf(m.studentId).name} · ${modalityName(m.modalityId)}`;
-}
-
 export const measurementsServiceImpl = {
   /**
    * Testes e medidas do aluno, por modalidade com medidas ligadas em que ele
@@ -165,11 +156,6 @@ export const measurementsServiceImpl = {
         updatedAt: ts,
       };
       measurementsStore().push(measurement);
-      auditLogService.record({
-        action: "created",
-        target: { type: "measurement", id: measurement.id, label: label(measurement) },
-        predicate: `registrou testes e medidas de ${label(measurement)}`,
-      });
       return clone(measurement);
     });
   },
@@ -187,11 +173,6 @@ export const measurementsServiceImpl = {
         else delete current.notes;
       }
       current.updatedAt = nowIso();
-      auditLogService.record({
-        action: "updated",
-        target: { type: "measurement", id: current.id, label: label(current) },
-        predicate: `editou testes e medidas de ${label(current)}`,
-      });
       return clone(current);
     });
   },
@@ -201,11 +182,6 @@ export const measurementsServiceImpl = {
       const current = findMeasurement(id);
       assertCanManageProgression(current.studentId, { modalityId: current.modalityId });
       store.studentMeasurements = measurementsStore().filter((m) => m.id !== id);
-      auditLogService.record({
-        action: "deleted",
-        target: { type: "measurement", id, label: label(current) },
-        predicate: `excluiu testes e medidas de ${label(current)}`,
-      });
     });
   },
 };

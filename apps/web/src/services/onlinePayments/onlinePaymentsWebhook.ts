@@ -220,18 +220,7 @@ export async function cancelOnlinePaymentByGatewayIdInDb(
     query = query.eq("gateway_provider", provider);
   }
 
-  const { data: canceled, error } = await query.select("id, organization_id, amount_cents, method");
-  // Auditoria (07/12/2026): codigo apagado fora do app (no painel do parceiro).
-  for (const row of canceled ?? []) {
-    const { recordSystemAudit } = await import("../server/systemAudit");
-    const { formatCents } = await import("@gestarahub/core/format");
-    await recordSystemAudit(adminClient, "webhook.asaas", {
-      organizationId: String(row.organization_id),
-      action: "cancelled",
-      target: { type: "online_payment", id: String(row.id), label: `Código de ${formatCents(Number(row.amount_cents) || 0)}` },
-      predicate: `informou que um código de pagamento de ${formatCents(Number(row.amount_cents) || 0)} foi apagado no parceiro (${reason})`,
-    });
-  }
+  const { error } = await query;
   return !error;
 }
 

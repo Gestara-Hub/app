@@ -236,9 +236,8 @@ describe("cobrança avulsa: pagamento online (Pro)", () => {
     const [c] = await billingService.createExtraCharge(extra(student, { totalCents: 12000, installments: 2 }));
     const pix = await onlinePaymentsService.createForCharge(c.id, "pix");
     expect(pix).toMatchObject({ status: "awaiting", amountCents: 6000, chargeId: c.id });
-    expect(lastAudit()).toBe(
-      'Ana Ribeiro gerou a cobrança online por Pix da parcela 1 de 2 da cobrança avulsa "Kimono" de Mia (R$ 60,00)',
-    );
+    // Codigo gerado fica fora da Auditoria (07/12/2026): so o pagamento confirmado entra.
+    expect(lastAudit() ?? "").not.toContain("gerou a cobrança online");
 
     await billingService.markPaid(c.id, "cash");
     expect(store.onlinePayments.find((p) => p.id === pix.id)?.status).toBe("canceled");

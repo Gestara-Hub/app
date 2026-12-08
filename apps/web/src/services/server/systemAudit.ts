@@ -11,12 +11,11 @@ import { logError } from "@/lib/log";
  * Modulo so do servidor, sem "use server".
  */
 
-export type SystemSource = "cron.daily" | "cron.hourly" | "cron.online-payments" | "webhook.asaas" | "system";
+export type SystemSource = "cron.daily" | "cron.online-payments" | "webhook.asaas" | "system";
 
 /** Quem aparece como autor, por origem. */
 const SYSTEM_NAMES: Record<SystemSource, string> = {
   "cron.daily": "Rotina diária",
-  "cron.hourly": "Mensagens automáticas",
   "cron.online-payments": "Rotina de pagamentos online",
   "webhook.asaas": "Parceiro de pagamentos",
   system: "Sistema",
@@ -81,25 +80,6 @@ export async function recordServerAudit(admin: SupabaseClient, input: ServerAudi
     logError("[systemAudit] Auditoria não gravada:", error);
     return undefined;
   }
-}
-
-/**
- * Resumo de uma rodada de mensagens automaticas do WhatsApp (07/12/2026): uma
- * linha por espaco e rodada, so com a quantidade (sem nomes nem telefones).
- */
-export async function auditAutomaticMessages(
-  admin: SupabaseClient,
-  organizationId: string,
-  sent: number,
-  what: { singular: string; plural: string },
-): Promise<void> {
-  if (sent <= 0) return;
-  await recordSystemAudit(admin, "cron.hourly", {
-    organizationId,
-    action: "created",
-    target: { type: "message_log", label: "WhatsApp" },
-    predicate: `enviou ${sent} ${sent === 1 ? what.singular : what.plural} pelo WhatsApp`,
-  });
 }
 
 /** Atalho para o sistema como autor. */

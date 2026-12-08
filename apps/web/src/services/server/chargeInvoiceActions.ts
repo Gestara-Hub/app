@@ -23,10 +23,6 @@ import { cancelGatewayPayment } from "@/services/onlinePayments/gatewayCleanup";
 import { realSubaccountKey } from "@/services/onlinePayments/gatewaySetup";
 import { newPublicCode } from "@/services/onlinePayments/onlinePaymentRules";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
-import { formatCents } from "@gestarahub/core/format";
-import type { ChargeKind } from "@gestarahub/contracts";
-import { recordServerAudit } from "./systemAudit";
-import { chargeLabelOf } from "./paymentPage";
 
 /**
  * Fatura publica da cobranca (/p/c/<id>, doc technical/25 §7): o aluno escolhe
@@ -292,19 +288,6 @@ export async function createPublicChargePaymentAction(input: {
       }
       return { ok: false, error: "Não foi possível gerar o pagamento agora. Tente de novo em instantes." };
     }
-
-    // Auditoria (07/12/2026): codigo gerado pela pagina publica da cobranca.
-    const studentLabel = client?.name ? String(client.name) : "aluno";
-    const what = `${chargeLabelOf(charge.kind as ChargeKind, (charge.description as string | null) ?? null)} de ${studentLabel}`;
-    const methodWord = method === "pix" ? "Pix" : method === "boleto" ? "boleto" : "link de pagamento";
-    await recordServerAudit(admin, {
-      organizationId: String(charge.organization_id),
-      actor: { kind: "system", userId: "system", name: "Página da cobrança", profile: "owner" },
-      source: "system",
-      action: "created",
-      target: { type: "online_payment", id: paymentId, label: what },
-      predicate: `gerou ${methodWord === "Pix" ? "um Pix" : `um ${methodWord}`} de ${formatCents(chargedAmountCents)} para ${what}, pedido pela pessoa que abriu a página`,
-    });
 
     // Um codigo valido por vez: os anteriores saem (no Asaas e aqui) depois da
     // resposta (19/11/2026: o pagador esperava o Asaas, um codigo por vez). Pago

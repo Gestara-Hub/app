@@ -6,7 +6,6 @@ import { auditOnlinePaymentConflict, auditOnlinePaymentPaid } from "./onlinePaym
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { realSubaccountKey } from "./gatewaySetup";
 import { logError, logWarn } from "@/lib/log";
-import { recordSystemAudit, type SystemSource } from "@/services/server/systemAudit";
 
 /**
  * Subconta do espaco no Asaas: tarifas e webhook (doc 19, secao 4, decisao de
@@ -167,25 +166,7 @@ export async function expireDueOnlinePayments(organizationId: string): Promise<n
   if (pendingAtGateway.length > 0) {
     await admin.from("online_payments").update({ gateway_cancel_pending: true }).in("id", pendingAtGateway);
   }
-  if (toExpire.length > 0) await auditExpired(admin, "system", new Map([[organizationId, toExpire.length]]));
   return toExpire.length;
-}
-
-/**
- * Resumo na Auditoria dos codigos que venceram (07/12/2026): uma linha por
- * espaco e rodada, so com a quantidade. Nunca interrompe a rotina.
- */
-async function auditExpired(admin: SupabaseClient, source: SystemSource, countByOrg: Map<string, number>): Promise<void> {
-  await Promise.all(
-    [...countByOrg].map(([organizationId, count]) =>
-      recordSystemAudit(admin, source, {
-        organizationId,
-        action: "status_changed",
-        target: { type: "online_payment", label: "Cobrança online" },
-        predicate: `expirou ${count} ${count === 1 ? "código de pagamento online vencido" : "códigos de pagamento online vencidos"}`,
-      }),
-    ),
-  );
 }
 
 // --- Cron de hora em hora (todos os espacos) -------------------------------------
@@ -246,16 +227,6 @@ export async function expireAllDueOnlinePayments(limit = 500): Promise<number> {
   }
   if (pendingAtGateway.length > 0) {
     await admin.from("online_payments").update({ gateway_cancel_pending: true }).in("id", pendingAtGateway);
-  }
-  if (toExpire.length > 0) {
-    const expired = new Set(toExpire);
-    const countByOrg = new Map<string, number>();
-    for (const row of rows) {
-      if (!expired.has(String(row.id))) continue;
-      const org = String(row.organization_id);
-      countByOrg.set(org, (countByOrg.get(org) ?? 0) + 1);
-    }
-    await auditExpired(admin, "cron.online-payments", countByOrg);
   }
   return toExpire.length;
 }

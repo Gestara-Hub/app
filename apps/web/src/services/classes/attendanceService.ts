@@ -11,7 +11,7 @@ import type {
 import { apiError, newId, nowIso, readOp, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { assertTeacherSession } from "./teacherScope";
-import { syncAttendanceUsage, auditPackageUsage } from "./attendancePackageUsage";
+import { syncAttendanceUsage } from "./attendancePackageUsage";
 import { todayISO, parseSessionId, resolveSession } from "./classShared";
 
 /** Marca um aluno na aula (dentro de uma gravacao ja aberta). */
@@ -41,22 +41,21 @@ function applyAttendanceMark(input: { sessionId: Id; studentId: Id; status: Atte
   }
 
   // Pacote de aulas: presenca gasta, falta conforme o pacote, justificada nao.
-  const usage = syncAttendanceUsage(input.sessionId, input.studentId, input.status);
-  // Presenca e gasto do pacote na mesma transacao (nunca um sem o outro).
-  auditPackageUsage(usage, g, date, input.studentId, input.status);
+  // Presenca e gasto do pacote na mesma transacao (nunca um sem o outro). O gasto
+  // fica no saldo do pacote, fora da Auditoria (operacao do dia a dia, 07/12/2026).
+  syncAttendanceUsage(input.sessionId, input.studentId, input.status);
 }
 
 /** Desmarca um aluno (dentro de uma gravacao ja aberta). */
 function applyAttendanceClear(input: { sessionId: Id; studentId: Id }): void {
-  const { g, date } = resolveSession(input.sessionId);
+  const { g } = resolveSession(input.sessionId);
   assertTeacherSession(g, input.sessionId);
 
   store.attendances = store.attendances.filter(
     (a) => !(a.sessionId === input.sessionId && a.studentId === input.studentId),
   );
-  const usage = syncAttendanceUsage(input.sessionId, input.studentId);
   // Apaga a presenca e devolve a aula do pacote na mesma transacao.
-  auditPackageUsage(usage, g, date, input.studentId);
+  syncAttendanceUsage(input.sessionId, input.studentId);
 }
 
 export const attendanceService = {

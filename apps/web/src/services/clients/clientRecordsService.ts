@@ -6,10 +6,8 @@ import type {
   CreateStudentClassRecord,
   Id,
 } from "@gestarahub/contracts";
-import { plural } from "@gestarahub/core/format";
 import { store } from "@/services/world/store";
 import { newId, nowIso, writeOp, validationError } from "@/services/world/ops";
-import { auditLogService } from "../audit/auditLogService";
 import { assertCanManageProgression } from "../classes/teacherScope";
 import {
   applyGoalProgress,
@@ -53,11 +51,6 @@ export const clientRecordsService = {
       });
       progression.evaluations = [record, ...progression.evaluations];
       const updated = await writeProgression(idx, progression);
-      auditLogService.record({
-        action: "updated",
-        target: { type: "client", id: updated.id, label: updated.name },
-        predicate: `registrou a aula de ${updated.name}${payload.classGroupName ? ` (${payload.classGroupName})` : ""}`,
-      });
       return clone(clientForActor(updated));
     });
   },
@@ -115,11 +108,6 @@ export const clientRecordsService = {
       if (created === 0 && removed === 0) {
         throw validationError([{ field: "entries", message: "Marque ao menos um aluno ou escreva a anotação da turma." }]);
       }
-      auditLogService.record({
-        action: "updated",
-        target: { type: "class_group", id: payload.classGroupId, label: payload.classGroupName },
-        predicate: `registrou a aula de ${payload.classGroupName} (${plural(created, "aluno", "alunos")})`,
-      });
       return created;
     });
   },

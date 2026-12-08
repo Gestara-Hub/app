@@ -1,4 +1,4 @@
-import type { OnlinePaymentSettings } from "@gestarahub/contracts";
+import type { AuditChange, OnlinePaymentSettings } from "@gestarahub/contracts";
 import { readOp, writeOp, persistLocal } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { auditLogService } from "../audit/auditLogService";
@@ -10,6 +10,28 @@ import type { UpdateOnlinePaymentSettings } from "./onlinePaymentRules";
 import { logError } from "@/lib/log";
 
 /** Configuracao de Recebimentos online do espaco. */
+const yesNo = (v: boolean | undefined) => (v ? "Sim" : "Não");
+const methodsLabel = (m: OnlinePaymentSettings["acceptedMethods"]) =>
+  m ? [m.pix && "Pix", m.card && "Cartão", m.boleto && "Boleto"].filter(Boolean).join(", ") || "Nenhuma" : "Todas";
+
+/** Campos da configuracao que entram na Auditoria quando mudam. */
+function onlineSettingsChanges(before: OnlinePaymentSettings, next: OnlinePaymentSettings): AuditChange[] {
+  const fields: { field: string; label: string; value: (s: OnlinePaymentSettings) => string }[] = [
+    { field: "enabled", label: "Cobrança online", value: (s) => (s.enabled ? "Ligada" : "Desligada") },
+    { field: "pixKey", label: "Chave Pix", value: (s) => (s.pixKey ? "Cadastrada" : "Sem chave") },
+    { field: "defaultExpiresInMinutes", label: "Validade do código (minutos)", value: (s) => String(s.defaultExpiresInMinutes ?? 1440) },
+    { field: "passFeeToCustomer", label: "Repassar taxa ao aluno", value: (s) => yesNo(s.passFeeToCustomer) },
+    { field: "passFeePix", label: "Repassar taxa no Pix", value: (s) => yesNo(s.passFeePix) },
+    { field: "passFeeCard", label: "Repassar taxa no cartão", value: (s) => yesNo(s.passFeeCard) },
+    { field: "passFeeBoleto", label: "Repassar taxa no boleto", value: (s) => yesNo(s.passFeeBoleto) },
+    { field: "passFeeChoice", label: "Repassar taxa na escolha do aluno", value: (s) => yesNo(s.passFeeChoice) },
+    { field: "acceptedMethods", label: "Formas aceitas", value: (s) => methodsLabel(s.acceptedMethods) },
+  ];
+  return fields
+    .map((f) => ({ field: f.field, label: f.label, before: f.value(before), after: f.value(next) }))
+    .filter((c) => c.before !== c.after);
+}
+
 export const onlineSettingsService = {
   // --- Configuracao -----------------------------------------------------------
   getSettings(): Promise<OnlinePaymentSettings> {
@@ -97,25 +119,21 @@ export const onlineSettingsService = {
         }
       }
 
-      const toggled = before.enabled !== next.enabled;
-      auditLogService.record({
-        action: "updated",
-        target: { type: "settings", label: "Pagamento online" },
-        predicate: toggled
-          ? `${next.enabled ? "ligou" : "desligou"} a cobrança online`
-          : "atualizou a configuração do pagamento online",
-        changes: toggled
-          ? [
-              {
-                field: "enabled",
-                label: "Cobrança online",
-                before: before.enabled ? "Ligada" : "Desligada",
-                after: next.enabled ? "Ligada" : "Desligada",
-              },
-            ]
-          : undefined,
-        security: true,
-      });
+      // So o que mudou, com antes e depois (antes gravava a cada salvar, mesmo sem
+      // mudanca; revisao da Auditoria de 07/12/2026). A chave Pix nunca aparece.
+      const changes = onlineSettingsChanges(before, next);
+      if (changes.length > 0) {
+        const toggled = before.enabled !== next.enabled;
+        auditLogService.record({
+          action: "updated",
+          target: { type: "settings", label: "Pagamento online" },
+          predicate: toggled
+            ? `${next.enabled ? "ligou" : "desligou"} a cobrança online`
+            : "mudou a configuração do pagamento online",
+          changes,
+          security: true,
+        });
+      }
       return clone(currentSettings());
     });
   },

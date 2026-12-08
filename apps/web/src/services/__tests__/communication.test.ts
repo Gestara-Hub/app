@@ -435,7 +435,8 @@ describe("envio assistido", () => {
       content: "Vence hoje.",
     });
     expect(store.messageLogs[0].id).toBe(log.id);
-    expect(lastAudit()).toContain("abriu no WhatsApp uma mensagem para Maria");
+    // Mensagem a mensagem fica no historico de mensagens, fora da Auditoria (07/12/2026).
+    expect(lastAudit() ?? "").not.toContain("abriu no WhatsApp");
   });
 
   it("funciona no gratis e tambem no Pro conectado", async () => {
@@ -535,11 +536,11 @@ describe("envio automatico (oficial)", () => {
     }
   });
 
-  it("Pro conectado envia e audita", async () => {
+  it("Pro conectado envia (o histórico de mensagens guarda, a Auditoria não)", async () => {
     await connectOfficial();
     const log = await communicationService.sendMessage(message({ trigger: "absence_alert", clientId: "cli-1" }));
     expect(log).toMatchObject({ status: "delivered", category: "retention", clientId: "cli-1" });
-    expect(lastAudit()).toBe("Ana Ribeiro enviou mensagem de WhatsApp para Maria");
+    expect(lastAudit() ?? "").not.toContain("enviou mensagem de WhatsApp");
   });
 
   it("mensagem invalida nao sai", async () => {

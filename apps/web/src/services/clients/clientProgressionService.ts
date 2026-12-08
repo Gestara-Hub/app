@@ -238,11 +238,6 @@ export const clientProgressionService = {
         updatedAt: ts,
       };
       store.clients[idx] = updated;
-      auditLogService.record({
-        action: "updated",
-        target: { type: "client", id: updated.id, label: updated.name },
-        predicate: `atualizou o progresso de ${updated.name} (${progression.levelName})`,
-      });
       return clone(clientForActor(updated));
     });
   },

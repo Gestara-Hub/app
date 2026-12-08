@@ -131,8 +131,6 @@ describe("notas: avaliações da turma", () => {
     expect((await gradesService.listClassAssessments(group.id)).assessments).toHaveLength(0);
     expect(summaries()).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("criou a avaliação Prova 1 da turma Inglês Turma A"),
-        expect.stringContaining("editou a avaliação Prova final"),
         expect.stringContaining("excluiu a avaliação Prova final"),
       ]),
     );

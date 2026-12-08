@@ -1,9 +1,7 @@
-import type { AttendanceStatus, ClassGroup, DateISO, Id } from "@gestarahub/contracts";
-import { format, parseISO } from "date-fns";
+import type { AttendanceStatus, Id } from "@gestarahub/contracts";
 import { store } from "@/services/world/store";
-import { auditLogService } from "../audit/auditLogService";
 import { hasPackageUsage, syncPackageUsage } from "../billing";
-import { studentName, parseSessionId } from "./classShared";
+import { parseSessionId } from "./classShared";
 import { buildRoster, paysWithPackage } from "./classViews";
 
 /**
@@ -25,36 +23,5 @@ export function syncAttendanceUsage(sessionId: Id, studentId: Id, status?: Atten
     modalityId: g.modalityId,
     date: p.date,
     status: byPackage ? status : undefined,
-  });
-}
-
-const ATTENDANCE_WORD: Record<AttendanceStatus, string> = {
-  present: "presença",
-  absent: "falta",
-  justified: "falta justificada",
-};
-
-/**
- * Chamada so entra na Auditoria quando mexe no pacote (gasta ou devolve
- * aula): marcar presenca o dia todo encheria o registro.
- */
-export function auditPackageUsage(
-  usage: ReturnType<typeof syncAttendanceUsage>,
-  g: ClassGroup,
-  date: DateISO,
-  studentId: Id,
-  status?: AttendanceStatus,
-) {
-  if (usage !== "added" && usage !== "reverted") return;
-  const name = studentName(studentId);
-  const mark = status ? ATTENDANCE_WORD[status] : "chamada desfeita";
-  const when = `${mark} em ${g.name}, ${format(parseISO(date), "dd/MM")}`;
-  auditLogService.record({
-    action: "updated",
-    target: { type: "client", id: studentId, label: name },
-    predicate:
-      usage === "added"
-        ? `descontou 1 aula do pacote de ${name} (${when})`
-        : `devolveu 1 aula ao pacote de ${name} (${when})`,
   });
 }

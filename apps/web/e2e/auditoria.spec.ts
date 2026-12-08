@@ -138,7 +138,7 @@ test.describe("eventos das ações principais", () => {
     await expect(page.getByText("1 evento registrado")).toBeVisible();
   });
 
-  test("avaliação criada e modelo de certificado salvo (Pro)", async ({ page }) => {
+  test("modelo de certificado salvo entra; avaliação criada fica fora (Pro)", async ({ page }) => {
     test.slow();
     await seedAudit(page, (t) => {
       t.organization.subscription = { tier: "pro" };
@@ -161,8 +161,9 @@ test.describe("eventos das ações principais", () => {
     await waitWorld(page, ORG, hasLog("atualizou o modelo de certificado"));
 
     await page.goto("/audit");
-    await expect(auditRow(page, "Ana Ribeiro criou a avaliação Prova oral da turma Inglês Noite")).toContainText("Avaliação");
     await expect(auditRow(page, "Ana Ribeiro atualizou o modelo de certificado")).toBeVisible();
+    // Criar avaliação é operação do dia a dia: fora da Auditoria desde 07/12/2026.
+    await expect(page.getByText("criou a avaliação Prova oral")).toHaveCount(0);
   });
 
 });
