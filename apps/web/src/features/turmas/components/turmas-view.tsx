@@ -23,6 +23,7 @@ import {
   type ListItemAction,
 } from "@/components/shared/list-item-actions-menu";
 import {
+  Ban,
   Calendar,
   CalendarRange,
   Clock,
@@ -51,7 +52,7 @@ import {
 } from "@/components/shared/list";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@gestarahub/core/api-error";
-import { formatCents, plural } from "@gestarahub/core/format";
+import { formatCents } from "@gestarahub/core/format";
 import { classBillingMode } from "@gestarahub/core/billing";
 import type {
   ClassBillingMode,
@@ -74,6 +75,7 @@ import {
   modalityColorMap,
   type ModalityColor,
 } from "../modality-colors";
+import { CancelClassDrawer } from "./cancel-class-drawer";
 import { TurmaFormDrawer } from "./turma-form-drawer";
 import { SetupCompleteDialog } from "./setup-complete-dialog";
 
@@ -293,6 +295,7 @@ function buildTurmaActions({
   onEdit,
   onDuplicate,
   onDeactivate,
+  onCancelClass,
   onReactivate,
 }: {
   turma: ClassGroupView;
@@ -303,6 +306,7 @@ function buildTurmaActions({
   onEdit: () => void;
   onDuplicate: () => void;
   onDeactivate: () => void;
+  onCancelClass: () => void;
   onReactivate: () => void;
 }): ListItemAction[] {
   const isActive = turma.status === "active";
@@ -347,7 +351,17 @@ function buildTurmaActions({
         // Nova turma com os dados desta (ativa ou inativa), sem alunos nem aulas.
         onSelect: onDuplicate,
       },
-      isActive
+      // Com alunos ativos a turma nao inativa (o servidor recusa): cancela, com o
+      // plano e as cobrancas de cada aluno perguntados. Curso terminado so inativa.
+      isActive && turma.enrolledCount > 0 && !turma.isEnded
+        ? {
+            key: "cancel-class",
+            label: "Cancelar turma",
+            icon: <Ban className="size-4" />,
+            onSelect: onCancelClass,
+            destructive: true,
+          }
+        : isActive
         ? {
             key: "inactivate",
             label: "Inativar",
@@ -374,6 +388,7 @@ function TurmaRow({
   onEdit,
   onDuplicate,
   onDeactivate,
+  onCancelClass,
   onReactivate,
 }: {
   turma: ClassGroupView;
@@ -382,6 +397,7 @@ function TurmaRow({
   onEdit: (turma: ClassGroupView) => void;
   onDuplicate: (turma: ClassGroupView) => void;
   onDeactivate: (turma: ClassGroupView) => void;
+  onCancelClass: (turma: ClassGroupView) => void;
   onReactivate: (turma: ClassGroupView) => void;
 }) {
   const router = useAppRouter();
@@ -403,6 +419,7 @@ function TurmaRow({
     onEdit: () => onEdit(turma),
     onDuplicate: () => onDuplicate(turma),
     onDeactivate: () => onDeactivate(turma),
+    onCancelClass: () => onCancelClass(turma),
     onReactivate: () => onReactivate(turma),
   });
 
@@ -473,6 +490,7 @@ function TurmaCard({
   onEdit,
   onDuplicate,
   onDeactivate,
+  onCancelClass,
   onReactivate,
 }: {
   turma: ClassGroupView;
@@ -481,6 +499,7 @@ function TurmaCard({
   onEdit: (turma: ClassGroupView) => void;
   onDuplicate: (turma: ClassGroupView) => void;
   onDeactivate: (turma: ClassGroupView) => void;
+  onCancelClass: (turma: ClassGroupView) => void;
   onReactivate: (turma: ClassGroupView) => void;
 }) {
   const router = useAppRouter();
@@ -503,6 +522,7 @@ function TurmaCard({
     onEdit: () => onEdit(turma),
     onDuplicate: () => onDuplicate(turma),
     onDeactivate: () => onDeactivate(turma),
+    onCancelClass: () => onCancelClass(turma),
     onReactivate: () => onReactivate(turma),
   });
 
@@ -677,6 +697,9 @@ export function TurmasView({
   const [createdTurmaForEnroll, setCreatedTurmaForEnroll] = useState<ClassGroupView | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [deactivatingTurma, setDeactivatingTurma] = useState<ClassGroupView | null>(null);
+  // Com alunos ativos a turma nao inativa: "Cancelar turma" abre a gaveta que
+  // pergunta o plano e as cobrancas de todos e inativa a turma (08/12/2026).
+  const [cancelingTurma, setCancelingTurma] = useState<ClassGroupView | null>(null);
   const [editingTurma, setEditingTurma] = useState<ClassGroupView | null>(null);
   const [duplicatingTurma, setDuplicatingTurma] = useState<ClassGroupView | null>(null);
   const shownDuplicatingTurma = useRetainedValue(duplicatingTurma);
@@ -752,23 +775,6 @@ export function TurmasView({
   };
 
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
-  // Com alunos ativos, inativar fica bloqueado (25/11/2026; o servidor tambem recusa):
-  // a turma em andamento so sai depois de mudar os alunos de turma ou encerrar as
-  // matriculas. Curso que ja terminou inativa livre.
-  const requestDeactivate = async (turma: ClassGroupView) => {
-    if (turma.enrolledCount > 0 && !turma.isEnded) {
-      const open = await confirmAction({
-        title: "Ainda não dá para inativar",
-        description: `“${turma.name}” tem ${plural(turma.enrolledCount, "aluno ativo", "alunos ativos")}. Mude os alunos de turma ou encerre a matrícula de cada um. Depois, inative a turma.`,
-        confirmLabel: "Abrir turma",
-        cancelLabel: "Fechar",
-        variant: "default",
-      });
-      if (open) router.push(`/classes/${turma.id}`);
-      return;
-    }
-    setDeactivatingTurma(turma);
-  };
   const handleReactivate = async (turma: ClassGroupView) => {
     if (
       !(await confirmAction({
@@ -892,6 +898,8 @@ export function TurmasView({
         onConfirm={handleDeactivate}
       />
 
+      <CancelClassDrawer classGroup={cancelingTurma} onOpenChange={(open) => !open && setCancelingTurma(null)} />
+
       <div className="space-y-4">
         {/* Barra de Filtros */}
         <div className="space-y-2.5">
@@ -1001,7 +1009,8 @@ export function TurmasView({
                 canManage={canManage}
                 onEdit={setEditingTurma}
                 onDuplicate={setDuplicatingTurma}
-                onDeactivate={requestDeactivate}
+                onDeactivate={setDeactivatingTurma}
+                onCancelClass={setCancelingTurma}
                 onReactivate={handleReactivate}
               />
             ))}
@@ -1037,7 +1046,8 @@ export function TurmasView({
                 canManage={canManage}
                 onEdit={setEditingTurma}
                 onDuplicate={setDuplicatingTurma}
-                onDeactivate={requestDeactivate}
+                onDeactivate={setDeactivatingTurma}
+                onCancelClass={setCancelingTurma}
                 onReactivate={handleReactivate}
               />
             ))}

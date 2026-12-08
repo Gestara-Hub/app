@@ -93,4 +93,12 @@ Guia: /classes
 + botão "Ações de": Abra o menu da turma.
 + item "Inativar": Escolha esta opção para a turma sair das novas matrículas.
 + botão "Inativar": Confirme. Para voltar, use "Reativar" no menu.
-No menu ⋮ da turma. Turma inativa não aparece para novas matrículas.
+No menu ⋮ da turma. Turma inativa não aparece para novas matrículas. Com alunos ativos, o menu mostra "Cancelar turma" no lugar de "Inativar".
+
+## Cancelar uma turma
+Resumo: Encerra todas as matrículas e inativa a turma de uma vez.
+Guia: /classes
++ botão "Ações de": Abra o menu da turma.
++ item "Cancelar turma": Aparece na turma que tem alunos ativos.
++ botão "Cancelar turma": Responda as perguntas e confirme.
+No menu ⋮ da turma, escolha "Cancelar turma". A janela mostra os alunos e pergunta, sem nada marcado, o que fazer com o plano de quem não fica em outra turma, com as cobranças futuras e vencidas e com o que já foi pago. As respostas valem para todos. Ao confirmar, os alunos saem, a lista de espera é limpa e a turma fica inativa, com o histórico guardado. Se escolher estornar, o estorno abre em seguida, um pagamento por vez. Para manter os alunos, use "Mudar de turma" antes.

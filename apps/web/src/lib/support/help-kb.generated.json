@@ -3325,7 +3325,7 @@
     "article": "Turmas e matrículas",
     "title": "Inativar e reativar uma turma",
     "route": "/classes",
-    "text": "No menu ⋮ da turma. Turma inativa não aparece para novas matrículas.",
+    "text": "No menu ⋮ da turma. Turma inativa não aparece para novas matrículas. Com alunos ativos, o menu mostra \"Cancelar turma\" no lugar de \"Inativar\".",
     "guide": {
       "route": "/classes",
       "steps": [
@@ -3343,6 +3343,34 @@
           "kind": "botão",
           "label": "Inativar",
           "text": "Confirme. Para voltar, use \"Reativar\" no menu."
+        }
+      ]
+    }
+  },
+  {
+    "id": "turmas-e-matriculas#cancelar-uma-turma",
+    "article": "Turmas e matrículas",
+    "title": "Cancelar uma turma",
+    "route": "/classes",
+    "text": "No menu ⋮ da turma, escolha \"Cancelar turma\". A janela mostra os alunos e pergunta, sem nada marcado, o que fazer com o plano de quem não fica em outra turma, com as cobranças futuras e vencidas e com o que já foi pago. As respostas valem para todos. Ao confirmar, os alunos saem, a lista de espera é limpa e a turma fica inativa, com o histórico guardado. Se escolher estornar, o estorno abre em seguida, um pagamento por vez. Para manter os alunos, use \"Mudar de turma\" antes.",
+    "summary": "Encerra todas as matrículas e inativa a turma de uma vez.",
+    "guide": {
+      "route": "/classes",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Ações de",
+          "text": "Abra o menu da turma."
+        },
+        {
+          "kind": "item",
+          "label": "Cancelar turma",
+          "text": "Aparece na turma que tem alunos ativos."
+        },
+        {
+          "kind": "botão",
+          "label": "Cancelar turma",
+          "text": "Responda as perguntas e confirme."
         }
       ]
     }

@@ -369,9 +369,9 @@ Antes, mudar o valor do curso depois de matricular deixava as parcelas no valor 
 - **Cobrança travada com matrícula ativa** (27/11/2026; até então travava na 1ª matrícula, mesmo cancelada): forma de cobrança, plano da turma, valor e parcelas do curso e, no curso, as datas de início e fim. Nome, instrutor, horários, vagas, modalidade e aula avulsa seguem editáveis. No formulário, os campos ficam desabilitados com o aviso "Já há alunos matriculados. Para mudar a cobrança, duplique a turma." e o botão **Duplicar turma**. O servidor também recusa (`lockedBillingChanges` em `classValidation.ts`; `billingLocks` em `classViews.ts`; `ClassGroupView.billingLocked`).
 - **Sem aluno ativo, a cobrança libera** (27/11/2026, decidido com o dono): mudar não afeta ninguém. As cobranças já geradas guardam o próprio valor, as aulas passadas e as chamadas ficam como estão (as aulas saem dos horários e datas da turma; o horário antigo segue guardado em `scheduleHistory`), e o pacote já gasto continua gasto.
 - **Datas do curso** seguem travadas depois que o curso começou com alunos (`ClassGroupView.courseDatesLocked`): mudar o início ou o fim tiraria do período as aulas que já tiveram chamada. Aviso: "O curso já teve aulas. Para uma nova turma, duplique." Curso que ainda não começou libera as datas também.
-- **Inativar com alunos ativos é bloqueado** (decisão do dono: bloquear de vez), com ou sem aulas dadas: "A turma já teve N aulas e tem M alunos ativos. Mude os alunos de turma ou encerre a matrícula de cada um antes de inativar." Na lista, a confirmação vira "Ainda não dá para inativar", com "Abrir turma". Curso que já terminou inativa livre (os alunos fizeram o curso). Sem alunos ativos, inativa como antes.
+- **Inativar com alunos ativos é bloqueado** (decisão do dono: bloquear de vez), com ou sem aulas dadas. O caminho é mudar os alunos de turma ou **Cancelar turma** (08/12/2026, abaixo): na lista, a turma com alunos ativos mostra "Cancelar turma" no lugar de "Inativar". O servidor segue recusando o inativar direto: "A turma já teve N aulas e tem M alunos ativos. Mude os alunos de turma ou cancele a turma." Curso que já terminou inativa livre (os alunos fizeram o curso). Sem alunos ativos, inativa como antes.
 - **Duplicar turma** (menu ⋮ da lista e do detalhe, ativa ou inativa): abre "Nova turma" preenchida com nome "(cópia)", modalidade, instrutor, horários, vagas, forma de cobrança, valor, parcelas e aula avulsa. Não copia alunos, aulas, chamadas nem cobranças; data de início nova e fim do curso em branco. É o caminho para "mudar o valor": nova turma com o valor novo.
-- **Para depois** (em `docs/pendencias.md`): "Cancelar a turma" que não começou. A devolução por aluno ao cancelar a matrícula saiu em 27/11/2026 (abaixo).
+- "Cancelar turma" saiu em 08/12/2026 e a devolução por aluno ao cancelar a matrícula, em 27/11/2026 (as duas abaixo).
 
 ### Cancelar matrícula: plano e cobranças (27/11/2026, decidido com o dono)
 
@@ -388,6 +388,21 @@ Antes, cancelar a matrícula numa turma de mensalidade não mexia em nada: a men
 - Quem cancela matrícula sem cuidar das cobranças vê o aviso de antes e o dinheiro não muda (no curso, as futuras saem pela regra antiga). O servidor recusa escolhas de quem não tem `billing:manage`.
 - **Auditoria:** "cancelou a matrícula de Pedro na turma Judô (encerrou o plano e cancelou 2 cobranças)".
 - Código: `previewCancelEnrollments` e `cancelEnrollment(id, motivo, escolhas)` em `enrollmentsService.ts`, regra em `services/classes/enrollmentCancellation.ts`, perguntas em `cancelEnrollmentQuestions` (`@gestarahub/core/billing`), gaveta `cancel-enrollment-drawer.tsx`.
+
+### Cancelar turma (08/12/2026, decidido com o dono)
+
+Antes, tirar do ar uma turma com alunos pedia três passos: "Selecionar alunos", "Cancelar matrícula" em lote e, depois, "Inativar". A decisão de 25/11/2026 previa a ação só para a turma que não começou e cancelava sozinha as cobranças em aberto.
+
+- **Decisão:** "Cancelar turma" vale para **qualquer turma ativa com alunos** (em andamento ou não), menos o curso que já terminou (esse só inativa). Por quê: a gaveta "Cancelar matrícula" já pergunta o plano, as cobranças e o estorno de cada aluno, então nada é cancelado sem resposta e o limite "que não começou" deixou de ser necessário.
+- **Onde:** menu ⋮ da turma (lista e tela da turma), em vermelho, para quem gere turmas (`classes:manage`). Na lista, entra no lugar de "Inativar" enquanto houver alunos ativos.
+- **Gaveta:** a mesma de "Cancelar matrícula", com o título "Cancelar turma", a lista dos alunos e as mesmas perguntas (plano de quem não fica em outra turma, cobranças futuras, vencidas ou em uso e o que já foi pago), sem nada marcado. As respostas valem para todos. Em turma que não é curso, lembra: "Quer manter os alunos? Use "Mudar de turma" antes de cancelar."
+- **O que grava, numa operação só (tudo ou nada):** confere as respostas de todos antes de mexer no primeiro; encerra as matrículas ativas com o motivo "Turma cancelada"; aplica as escolhas (cobrança cancelada sai como "Encerrado" pelo sistema, motivo "Turma cancelada", com o Pix ou link em aberto); tira quem estava na lista de espera; cancela as reservas futuras (e a avulsa em aberto delas); inativa a turma.
+- **Estorno:** escolhido "Estornar", a janela do estorno abre em seguida, um pagamento por vez (doc 15 "Estorno de pagamento").
+- **Depois:** a turma fica **inativa**, com o histórico de aulas e chamadas. Não há situação "Cancelada" (obrigaria a revisar cada conta que lê ativa ou inativa); "Reativar" traz a turma de volta sem os alunos.
+- Quem não cuida das cobranças (`billing:manage`) cancela sem as perguntas: no curso, as parcelas futuras saem (regra antiga); o resto não muda.
+- **Auditoria:** uma linha só, "cancelou a turma Judô (encerrou 8 matrículas, encerrou 3 planos e cancelou 5 cobranças)".
+- **Alternativas rejeitadas:** só a turma que não começou (deixava a turma em andamento nos três passos); liberar o "Inativar" com alunos (as matrículas e as cobranças voltariam a ficar abertas numa turma parada).
+- Código: `classGroupsService.cancelClass(id, escolhas)` (`services/classes/classGroupsService.ts`), conferência em `assertCancelChoices` (`enrollmentCancellation.ts`), gaveta `cancel-class-drawer.tsx` sobre `CancelEnrollmentForm`, hook `useCancelClass`, contrato `CancelClassResult`. Testes: `services/__tests__/class-cancel.test.ts`.
 
 ## Pacote de aulas na turma e na aula (14/10/2026)
 
@@ -411,7 +426,7 @@ Menos informação por vez: na tela fica o que se usa toda vez; o resto vai para
 
 **Turma**
 - Cabeçalho: uma linha (modalidade quando o nome da turma não a contém, horários, instrutor, cobrança curta e vagas): "Seg 08:00 · Profissional 1 · Curso até 18/12 · 4 de 10 vagas" ("Turma lotada" quando cheia; "Curso encerrado em 18/12"; "Pacote de aulas"; "Plano {nome}"). Preço e parcelas ficam em "Editar turma".
-- Menu ⋮: "Editar turma", "Selecionar alunos" (liga a seleção em lote, com barra fixa "Todos", "Cancelar", "Mudar de turma" desde 13/11/2026 e "Cancelar matrícula") e "Ver aulas no calendário". O ⋮ de cada aluno também tem "Mudar de turma" ([product/30](30-graduacao-em-grupo-e-troca-de-turma.md) §2). "Matricular alunos" segue como botão principal (largura toda no celular).
+- Menu ⋮: "Editar turma", "Selecionar alunos" (liga a seleção em lote, com barra fixa "Todos", "Cancelar", "Mudar de turma" desde 13/11/2026 e "Cancelar matrícula") e "Ver aulas no calendário" e, com alunos ativos, "Cancelar turma" (08/12/2026). O ⋮ de cada aluno também tem "Mudar de turma" ([product/30](30-graduacao-em-grupo-e-troca-de-turma.md) §2). "Matricular alunos" segue como botão principal (largura toda no celular).
 - **Atalho da aula:** "Hoje 08:00 · Fazer chamada ›" (sem permissão de chamada: "Ver aula"); sem aula hoje, "Próxima aula Seg, 20/10, 08:00 · Ver aula ›". Hoje com mais de uma aula: a que já começou mais recente, senão a primeira (`pickNextSession`, `features/turmas/next-session.ts`). Aula cancelada não conta; procura nos próximos 14 dias.
 - Abas só quando há lista de espera (a aba aparece com alguém nela) ou avaliações; "Matriculados" virou "Alunos". Busca a partir de 9 alunos.
 - Linha: nome e nível em texto; **alertas só quando pedem atenção**: "Presença baixa" (abaixo de 75%), "Pagamento atrasado" (com `billing:view`), "Última aula do pacote" e "Sem pacote"; mais "Pacote" (mensalidade paga com pacote) e "Concluído". Tocar abre a ficha (com `clients:view`). Saíram avatar, telefone, "desde", o percentual de presença e a caixa "Selecionar todos".

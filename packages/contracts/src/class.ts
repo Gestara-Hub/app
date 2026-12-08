@@ -223,6 +223,16 @@ export interface CancelEnrollmentChoices {
 }
 
 /**
+ * Cancelar a turma (08/12/2026, doc product/11 "Cancelar turma"): encerra todas
+ * as matriculas ativas com as mesmas escolhas e inativa a turma, de uma vez.
+ */
+export interface CancelClassResult {
+  canceledEnrollments: number;
+  plansEnded: number;
+  canceledCharges: number;
+}
+
+/**
  * `course` e obrigatorio quando a turma e um curso (ignorado nas demais).
  * `paysWithPackage` so vale em turma de mensalidade. Na rematricula do curso,
  * `cancelOpenCourseCharges` cancela as parcelas em aberto (vencidas ou nao) das

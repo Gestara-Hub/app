@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Ban,
   GraduationCap,
   ListChecks,
   Lock,
@@ -92,6 +93,7 @@ import {
 import { useCharges } from "../hooks/use-billing";
 import { pickNextSession } from "../next-session";
 import { useStudentPackages } from "../hooks/use-packages";
+import { CancelClassDrawer } from "./cancel-class-drawer";
 import { CancelEnrollmentDrawer, RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
 import { slotsSummary } from "./turmas-view";
 import { EnrollStudentsDialog } from "./enroll-students-dialog";
@@ -262,6 +264,8 @@ export function TurmaDetailView({
       setRefundQueue((queue) => (queue.some((r) => r.chargeId === chargeId) ? queue.filter((r) => r.chargeId !== chargeId) : queue)),
     [],
   );
+  // Cancelar a turma inteira (08/12/2026): a mesma gaveta, para todos os alunos ativos.
+  const [cancelClassOpen, setCancelClassOpen] = useState(false);
   const [promoteCourseEntry, setPromoteCourseEntry] = useState<WaitlistEntryView | null>(null);
   // Selecao em lote: so quando pedida em "Selecionar alunos" (menu do cabecalho).
   const [selecting, setSelecting] = useState(false);
@@ -527,6 +531,22 @@ export function TurmaDetailView({
             onSelect: () => {
               if (hasCertificates && serverDocuments) openServerDocument(`/api/documents/certificates/class/${turma.id}`, "certificados.pdf");
               else router.push(`/classes/${turma.id}/certificates`);
+            },
+          },
+        ]
+      : []),
+    // Com alunos ativos a turma nao inativa: cancela (encerra as matriculas, com o
+    // plano e as cobrancas perguntados, e inativa). Curso terminado so inativa.
+    ...(canEditTurma && !isInactive && enrolledCount > 0 && !turma.isEnded
+      ? [
+          {
+            key: "cancel-class",
+            label: "Cancelar turma",
+            icon: <Ban className="size-4" />,
+            destructive: true,
+            onSelect: () => {
+              if (selecting) stopSelecting();
+              setCancelClassOpen(true);
             },
           },
         ]
@@ -1150,6 +1170,12 @@ export function TurmaDetailView({
         onDone={finishCancel}
       />
       <RefundQueue queue={refundQueue} onDone={nextRefund} />
+      <CancelClassDrawer
+        classGroup={cancelClassOpen ? turma : null}
+        onOpenChange={(open) => {
+          if (!open) setCancelClassOpen(false);
+        }}
+      />
     </>
   );
 }

@@ -24,7 +24,7 @@ import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCharges } from "../hooks/use-billing";
-import { useCancelEnrollment, useCancelEnrollmentPreview } from "../hooks/use-turmas";
+import { useCancelClass, useCancelEnrollment, useCancelEnrollmentPreview } from "../hooks/use-turmas";
 import { RefundChargeDialog } from "./refund-charge-dialog";
 
 /**
@@ -135,19 +135,26 @@ function ChargeList({ items, showName, extra }: { items: Listed[]; showName: boo
 interface FormProps {
   rows: EnrollmentView[];
   className: string;
+  /**
+   * Cancelar a turma inteira (08/12/2026, doc product/11 "Cancelar turma"): as
+   * mesmas perguntas para todos os alunos ativos e a turma sai inativada, numa
+   * gravacao so (tudo ou nada). `canMove`: a turma aceita "Mudar de turma".
+   */
+  wholeClass?: { id: Id; canMove: boolean };
   onClose: () => void;
   onDone: (result: { done: Id[]; refunds: RefundTarget[] }) => void;
 }
 
-function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
+export function CancelEnrollmentForm({ rows, className, wholeClass, onClose, onDone }: FormProps) {
   const can = useCan();
   const manageMoney = can("billing:manage");
   const ids = useMemo(() => rows.map((r) => r.id), [rows]);
   const preview = useCancelEnrollmentPreview(ids, manageMoney);
   const previews = useMemo(() => preview.data ?? [], [preview.data]);
   const cancelMut = useCancelEnrollment();
+  const cancelClassMut = useCancelClass();
   const [running, setRunning] = useState(false);
-  const isPending = running || cancelMut.isPending;
+  const isPending = running || cancelMut.isPending || cancelClassMut.isPending;
   useReportDialogSaving(isPending);
 
   const single = rows.length === 1;
@@ -187,13 +194,28 @@ function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
   const usedPeriodPending = plan === "end" && withPlan.some((p) => p.plan?.chargesUsedPeriod);
   const asksOverdue = overdue.length > 0 || usedPeriodPending;
   const asksSomething = withPlan.length > 0 || future.length > 0 || asksOverdue || paid.length > 0;
-  const loading = manageMoney && preview.isPending;
+  // Sem matriculas (turma esvaziada com a gaveta aberta) nao ha previa a esperar.
+  const loading = manageMoney && ids.length > 0 && preview.isPending;
   const continuing = previews.filter((p) => !p.plan && p.otherClassNames.length > 0);
 
   const submit = form.handleSubmit(async (values) => {
     const choices: CancelEnrollmentChoices | undefined = manageMoney
       ? { plan: values.plan, futureCharges: values.futureCharges, overdueCharges: values.overdueCharges }
       : undefined;
+    if (wholeClass) {
+      try {
+        await cancelClassMut.mutateAsync({ id: wholeClass.id, choices });
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Não foi possível cancelar a turma."));
+        return;
+      }
+      const refunds: RefundTarget[] =
+        values.paid === "refund" ? paid.map((p) => ({ chargeId: p.chargeId, studentId: p.studentId })) : [];
+      toast.success(refunds.length > 0 ? "Turma cancelada. Agora, o estorno." : "Turma cancelada.");
+      onDone({ done: ids, refunds });
+      onClose();
+      return;
+    }
     setRunning(true);
     const done: Id[] = [];
     let lastError: unknown;
@@ -229,23 +251,37 @@ function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
   });
 
   // O nome fica so no cabecalho (27/11/2026: repetia em cada frase).
-  const intro = single ? "Sai da turma e da chamada." : "Saem da turma e da chamada.";
+  const intro = wholeClass
+    ? rows.length === 0
+      ? "A turma é inativada."
+      : `A turma é inativada e ${single ? "o aluno sai" : `os ${rows.length} alunos saem`} dela.`
+    : single
+      ? "Sai da turma e da chamada."
+      : "Saem da turma e da chamada.";
+  const title = wholeClass
+    ? "Cancelar turma"
+    : single
+      ? "Cancelar matrícula"
+      : `Cancelar ${plural(rows.length, "matrícula", "matrículas")}`;
+  const submitLabel = wholeClass
+    ? "Cancelar turma"
+    : single
+      ? "Cancelar matrícula"
+      : `Cancelar ${pluralWord(rows.length, "matrícula", "matrículas")}`;
 
   return (
     <>
       <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">
-          {single ? "Cancelar matrícula" : `Cancelar ${plural(rows.length, "matrícula", "matrículas")}`}
-        </SheetTitle>
+        <SheetTitle className="text-lg font-semibold text-foreground">{title}</SheetTitle>
         <SheetDescription className="text-sm text-muted-foreground">
-          {single ? `${rows[0].studentName} · ${className}` : className}
+          {single && !wholeClass ? `${rows[0].studentName} · ${className}` : className}
         </SheetDescription>
       </SheetHeader>
 
       <FormProvider {...form}>
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogBody className="space-y-5">
-            {!single ? (
+            {rows.length > 0 && (wholeClass || !single) ? (
               <p className="min-w-0 break-words rounded-lg border bg-muted/40 px-3 py-2 text-sm text-foreground">
                 {rows.map((r) => r.studentName).join(", ")}
               </p>
@@ -253,9 +289,15 @@ function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
 
             {!manageMoney ? (
               <p className="text-sm text-muted-foreground">
-                {single
-                  ? cancelEnrollmentText(rows[0])
-                  : "Os alunos saem da turma e deixam de contar nas vagas. O histórico de presença é mantido. As cobranças não mudam."}
+                {wholeClass
+                  ? `${intro} O histórico de presença fica. ${
+                      rows.some((r) => r.course && !r.isCompleted)
+                        ? "As parcelas futuras do curso são canceladas; as outras cobranças não mudam."
+                        : "As cobranças não mudam."
+                    }`
+                  : single
+                    ? cancelEnrollmentText(rows[0])
+                    : "Os alunos saem da turma e deixam de contar nas vagas. O histórico de presença é mantido. As cobranças não mudam."}
               </p>
             ) : loading ? (
               <p className="text-sm text-muted-foreground" role="status">
@@ -363,6 +405,11 @@ function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
                 ) : null}
               </>
             )}
+            {wholeClass?.canMove && rows.length > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Quer manter os alunos? Use &ldquo;Mudar de turma&rdquo; antes de cancelar.
+              </p>
+            ) : null}
           </DialogBody>
 
           <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border/40 bg-background p-6 pt-4 sm:flex sm:justify-end">
@@ -372,7 +419,7 @@ function CancelEnrollmentForm({ rows, className, onClose, onDone }: FormProps) {
               </Button>
             </SheetClose>
             <Button type="submit" variant="destructive" disabled={isPending || loading || preview.isError}>
-              {isPending ? "Cancelando..." : single ? "Cancelar matrícula" : `Cancelar ${pluralWord(rows.length, "matrícula", "matrículas")}`}
+              {isPending ? "Cancelando..." : submitLabel}
             </Button>
           </div>
         </form>

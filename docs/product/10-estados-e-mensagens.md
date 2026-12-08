@@ -233,6 +233,8 @@ Todas usam dialogo com titulo, corpo e botoes. Implementacao em `components/shar
 | Lista de espera duplicada | `VALIDATION` | "Aluno já está na lista de espera." |
 | Avulso ja reservado / ja matriculado | `VALIDATION` | "Aluno já reservou esta aula." / "Aluno já está matriculado nesta turma." |
 | Inativar turma ja inativa | `VALIDATION` | "Turma já foi inativada." |
+| Inativar turma com alunos ativos | `VALIDATION` | "A turma tem 3 alunos ativos. Mude os alunos de turma ou cancele a turma." |
+| Cancelar turma de curso que ja terminou | `VALIDATION` | "Esta turma já terminou. Para tirar da lista, inative." |
 
 Formulario de turma: "Informe o nome da turma.", "Selecione a modalidade da turma.", "Selecione o instrutor.", "A capacidade deve ser ao menos 1.", "Informe a data de início.", "Marque ao menos um dia de encontro.", "Horário inválido: informe início e fim (o início deve ser antes do fim).". Plano: "Informe o nome do plano.".
 
@@ -249,6 +251,7 @@ Lista de quais acoes confirmam em [`../frontend/06-decisoes-de-interface.md`](..
 | Reabrir cobranca cancelada | "Reabrir cobrança?" | `billing-view.tsx` |
 | Resetar competencia | "Resetar cobranças da competência" (pagas sao mantidas) | `billing-view.tsx` |
 | Cancelar matricula | Gaveta "Cancelar matrícula" com as perguntas do dinheiro (doc 11) | `cancel-enrollment-drawer.tsx` |
+| Cancelar turma | Gaveta "Cancelar turma": as mesmas perguntas para todos os alunos (doc 11) | `cancel-class-drawer.tsx` |
 | Promover da espera | "Promover da lista de espera?" | `turma-detail-view.tsx` |
 | Remover da espera | "Remover da lista de espera?" | `turma-detail-view.tsx` |
 | Remover avulso/experimental da aula | "Remover da aula?" | `session-detail-view.tsx` |

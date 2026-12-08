@@ -203,6 +203,21 @@ export function useCancelEnrollment() {
   });
 }
 
+/**
+ * Cancelar a turma (doc product/11 "Cancelar turma"): encerra as matriculas
+ * ativas com as mesmas escolhas e inativa a turma, numa gravacao so.
+ */
+export function useCancelClass() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, choices }: { id: Id; choices?: CancelEnrollmentChoices }) => turmasService.cancelClass(id, choices),
+    onSuccess: (_data, { choices }) => {
+      invalidateEnrollmentMoney(qc);
+      if (choices?.plan === "end") qc.invalidateQueries({ queryKey: queryKeys.clients.all });
+    },
+  });
+}
+
 /** O que cancelar as matriculas mexe no dinheiro (a janela pergunta a partir daqui). */
 export function useCancelEnrollmentPreview(enrollmentIds: Id[], enabled: boolean) {
   return useQuery({
