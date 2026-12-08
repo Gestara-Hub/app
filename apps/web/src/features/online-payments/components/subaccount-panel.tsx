@@ -34,7 +34,6 @@ import Link from "next/link";
 import { dateInSpace } from "@gestarahub/core/date";
 import {
   ArrowDownLeft,
-  ArrowUpRight,
   Copy,
   Clock,
   ExternalLink,
@@ -47,7 +46,6 @@ import {
 } from "lucide-react";
 import { formatCents, plural } from "@gestarahub/core/format";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -79,15 +77,16 @@ const RECEIPT_REFUND_BADGE: Record<"refunded" | "refund_in_progress", { label: s
   },
 };
 
-const RECEIPT_STATUS_MAP: Record<
-  string,
-  { label: string; className: string }
-> = {
-  paid: {
-    label: "Pago",
-    className:
-      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  },
+/** Selo da situacao; `plain` = estado normal, mostrado em texto simples. */
+interface StatusBadge {
+  label: string;
+  className: string;
+  plain?: boolean;
+}
+
+const RECEIPT_STATUS_MAP: Record<string, StatusBadge> = {
+  // Estado normal: texto simples, sem selo (08/12/2026). O selo fica para o que pede atencao.
+  paid: { label: "Pago", className: "", plain: true },
   awaiting: {
     label: "Aguardando",
     className:
@@ -105,15 +104,8 @@ const RECEIPT_STATUS_MAP: Record<
   },
 };
 
-const TRANSFER_STATUS_MAP: Record<
-  string,
-  { label: string; className: string }
-> = {
-  DONE: {
-    label: "Concluída",
-    className:
-      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  },
+const TRANSFER_STATUS_MAP: Record<string, StatusBadge> = {
+  DONE: { label: "Concluída", className: "", plain: true },
   PENDING: {
     label: "Agendada",
     className:
@@ -137,14 +129,11 @@ const TRANSFER_STATUS_MAP: Record<
 };
 
 /**
- * Cor da saida de dinheiro (07/12/2026): indigo, longe do verde (entrou), do
- * vermelho (atraso, erro), do ambar (atencao), do azul-claro (aguardando) e do
- * violeta (estorno). So no icone, no selo e no valor, nunca na linha inteira.
+ * Cor da saida de dinheiro: indigo suave, so no valor do saque (08/12/2026:
+ * sem icone nem selo, para a tabela ficar limpa e o saque ainda se distinguir).
  */
 const TRANSFER_TONE = {
-  icon: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
-  badge: "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-  value: "font-semibold text-indigo-600 dark:text-indigo-400",
+  value: "font-medium text-indigo-600/80 dark:text-indigo-300/80",
 };
 
 /** Saque criado e esperando o codigo no Asaas (evento critico). */
@@ -566,14 +555,9 @@ export function SubaccountPanel({
                     {receiptsQuery.data?.listTotals.awaitingCents
                       ? ` · aguardando ${formatCents(receiptsQuery.data.listTotals.awaitingCents)}`
                       : ""}
-                    {receiptsQuery.data?.listTotals.withdrawnCents ? (
-                      <>
-                        {" · "}
-                        <span className="text-indigo-600 dark:text-indigo-400">
-                          sacado {formatCents(receiptsQuery.data.listTotals.withdrawnCents)}
-                        </span>
-                      </>
-                    ) : null}
+                    {receiptsQuery.data?.listTotals.withdrawnCents
+                      ? ` · sacado ${formatCents(receiptsQuery.data.listTotals.withdrawnCents)}`
+                      : ""}
                     {receiptsQuery.data?.transfersUnavailable ? " · saques indisponíveis agora" : ""}
                   </span>
                 )}
@@ -713,7 +697,7 @@ function entryTime(entry: SubaccountHistoryEntry): string {
   return new Date(entryAt(entry)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-function transferBadge(t: TransferMovement): { label: string; className: string } {
+function transferBadge(t: TransferMovement): StatusBadge {
   return (
     (t.needsConfirmation ? TRANSFER_AWAITING_CONFIRMATION_BADGE : TRANSFER_STATUS_MAP[t.status]) ?? {
       label: t.status,
@@ -727,12 +711,20 @@ function transferStopped(t: TransferMovement): boolean {
   return t.status === "CANCELLED" || t.status === "FAILED";
 }
 
-function TransferStatus({ transfer: t }: { transfer: TransferMovement }) {
-  const badge = transferBadge(t);
+/** Situacao: texto simples no estado normal, selo colorido no que pede atencao. */
+function StatusLabel({ badge, title }: { badge: StatusBadge; title?: string }) {
+  if (badge.plain) {
+    return (
+      <span title={title} className="shrink-0 text-xs text-muted-foreground">
+        {badge.label}
+      </span>
+    );
+  }
   return (
     <span
+      title={title}
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none shrink-0",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none",
         badge.className,
       )}
     >
@@ -741,19 +733,14 @@ function TransferStatus({ transfer: t }: { transfer: TransferMovement }) {
   );
 }
 
+function TransferStatus({ transfer: t }: { transfer: TransferMovement }) {
+  return <StatusLabel badge={transferBadge(t)} />;
+}
+
 /** Quem pediu o saque: o nome no GestaraHub ou, sem registro, que foi fora do app. */
 function transferWho(t: TransferMovement): string {
   if (t.requestedByName) return `Pedido por ${t.requestedByName}`;
   return t.hasTime ? "Pedido pelo GestaraHub" : "Sem registro de quem pediu";
-}
-
-/** Seta de saida num circulo indigo. */
-function TransferIcon() {
-  return (
-    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full", TRANSFER_TONE.icon)}>
-      <ArrowUpRight className="size-3" aria-hidden />
-    </span>
-  );
 }
 
 /** Linha de saque no historico (computador), 07/12/2026. */
@@ -763,20 +750,14 @@ function TransferTableRow({ transfer: t, time, actions }: { transfer: TransferMo
       <tr className="hover:bg-muted/30" data-testid="history-transfer">
         <td className="px-3.5 py-2.5 tabular-nums text-muted-foreground">{time}</td>
         <td className="px-3.5 py-2.5">
-          <span className="flex items-center gap-1.5 font-medium text-foreground">
-            <TransferIcon />
-            Saque para sua conta
-          </span>
+          <span className="block font-medium text-foreground">Saque para sua conta</span>
           <span className="block break-words text-[11px] text-muted-foreground">{transferWho(t)}</span>
         </td>
-        <td className="px-3.5 py-2.5">
-          <Badge variant="outline" className={cn("text-[10px] font-normal", TRANSFER_TONE.badge)}>
-            Saque Pix
-          </Badge>
-        </td>
-        <td className="px-3.5 py-2.5 text-right font-medium tabular-nums text-foreground">{formatCents(t.valueCents)}</td>
+        <td className="px-3.5 py-2.5 text-muted-foreground">Pix</td>
+        {/* Saque nao tem bruto: so o que saiu da conta, no liquido (e a tarifa, se houver). */}
+        <td className="px-3.5 py-2.5" />
         <td className="px-3.5 py-2.5 text-right tabular-nums text-muted-foreground">
-          {t.feeCents ? `- ${formatCents(t.feeCents)}` : "—"}
+          {t.feeCents ? `- ${formatCents(t.feeCents)}` : null}
         </td>
         <td
           className={cn(
@@ -806,10 +787,7 @@ function TransferMobileItem({ transfer: t, time, actions }: { transfer: Transfer
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <TransferIcon />
-                  Saque para sua conta
-                </span>
+                <span className="block text-sm font-medium text-foreground">Saque para sua conta</span>
                 <span className="block break-words text-[11px] text-muted-foreground">{transferWho(t)}</span>
               </div>
               <span
@@ -824,7 +802,7 @@ function TransferMobileItem({ transfer: t, time, actions }: { transfer: Transfer
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
               <span className="tabular-nums">{time}</span>
               <span aria-hidden>·</span>
-              <span className="text-indigo-600 dark:text-indigo-400">Saque Pix</span>
+              <span>Pix</span>
             </div>
             <TransferStatus transfer={t} />
           </div>
@@ -856,21 +834,14 @@ function ReceiptTableRow({ r, time, actions }: { r: SubaccountReceiptItem; time:
           <span className="block break-words text-[11px] text-muted-foreground">{r.chargeLabel}</span>
         ) : null}
       </td>
-      <td className="px-3.5 py-2.5">
-        <Badge variant="outline" className="text-[10px] font-normal">
-          {onlinePaymentMethodLabel(r.method, r.paidMethod)}
-        </Badge>
-      </td>
+      <td className="px-3.5 py-2.5 text-muted-foreground">{onlinePaymentMethodLabel(r.method, r.paidMethod)}</td>
       <td className="px-3.5 py-2.5 text-right font-medium tabular-nums text-foreground">
         <div className="flex items-center justify-end gap-1.5">
           <span>{formatCents(r.amountCents)}</span>
           {r.feePassedToCustomer ? (
-            <Badge
-              variant="secondary"
-              className="h-4 px-1 text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-normal"
-            >
-              Repassada
-            </Badge>
+            <span className="text-[10px] font-normal text-muted-foreground" title="A taxa foi repassada ao aluno.">
+              repassada
+            </span>
           ) : null}
         </div>
       </td>
@@ -1036,8 +1007,9 @@ function FeesPopover({ receipt: r }: { receipt: SubaccountReceiptItem }) {
 /** "2026-11-24" -> "24/11". */
 /** Cor do valor liquido: pago em verde, estimativa e estorno sem custo em cinza, custo em vermelho. */
 function receiptNetClass(r: SubaccountReceiptItem): string {
-  if (r.refundStatus) return r.refundCostCents ? "font-medium text-red-600 dark:text-red-400" : "font-medium text-muted-foreground";
-  if (r.status === "paid") return "font-semibold text-emerald-600 dark:text-emerald-400";
+  // Valores na cor do texto (08/12/2026): a cor fica na situacao.
+  if (r.refundStatus) return "font-medium text-muted-foreground";
+  if (r.status === "paid") return "font-medium text-foreground";
   // Codigo em aberto: taxa e liquido ainda sao estimativa.
   if (r.status === "awaiting") return "text-muted-foreground";
   return "font-medium text-muted-foreground line-through opacity-70";
@@ -1052,21 +1024,13 @@ function receiptNetText(r: SubaccountReceiptItem): string {
 
 /** Situacao com o detalhe embaixo (estorno, validade, liberacao ou motivo). */
 function ReceiptStatus({ receipt: r }: { receipt: SubaccountReceiptItem }) {
-  const badge = (r.refundStatus ? RECEIPT_REFUND_BADGE[r.refundStatus] : RECEIPT_STATUS_MAP[r.status]) || {
+  const badge: StatusBadge = (r.refundStatus ? RECEIPT_REFUND_BADGE[r.refundStatus] : RECEIPT_STATUS_MAP[r.status]) || {
     label: r.status,
     className: "border-border/60 bg-muted/50 text-muted-foreground",
   };
   return (
     <div className="flex flex-col items-start gap-1">
-      <span
-        title={r.canceledReason}
-        className={cn(
-          "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none",
-          badge.className,
-        )}
-      >
-        {badge.label}
-      </span>
+      <StatusLabel badge={badge} title={r.canceledReason} />
       {r.refundStatus ? (
         <span className="text-[10px] leading-tight text-muted-foreground">
           {`devolvido ao aluno${r.refundedAt ? ` em ${formatDayMonth(r.refundedAt.slice(0, 10))}` : ""}`}
