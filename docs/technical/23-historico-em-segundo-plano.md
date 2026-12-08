@@ -103,7 +103,7 @@ Sem índice em `subscription_id` de `webhook_events`: todo aviso de cobrança de
 
 ## Revisão completa da Auditoria (07/12/2026)
 
-Varredura de todas as gravações (servidor, navegador, rotinas, webhooks e painel interno), depois de um saque real que não apareceu na Auditoria. Regra que saiu dela: **toda gravação de dinheiro, acesso ou dado pessoal registra no servidor**, com o autor certo (pessoa, "Rotina diária", "Mensagens automáticas", "Rotina de pagamentos online", "Parceiro de pagamentos" ou "Suporte do GestaraHub"). Registrar nunca desfaz nem bloqueia a ação.
+Varredura de todas as gravações (servidor, navegador, rotinas, webhooks e painel interno), depois de um saque real que não apareceu na Auditoria. Regra que saiu dela: **toda gravação de dinheiro, acesso ou dado pessoal registra no servidor**, com o autor certo (pessoa, "Rotina diária", "Parceiro de pagamentos" ou "Suporte do GestaraHub"). Registrar nunca desfaz nem bloqueia a ação.
 
 **Dinheiro que sai (segurança):**
 - Saque: pedido (alvo "Saque", com o tipo da chave Pix, nunca a chave), recusado pelo parceiro e código de confirmação errado (`onlinePayments/moneyOutAudit.ts`, chamado em `balanceActions`). A situação depois do pedido (concluído, falhou, cancelado, bloqueado) chega pelos eventos `TRANSFER_*` do webhook (`onlinePayments/transferWebhook.ts`), que antes eram ignorados.
@@ -112,7 +112,7 @@ Varredura de todas as gravações (servidor, navegador, rotinas, webhooks e pain
 - Situação da conta de recebimento que não seja aprovada (recusada, pendente, em análise) (`accountStatus.saveAccountStatus`) e abertura da conta, com o aceite dos termos (`subaccountActions.setupSubaccountAction`).
 
 **Dinheiro que entra:**
-- Código de pagamento online criado pela página pública da cobrança (autor "Página da cobrança"), cancelado pelo parceiro, cancelado junto com a cobrança, e o resumo dos que venceram (uma linha por espaço e rodada) (`chargeInvoiceActions`, `onlinePaymentsWebhook`, `onlineChargesService.cancelForCharge`, `gatewayCleanup`).
+- Pagamento online confirmado (o código gerado, cancelado, apagado ou vencido saiu na terceira rodada, abaixo).
 - Plano GestaraHub: troca que espera o pagamento da diferença e Pix gerado no checkout (o plano só muda no pagamento, que já registrava), Pix Automático ligado ou desligado (`subscriptionPlan`, `subscriptionCheckoutActions`).
 
 **Acesso (segurança):**
@@ -125,14 +125,31 @@ Varredura de todas as gravações (servidor, navegador, rotinas, webhooks e pain
 - Autorização do menor: confirmada pelo link público (autor "Sistema"), em papel e revogada (com antes e depois).
 - Inscrição pública em evento: consentimentos dados (autorização do menor, WhatsApp). Reserva vencida liberada pela rotina, uma linha por inscrição.
 
-**Mensagens automáticas:** um resumo por espaço e rodada dos lembretes de cobrança e dos parabéns enviados pelo WhatsApp, só com a quantidade (autor "Mensagens automáticas").
+**Segunda rodada (pendências, 07/12/2026):**
+- Piloto de novidade: pôr ou tirar um espaço do piloto aparece na Auditoria do espaço ("Suporte do GestaraHub liberou a novidade..."), pela função `platform.record_pilot_change` (migração 116), além da do painel.
+- Espaço novo ("criou a conta e o espaço", em `createOwnerAccount`) e configuração inicial concluída (nome, área e modalidades, em `persistSetupToBackendAction`).
+- Horário de envio das mensagens automáticas do WhatsApp, com antes e depois (`connectionService.updateConnectionSettings`).
+- Estorno parcial feito no painel do parceiro (`PAYMENT_PARTIALLY_REFUNDED`): só a Auditoria, com o valor somado dos estornos não cancelados; a cobrança continua paga (`auditOnlinePaymentPartialRefund`).
+- Cobrança avulsa encerrada pelo sistema quando o aluno volta para a mesma aula: antes era apagada na leitura da lista, sem registro; agora só sai da lista e fica no banco (`chargesService.listCharges`).
 
-**Continua fora, de propósito ou para depois (ver `pendencias.md`):**
-- Chamada e presença (turmas e eventos): operação do dia a dia, como já decidido (product/20).
-- Entrada no sistema e senha errada: barulhento; decisão de produto pendente.
-- Exclusão de dados pedida pela LGPD: ainda sem caminho gravado no painel.
-- Espaço posto ou tirado do piloto de uma novidade: fica só na auditoria do painel (escrever na do espaço pede função nova no banco).
+**Critério do que entra (decisão de 07/12/2026):** a Auditoria guarda o que alguém precisaria provar numa disputa (dinheiro, acesso, dado pessoal e consentimento, configuração que muda regra do espaço) e o que é raro. Operação do dia a dia fica fora, para a tabela não crescer sem necessidade com muitos espaços (em produção, cerca de 1,5 KB por linha). Rotinas não gravam resumo a cada rodada; só o resumo diário da rotina e as falhas.
+
+**Terceira rodada, enxugar (07/12/2026).** Saiu da Auditoria (o próprio sistema já guarda em outro lugar, ou é operação do dia a dia):
+- Mensagens de WhatsApp uma a uma (abriu, enviou, reenviou): ficam no histórico de mensagens. Também os resumos de hora em hora das mensagens automáticas.
+- Código de pagamento online gerado (pela equipe ou pela página pública), cancelado, apagado no parceiro e vencido: só o pagamento confirmado entra.
+- Aula descontada ou devolvida ao pacote na chamada: fica no saldo do pacote.
+- "Registrou a aula" (registro de aula do aluno e da turma), professor substituto e volta do titular.
+- Testes e medidas; criar e editar avaliação (ficam "lançou as notas" e "excluiu a avaliação"); edição manual do progresso (a graduação fica).
+- Lista de espera de evento (entrar e sair).
+- Agenda (modelo de agendamento): criar, editar, remarcar e mudar a situação. Ficam o cancelamento e a falta.
+
+Ajustado: a configuração do pagamento online e a edição do aluno só gravam quando algo muda, com o que mudou (a chave Pix e o dado pessoal do aluno aparecem só como "Cadastrada"/"Alterado", sem o valor).
+
+**Fora de propósito:**
+- Entrada no sistema e senha errada (decisão de 07/12/2026: não registrar; o Supabase guarda as entradas).
+- Chamada e presença (turmas e eventos), lista de espera, metas e pontos fortes do aluno, bloqueios de horário e séries recorrentes da agenda: operação do dia a dia.
+
+**Para depois (ver `pendencias.md`):**
+- Exclusão de dados pedida pela LGPD: não existe a função; hoje é um pedido tratado à mão, e a atualização do pedido fica na auditoria do painel com o espaço e o tipo.
 - Gravado pelo navegador em conta real (cargos, professores, categorias, planos e pacotes do catálogo, ajustes de pagamento online): registra, mas não à prova de adulteração; mover para o servidor junto com o serviço.
-- Cadastro de espaço novo e configuração inicial, ajustes do WhatsApp, lista de espera, metas e pontos fortes do aluno, bloqueios de horário e séries recorrentes da agenda.
-- Estorno parcial vindo do Asaas (`PAYMENT_PARTIALLY_REFUNDED`) não é tratado; a cobrança duplicada que a listagem apaga não registra.
-- Origem da rotina: as mensagens automáticas rodam com o contexto do dono do espaço (`cronContext`); só o resumo sai como "Mensagens automáticas".
+- Prazo de guarda da Auditoria (como os 120 dias do registro de erros), com prazo maior para segurança e dinheiro.
