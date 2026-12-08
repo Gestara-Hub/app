@@ -168,7 +168,17 @@ export const connectionService = {
         if (!start || !end || start >= end) {
           throw validationError([{ field: "allowedSendHours", message: "O início precisa ser antes do fim." }]);
         }
+        const previous = connection.allowedSendHours;
         connection.allowedSendHours = { start, end };
+        const label = (h?: { start: string; end: string }) => (h ? `${h.start} às ${h.end}` : "Sem limite");
+        if (label(previous) !== label({ start, end })) {
+          auditLogService.record({
+            action: "updated",
+            target: { type: "communication_session", label: "WhatsApp" },
+            predicate: "mudou o horário de envio das mensagens automáticas do WhatsApp",
+            changes: [{ field: "allowedSendHours", label: "Horário de envio", before: label(previous), after: label({ start, end }) }],
+          });
+        }
       }
 
       return connectionView();

@@ -22,7 +22,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { OnlinePaymentDisputeStatus } from "@gestarahub/contracts";
 import { logError, logWarn, reportError } from "@/lib/log";
 import { beginWebhookEvent, finishWebhookEvent } from "@/services/server/backgroundRuns";
-import { auditOnlinePaymentConflict, auditOnlinePaymentDispute, auditOnlinePaymentPaid } from "@/services/onlinePayments/onlinePaymentAudit";
+import {
+  auditOnlinePaymentConflict,
+  auditOnlinePaymentDispute,
+  auditOnlinePaymentPaid,
+  auditOnlinePaymentPartialRefund,
+} from "@/services/onlinePayments/onlinePaymentAudit";
 import { safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
@@ -222,6 +227,17 @@ async function handleEvent(
   if (event === "PAYMENT_DELETED") {
     await cancelOnlinePaymentByGatewayIdInDb(payment.id, "asaas");
     return { status: "processed", outcome: "pagamento de aluno: código removido" };
+  }
+
+  // Estorno parcial (feito no painel do parceiro): so a Auditoria (07/12/2026).
+  if (event === "PAYMENT_PARTIALLY_REFUNDED") {
+    const refunded = (payment.refunds ?? [])
+      .filter((r) => r.status !== "CANCELLED")
+      .reduce((sum, r) => sum + Math.round((r.value ?? 0) * 100), 0);
+    const organizationId = await auditOnlinePaymentPartialRefund(admin, payment.id, refunded > 0 ? refunded : null);
+    return organizationId
+      ? { status: "processed", organizationId, outcome: "pagamento de aluno: estorno parcial (Auditoria)" }
+      : { status: "ignored", outcome: `${event}: pagamento não encontrado` };
   }
 
   // Estorno e contestacao (doc product/25, urgencia): o app grava o aviso no pagamento

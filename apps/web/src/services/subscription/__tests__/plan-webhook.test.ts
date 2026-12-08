@@ -11,7 +11,7 @@ const plan = vi.hoisted(() => ({
 }));
 const settlement = vi.hoisted(() => ({ settleAsaasPayment: vi.fn() }));
 const runs = vi.hoisted(() => ({ beginWebhookEvent: vi.fn(), finishWebhookEvent: vi.fn() }));
-const audit = vi.hoisted(() => ({ auditOnlinePaymentPaid: vi.fn() }));
+const audit = vi.hoisted(() => ({ auditOnlinePaymentPaid: vi.fn(), auditOnlinePaymentPartialRefund: vi.fn() }));
 
 vi.mock("@/services/server/subscriptionPlan", () => plan);
 vi.mock("@/services/onlinePayments/asaasSettlement", () => settlement);
@@ -156,6 +156,22 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
       expect.anything(),
       "linha-1",
       expect.objectContaining({ status: "ignored", outcome: "BILL_CREATED: ainda não tratado" }),
+    );
+  });
+
+  it("estorno parcial de aluno (07/12/2026): soma os estornos não cancelados e vai para a Auditoria", async () => {
+    audit.auditOnlinePaymentPartialRefund.mockResolvedValue("org_1");
+    const res = await post({
+      id: "evt_1",
+      event: "PAYMENT_PARTIALLY_REFUNDED",
+      payment: { id: "pay_1", value: 100, refunds: [{ status: "DONE", value: 30 }, { status: "CANCELLED", value: 50 }] },
+    });
+    expect(res.status).toBe(200);
+    expect(audit.auditOnlinePaymentPartialRefund).toHaveBeenCalledWith(expect.anything(), "pay_1", 3000);
+    expect(runs.finishWebhookEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      "linha-1",
+      expect.objectContaining({ status: "processed", organizationId: "org_1" }),
     );
   });
 

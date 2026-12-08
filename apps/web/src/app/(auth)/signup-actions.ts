@@ -15,6 +15,8 @@ import type {
 } from "@gestarahub/contracts";
 import { DEMO_USERS, isDemoOrganization } from "@/lib/demo";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { CLASSES_SEGMENT_PRESETS } from "@/lib/business-segment-presets";
+import { recordServerAudit, userActor } from "@/services/server/systemAudit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendSignupLinkEmail } from "@/lib/email/ses";
 import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/security/rate-limit";
@@ -771,6 +773,14 @@ export async function persistSetupToBackendAction(input: {
           );
         }
       }
+      const modalities = input.categories.map((c) => c.name).filter(Boolean);
+      await recordServerAudit(admin, {
+        organizationId: orgId,
+        actor: await userActor(admin, ctx),
+        action: "updated",
+        target: { type: "settings", label: "Configuração inicial" },
+        predicate: `concluiu a configuração inicial: ${input.organization.name}, área ${input.organization.customSegmentName || (input.organization.classSegment ? CLASSES_SEGMENT_PRESETS[input.organization.classSegment]?.label : undefined) || input.organization.segment}${modalities.length > 0 ? `, modalidades ${modalities.join(", ")}` : ""}`,
+      });
     } catch (err) {
       logError("[setup] Erro ao persistir setup no Supabase:", err);
     }
