@@ -19,7 +19,7 @@ const PIX_KEY_LABEL: Record<PixKeyKind, string> = {
   CNPJ: "CNPJ",
   EMAIL: "e-mail",
   PHONE: "celular",
-  EVP: "chave aleatória",
+  EVP: "aleatória", // "para a chave aleatória" (a frase ja diz "chave")
 };
 
 export type TransferAuditEvent =

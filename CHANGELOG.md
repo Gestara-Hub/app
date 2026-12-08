@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7-4 (2026-12-07)
+
+Desde v2026.12.7-3.
+
+### Correções
+
+- audit: frase do saque com chave aleatória sem palavra repetida
+
 ## 2026.12.7-3 (2026-12-07)
 
 Desde v2026.12.7-2.
