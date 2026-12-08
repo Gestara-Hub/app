@@ -85,6 +85,19 @@ export async function writeRollout(feature: FeatureRolloutKey, mode: FeatureRoll
     on conflict (feature) do update set mode = excluded.mode, organization_ids = excluded.organization_ids, updated_at = now()`;
 }
 
+/** Nome de cada novidade (tela e Auditoria do espaco). */
+export const ROLLOUT_LABEL: Record<FeatureRolloutKey, string> = {
+  student_area: "Área do aluno e do professor",
+};
+
+/**
+ * Piloto mudou: registra na Auditoria do espaco pela funcao do banco (o papel
+ * do painel nao escreve no `public`). Falha aqui nao desfaz a mudanca.
+ */
+export async function recordPilotChange(organizationId: string, feature: FeatureRolloutKey, added: boolean): Promise<void> {
+  await sql()`select platform.record_pilot_change(${organizationId}, ${feature}, ${ROLLOUT_LABEL[feature]}, ${added})`;
+}
+
 /** Espaco pelo id exato ou por um nome que so um espaco tem. */
 export async function findSpaceForPilot(query: string): Promise<{ id: string; name: string } | "none" | "many"> {
   const q = query.trim();

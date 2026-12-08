@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/server/context";
-import { readRollouts, readSwitches } from "@/lib/server/platform-settings";
+import { readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
 import { AddPilotForm } from "./add-pilot-form";
 import { removePilotSpaceAction, setRolloutModeAction, setSwitchAction } from "./actions";
 
@@ -48,7 +48,7 @@ const SWITCH_COPY: Record<PlatformSwitchKey, { label: string; on: string; off: s
 };
 
 const ROLLOUT_COPY: Record<FeatureRolloutKey, { label: string; description: string }> = {
-  student_area: { label: "Área do aluno e do professor", description: "Em construção. Ligue primeiro nos espaços piloto." },
+  student_area: { label: ROLLOUT_LABEL.student_area, description: "Em construção. Ligue primeiro nos espaços piloto." },
 };
 
 const MODE_LABEL: Record<FeatureRolloutMode, string> = { off: "Ninguém", pilot: "Só piloto", all: "Todos" };

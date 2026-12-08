@@ -10,6 +10,7 @@ import {
   isSwitchKey,
   readRollout,
   readSwitches,
+  recordPilotChange,
   writeRollout,
   writeSwitch,
 } from "@/lib/server/platform-settings";
@@ -61,6 +62,7 @@ export async function addPilotSpaceAction(_prev: SettingsActionResult | null, fo
   if (current.organizationIds.includes(found.id)) return { ok: false, error: "Esse espaço já está no piloto." };
   await writeRollout(feature, current.mode, [...current.organizationIds, found.id]);
   await recordAudit({ admin, action: "settings.rollout_pilot_add", organizationId: found.id, target: { feature } });
+  await recordPilotChange(found.id, feature, true).catch((error: unknown) => console.error("[settings] Piloto fora da Auditoria do espaço:", error));
   revalidatePath("/settings");
   return { ok: true };
 }
@@ -74,5 +76,6 @@ export async function removePilotSpaceAction(formData: FormData): Promise<void> 
   if (!current.organizationIds.includes(organizationId)) return;
   await writeRollout(feature, current.mode, current.organizationIds.filter((id) => id !== organizationId));
   await recordAudit({ admin, action: "settings.rollout_pilot_remove", organizationId, target: { feature } });
+  await recordPilotChange(organizationId, feature, false).catch((error: unknown) => console.error("[settings] Piloto fora da Auditoria do espaço:", error));
   revalidatePath("/settings");
 }
