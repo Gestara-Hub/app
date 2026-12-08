@@ -78,6 +78,7 @@ import {
   type GraduateManyStudent,
 } from "@/features/clients";
 import { ClassAssessmentsTab, StudentGradesDialog, useClassAssessments } from "@/features/grades";
+import { openServerDocument } from "@/lib/documents/open-document";
 import {
   useClassGroup,
   useEnrollments,
@@ -524,7 +525,7 @@ export function TurmaDetailView({
             label: hasCertificates ? "Emitir certificados" : "Emitir certificados (Plano Profissional)",
             icon: hasCertificates ? <Award className="size-4" /> : <Lock className="size-4" />,
             onSelect: () => {
-              if (hasCertificates && serverDocuments) window.open(`/api/documents/certificates/class/${turma.id}`, "_blank", "noopener");
+              if (hasCertificates && serverDocuments) openServerDocument(`/api/documents/certificates/class/${turma.id}`, "certificados.pdf");
               else router.push(`/classes/${turma.id}/certificates`);
             },
           },

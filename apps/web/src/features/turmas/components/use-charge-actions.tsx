@@ -54,6 +54,7 @@ import {
   isSystemCanceled,
 } from "./charge-parts";
 import { dateInSpace } from "@gestarahub/core/date";
+import { openServerDocument } from "@/lib/documents/open-document";
 
 /**
  * Acoes de uma cobranca (marcar pago, lembrar no WhatsApp, cobrar online,
@@ -226,7 +227,7 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
             key: "receipt-pdf",
             label: "Baixar recibo",
             icon: <FileText className="size-4" />,
-            onSelect: () => window.open(`/api/documents/charges/${c.id}/receipt`, "_blank", "noopener"),
+            onSelect: () => openServerDocument(`/api/documents/charges/${c.id}/receipt`, "recibo.pdf"),
           },
         ]
       : [];

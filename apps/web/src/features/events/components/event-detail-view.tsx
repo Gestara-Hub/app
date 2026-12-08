@@ -56,6 +56,7 @@ import { EventStatusBadge } from "./event-badges";
 import { RegisterDrawer } from "./register-drawer";
 import { EventFinanceTab } from "./event-finance-tab";
 import { EventGraduationTab } from "./event-graduation-tab";
+import { openServerDocument } from "@/lib/documents/open-document";
 
 type Tab = "registered" | "waitlist" | "days" | "graduation" | "finance";
 
@@ -178,7 +179,7 @@ export function EventDetailView({ id }: { id: string }) {
             label: "Certificados",
             icon: <Award className="size-4" />,
             onSelect: () => {
-              if (hasCertificates && serverDocuments) window.open(`/api/documents/certificates/event/${event.id}`, "_blank", "noopener");
+              if (hasCertificates && serverDocuments) openServerDocument(`/api/documents/certificates/event/${event.id}`, "certificados.pdf");
               else router.push(`/events/${event.id}/certificates`);
             },
           },

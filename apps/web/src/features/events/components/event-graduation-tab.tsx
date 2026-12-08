@@ -19,6 +19,7 @@ import { isSupabaseOrganization } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { instructorNamesLabel, lastHeldDay, registrationPaymentLabel } from "../event-copy";
 import { useEventGraduation } from "../hooks/use-event-graduation";
+import { openServerDocument } from "@/lib/documents/open-document";
 
 /**
  * Aba Graduação do evento de graduacao (doc product/30 §4): os inscritos com
@@ -87,7 +88,7 @@ export function EventGraduationTab({ event, registrations }: { event: EventView;
           {graduatedCount > 0 && hasCertificates && serverDocuments ? (
             <Button
               variant="outline"
-              onClick={() => window.open(`/api/documents/certificates/event/${event.id}/graduation`, "_blank", "noopener")}
+              onClick={() => openServerDocument(`/api/documents/certificates/event/${event.id}/graduation`, "certificados.pdf")}
             >
               <FileText className="size-4" />
               Certificados
