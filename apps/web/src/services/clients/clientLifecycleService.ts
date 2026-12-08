@@ -1,5 +1,5 @@
 import { addDays, format, parseISO } from "date-fns";
-import type { Client, Id, UpdateClient } from "@gestarahub/contracts";
+import type { AuditChange, Client, Id, UpdateClient } from "@gestarahub/contracts";
 import { plural } from "@gestarahub/core/format";
 import { store } from "@/services/world/store";
 import { notFoundError, nowIso, writeOp } from "@/services/world/ops";
@@ -25,6 +25,39 @@ import { consentFieldsFor, whatsappConsentFieldsFor } from "./clientConsentRules
 import { validateClient, assertCanSetDiscount } from "./clientValidation";
 
 /** Edicao (com efeitos na cobranca) e inativacao do aluno. */
+const planNameOf = (id?: Id) => (id ? (store.plans.find((p) => p.id === id)?.name ?? "Plano") : "Sem plano");
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * O que mudou na ficha, para a Auditoria. Nome, plano e vencimento com antes e
+ * depois; contato, documento, endereco, responsaveis e observacoes so como
+ * "Alterado" (dado pessoal nao vai para a Auditoria).
+ */
+function clientChanges(before: Client, after: Client): AuditChange[] {
+  const changes: AuditChange[] = [];
+  if (before.name !== after.name) changes.push({ field: "name", label: "Nome", before: before.name, after: after.name });
+  if (before.planId !== after.planId) {
+    changes.push({ field: "planId", label: "Plano", before: planNameOf(before.planId), after: planNameOf(after.planId) });
+  }
+  if (before.dueDay !== after.dueDay) {
+    changes.push({ field: "dueDay", label: "Dia de vencimento", before: String(before.dueDay ?? "Padrão"), after: String(after.dueDay ?? "Padrão") });
+  }
+  if (!same(before.discount, after.discount)) changes.push({ field: "discount", label: "Desconto ou bolsa", before: "Anterior", after: "Alterado" });
+  const personal: [keyof Client, string][] = [
+    ["phone", "Telefone"],
+    ["email", "E-mail"],
+    ["cpf", "CPF"],
+    ["birthDate", "Data de nascimento"],
+    ["address", "Endereço"],
+    ["guardians", "Responsáveis"],
+    ["notes", "Observações"],
+  ];
+  for (const [field, label] of personal) {
+    if (!same(before[field], after[field])) changes.push({ field, label, before: "Anterior", after: "Alterado" });
+  }
+  return changes;
+}
+
 export const clientLifecycleService = {
   update(id: Id, payload: UpdateClient): Promise<Client> {
     return writeOp(async () => {
@@ -185,11 +218,18 @@ export const clientLifecycleService = {
       }
       ensurePlanlessScholarCharges(updated);
 
-      auditLogService.record({
-        action: current.status !== "active" && updated.status === "active" ? "activated" : "updated",
-        target: { type: "client", id: updated.id, label: updated.name },
-        predicate: `${current.status !== "active" && updated.status === "active" ? "reativou" : "atualizou"} o ${clientNoun()} ${updated.name}`,
-      });
+      // So quando muda algo, com o que mudou (antes gravava a cada salvar;
+      // revisao da Auditoria de 07/12/2026). Dado pessoal aparece como "Alterado".
+      const changes = clientChanges(current, updated);
+      const reactivated = current.status !== "active" && updated.status === "active";
+      if (reactivated || changes.length > 0) {
+        auditLogService.record({
+          action: reactivated ? "activated" : "updated",
+          target: { type: "client", id: updated.id, label: updated.name },
+          predicate: `${reactivated ? "reativou" : "atualizou"} o ${clientNoun()} ${updated.name}`,
+          changes,
+        });
+      }
       return clone(updated);
     });
   },

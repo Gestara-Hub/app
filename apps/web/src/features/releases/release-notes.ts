@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.7-5",
+    date: "2026-12-07",
+    items: [
+      { text: "Auditoria mais enxuta: dinheiro, acessos e dados pessoais." },
+      { text: "Edição do aluno mostra na Auditoria o que mudou." },
+    ],
+  },
+  {
     version: "2026.12.7-4",
     date: "2026-12-07",
     items: [{ text: "Texto do saque na Auditoria corrigido." }],

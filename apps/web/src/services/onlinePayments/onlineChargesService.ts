@@ -248,15 +248,6 @@ export const onlineChargesService = {
       }
 
       store.onlinePayments.push(payment);
-      auditLogService.record({
-        action: "created",
-        target: {
-          type: "online_payment",
-          id: payment.id,
-          label: chargeLabel(c),
-        },
-        predicate: `gerou a cobrança online por ${methodLabel(method)} da ${chargeLabel(c)} (${formatCents(c.amountCents)})`,
-      });
       return clone(payment);
     });
   },
@@ -355,11 +346,6 @@ export const onlineChargesService = {
       // Auditoria (07/12/2026): a equipe invalidou os codigos ja enviados ao aluno.
       const c = store.charges.find((x) => x.id === chargeId);
       if (canceled > 0 && c) {
-        auditLogService.record({
-          action: "cancelled",
-          target: { type: "online_payment", id: chargeId, label: chargeLabel(c) },
-          predicate: `cancelou ${canceled === 1 ? "o código de pagamento em aberto" : `${canceled} códigos de pagamento em aberto`} da ${chargeLabel(c)}`,
-        });
       }
       return { canceled };
     });

@@ -9,7 +9,6 @@ import { applyRecurringAutoPayments, onlinePaymentsService } from "@/services/on
 import { subscriptionService } from "@/services/subscription/subscriptionService";
 import { createPlan, enrollStudent, resetAcademy } from "@/test/academy";
 
-const plain = (text: string) => text.replace(/ /g, " ");
 const chargeById = (id: string): Charge => store.charges.find((c) => c.id === id)!;
 const paymentById = (id: string) => store.onlinePayments.find((p) => p.id === id)!;
 
@@ -190,15 +189,13 @@ describe("cobrança online: gerar Pix ou link", () => {
     expect(store.onlinePayments).toHaveLength(0);
   });
 
-  it("Pix tem copia-e-cola inválido de propósito; gera auditoria", async () => {
+  it("Pix tem copia-e-cola inválido de propósito; o código gerado fica fora da Auditoria", async () => {
     const { charge } = await studentWithCharge();
     const pix = await onlinePaymentsService.createForCharge(charge.id, "pix");
     expect(pix).toMatchObject({ status: "awaiting", method: "pix", amountCents: 15000, chargeId: charge.id });
     expect(pix.pixCopyPaste).toMatch(/6304DEMO$/);
     expect(pix.expiresAt).toBe(new Date(Date.now() + 1440 * 60_000).toISOString());
-    expect(plain(store.auditLog.at(-1)!.summary)).toBe(
-      "Ana Ribeiro gerou a cobrança online por Pix da mensalidade de Aluno (R$ 150,00)",
-    );
+    expect(store.auditLog.some((e) => e.summary.includes("gerou a cobrança online"))).toBe(false);
   });
 
   it("gerar um novo código cancela o anterior em aberto", async () => {
@@ -371,11 +368,15 @@ describe("configuração do pagamento online", () => {
       fields: [{ field: "pixKey" }],
     });
     await onlinePaymentsService.updateSettings({ enabled: true, pixKey: " chave@academia.com " });
-    expect(store.auditLog.at(-1)).toMatchObject({
-      summary: "Ana Ribeiro ligou a cobrança online",
-      security: true,
-      changes: [{ field: "enabled", before: "Desligada", after: "Ligada" }],
-    });
+    expect(store.auditLog.at(-1)).toMatchObject({ summary: "Ana Ribeiro ligou a cobrança online", security: true });
+    expect(store.auditLog.at(-1)?.changes).toEqual([
+      { field: "enabled", label: "Cobrança online", before: "Desligada", after: "Ligada" },
+      { field: "pixKey", label: "Chave Pix", before: "Sem chave", after: "Cadastrada" },
+    ]);
+    // Salvar de novo sem mudar nada nao grava outra linha (07/12/2026).
+    const count = store.auditLog.length;
+    await onlinePaymentsService.updateSettings({ enabled: true, pixKey: "chave@academia.com" });
+    expect(store.auditLog).toHaveLength(count);
     expect(await onlinePaymentsService.getSettings()).toEqual({
       enabled: true,
       pixKey: "chave@academia.com",

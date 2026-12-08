@@ -77,7 +77,8 @@ describe("avaliação do aluno", () => {
     expect(weight).toMatchObject({ latest: { value: 78.5 }, previous: { value: 80 }, change: -1.5, improved: true });
     expect(plank).toMatchObject({ change: 15, improved: true });
     expect(view.modalities[0].history[0].notes).toBe("Sem dor no joelho.");
-    expect(store.auditLog.some((e) => e.summary.includes("registrou testes e medidas de Ana · Funcional"))).toBe(true);
+    // Testes e medidas ficam fora da Auditoria (07/12/2026).
+    expect(store.auditLog.some((e) => e.summary.includes("testes e medidas"))).toBe(false);
   });
 
   it("valida data, valores e medidas de fora", async () => {

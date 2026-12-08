@@ -93,7 +93,7 @@ describe("addClassRecord (registro individual)", () => {
     });
     expect(record.goalProgress).toBeUndefined();
     expect((await stored(s.id, bjj)).evaluations.map((e) => e.id)).toEqual([record.id]);
-    expect(summaries()).toContain("Prof. Carlos registrou a aula de Bruno (Adulto Noite)");
+    expect(summaries().some((s) => s.includes("registrou a aula"))).toBe(false);
   });
 
   it("so o lembrete para a proxima aula ja basta", async () => {
@@ -267,7 +267,7 @@ describe("addClassRecords (registro em lote pela chamada)", () => {
     expect(recB[0]).toMatchObject({ tone: "general", note: "Joelho dolorido" });
 
     expect((await clientsService.getById(c.id)).progressions?.[bjj]).toBeUndefined();
-    expect(summaries()).toContain("Ana Ribeiro registrou a aula de Adulto Noite (2 alunos)");
+    expect(summaries().some((s) => s.includes("registrou a aula"))).toBe(false);
   });
 
   it("com anotacao da turma, todos os listados ganham o registro", async () => {
@@ -336,7 +336,7 @@ describe("addClassRecords (registro em lote pela chamada)", () => {
       entries: [{ studentId: "nao-existe", tone: "positive" }, { studentId: a.id, tone: "positive" }],
     });
     expect(created).toBe(1);
-    expect(summaries()).toContain("Ana Ribeiro registrou a aula de Adulto Noite (1 aluno)");
+    expect(summaries().some((s) => s.includes("registrou a aula"))).toBe(false);
   });
 
   it("grava na modalidade da aula, sem tocar as outras do aluno", async () => {
@@ -537,7 +537,7 @@ describe("promoteStudent e ponto de partida", () => {
     const a = await createStudent("Ana");
     const p = await startingPoint(a.id, { origin: "started_here" });
     expect(p).toMatchObject({ origin: "started_here", levelName: "Branca", subLevel: 0, initialAttendanceOffset: 0 });
-    expect(summaries()).toContain("Ana Ribeiro atualizou o progresso de Ana (Branca)");
+    expect(summaries().some((s) => s.includes("atualizou o progresso"))).toBe(false);
   });
 
   it("registra historico com examinador e o nivel de origem, mais novo primeiro", async () => {

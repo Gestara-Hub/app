@@ -132,11 +132,6 @@ export const assessmentsService = {
       };
 
       assessmentsStore().push(assessment);
-      auditLogService.record({
-        action: "created",
-        target: { type: "assessment", id: assessment.id, label: assessment.name },
-        predicate: `criou a avaliação ${assessment.name} da turma ${group.name}`,
-      });
       return clone(toView(assessment, settings));
     });
   },
@@ -174,11 +169,6 @@ export const assessmentsService = {
         delete current.levelId;
       }
       current.updatedAt = nowIso();
-      auditLogService.record({
-        action: "updated",
-        target: { type: "assessment", id: current.id, label: current.name },
-        predicate: `editou a avaliação ${current.name} da turma ${group.name}`,
-      });
       return clone(toView(current, settings));
     });
   },

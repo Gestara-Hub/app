@@ -95,3 +95,38 @@ export async function auditOnlinePaymentPaid(admin: SupabaseClient, payment: Onl
     changes: [{ field: "status", label: "Situação", before: "Em aberto", after: "Paga online" }],
   });
 }
+
+/**
+ * Estorno parcial avisado pelo parceiro (07/12/2026), feito fora do app (painel
+ * do Asaas): so a Auditoria, sem mudar o pagamento nem a cobranca (o modelo nao
+ * tem valor parcial estornado). Devolve o espaco, ou `null` sem pagamento pago.
+ */
+export async function auditOnlinePaymentPartialRefund(
+  admin: SupabaseClient,
+  gatewayPaymentId: string,
+  refundedCents: number | null,
+): Promise<string | null> {
+  const { data: row } = await admin
+    .from("online_payments")
+    .select("organization_id, charge_id, amount_cents")
+    .eq("gateway_payment_id", gatewayPaymentId)
+    .eq("gateway_provider", "asaas")
+    .eq("status", "paid")
+    .maybeSingle();
+  if (!row?.organization_id) return null;
+  const { data: charge } = await admin.from("charges").select("kind, description, student_id").eq("id", row.charge_id).maybeSingle();
+  const { data: student } = charge?.student_id
+    ? await admin.from("clients").select("name").eq("id", charge.student_id).maybeSingle()
+    : { data: null };
+  const name = String(student?.name ?? "aluno");
+  const what = charge ? chargeLabelOf(charge.kind as ChargeKind, (charge.description as string | null) ?? null) : "Cobrança";
+  const part = refundedCents ? `${formatCents(refundedCents)} de ` : "parte de ";
+  await recordSystemAudit(admin, "webhook.asaas", {
+    organizationId: String(row.organization_id),
+    action: "updated",
+    target: { type: "charge", id: String(row.charge_id), label: `${what} de ${name}` },
+    predicate: `avisou o estorno de ${part}${formatCents(Number(row.amount_cents) || 0)} do pagamento online de ${name}, feito fora do app; a cobrança continua paga`,
+    security: true,
+  });
+  return String(row.organization_id);
+}

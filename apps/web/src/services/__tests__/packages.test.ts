@@ -748,9 +748,8 @@ describe("pacote: cobranças, financeiro e professores", () => {
     const [first] = packageCharges(ana.id);
     const pix = await onlinePaymentsService.createForCharge(first.id, "pix");
     expect(pix).toMatchObject({ status: "awaiting", amountCents: 25000 });
-    expect(lastAudit()).toBe(
-      'Ana Ribeiro gerou a cobrança online por Pix da parcela 1 de 2 do pacote "10 aulas" de Ana (R$ 250,00)',
-    );
+    // Codigo gerado fica fora da Auditoria (07/12/2026): so o pagamento confirmado entra.
+    expect(lastAudit() ?? "").not.toContain("gerou a cobrança online");
     await onlinePaymentsService.simulatePaid(pix.id);
     expect(store.charges.find((c) => c.id === first.id)).toMatchObject({ status: "paid", paidVia: "online" });
   });
@@ -1011,8 +1010,8 @@ describe("turma inativada", () => {
   });
 });
 
-describe("chamada que mexe no pacote vai para a Auditoria (ACE-18)", () => {
-  it("desconta, devolve na justificada e na chamada desfeita; turma sem pacote não registra", async () => {
+describe("chamada que mexe no pacote fica fora da Auditoria (07/12/2026)", () => {
+  it("desconta e devolve no saldo do pacote, sem linha na Auditoria", async () => {
     const g = await teacherClass();
     const pkg = await newPackage();
     const ana = await createStudent("Ana");
@@ -1021,12 +1020,12 @@ describe("chamada que mexe no pacote vai para a Auditoria (ACE-18)", () => {
     const session = sessionOf(g);
 
     await turmasService.markAttendance({ sessionId: session, studentId: ana.id, status: "present" });
-    expect(lastAudit()).toContain("descontou 1 aula do pacote de Ana (presença em Pilates manhã, 21/09)");
+    expect(lastAudit() ?? "").not.toContain("aula do pacote");
     await turmasService.markAttendance({ sessionId: session, studentId: ana.id, status: "justified" });
-    expect(lastAudit()).toContain("devolveu 1 aula ao pacote de Ana (falta justificada em Pilates manhã, 21/09)");
+    expect(lastAudit() ?? "").not.toContain("aula ao pacote");
     await turmasService.markAttendance({ sessionId: session, studentId: ana.id, status: "present" });
     await turmasService.clearAttendance({ sessionId: session, studentId: ana.id });
-    expect(lastAudit()).toContain("devolveu 1 aula ao pacote de Ana (chamada desfeita em Pilates manhã, 21/09)");
+    expect(lastAudit() ?? "").not.toContain("aula ao pacote");
 
     const monthly = await teacherClass({ name: "Mensal", billingMode: "membership" });
     await turmasService.enroll({ classGroupId: monthly.id, studentId: ana.id });

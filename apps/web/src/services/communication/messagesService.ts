@@ -15,7 +15,6 @@ import { paginateArray } from "@gestarahub/contracts";
 import { isManualTrigger, whatsappNumber } from "@/lib/whatsapp";
 import { apiError, nowIso, readOp, writeOp } from "@/services/world/ops";
 import { inServerWorld, store } from "@/services/world/store";
-import { auditLogService } from "../audit/auditLogService";
 import { whatsappConsentGranted } from "../clients/clientConsentRules";
 import { teacherSeesClass, teacherStudentIds } from "../classes/teacherScope";
 import { assertFeature } from "../subscription/subscriptionService";
@@ -100,11 +99,6 @@ export const messagesService = {
       ensureLogs().unshift(log);
 
       // Envio assistido: so da para saber que abriu o WhatsApp com o texto.
-      auditLogService.record({
-        action: "created",
-        target: { type: "message_log", id: log.id, label: `Mensagem para ${log.recipientName}` },
-        predicate: `abriu no WhatsApp uma mensagem para ${log.recipientName}`,
-      });
       return { ...log };
     });
   },
@@ -168,11 +162,6 @@ export const messagesService = {
       if (queued) dispatchOfficial(log);
       ensureLogs().unshift(log);
 
-      auditLogService.record({
-        action: "created",
-        target: { type: "message_log", id: log.id, label: `Mensagem para ${log.recipientName}` },
-        predicate: `enviou mensagem de WhatsApp para ${log.recipientName}`,
-      });
 
       if (status === "failed") {
         throw apiError("SERVICE_UNAVAILABLE", errorReason ?? "Falha ao enviar mensagem de WhatsApp.", {
@@ -220,11 +209,6 @@ export const messagesService = {
         log.sentAt = nowIso();
       }
 
-      auditLogService.record({
-        action: "updated",
-        target: { type: "message_log", id: log.id, label: `Mensagem para ${log.recipientName}` },
-        predicate: `reenviou a mensagem de WhatsApp para ${log.recipientName}`,
-      });
       return { ...log };
     });
   },

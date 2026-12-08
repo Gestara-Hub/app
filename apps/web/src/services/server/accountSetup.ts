@@ -17,6 +17,7 @@ import { logError } from "@/lib/log";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import { likeExact } from "@/lib/supabase/like";
 import { auditForAuthUser } from "./securityAudit";
+import { recordServerAudit } from "./systemAudit";
 
 /**
  * Criacao e carga da conta no banco, comuns ao cadastro por e-mail e ao
@@ -120,6 +121,16 @@ export async function createOwnerAccount(
     logError("[signup] Erro ao criar public.users:", userInsertErr);
     return { ok: false, message: "Não foi possível salvar os dados do usuário. Tente novamente." };
   }
+
+  // Primeira linha da Auditoria do espaco (07/12/2026): quem criou a conta.
+  await recordServerAudit(admin, {
+    organizationId: orgId,
+    actor: { userId: input.authUserId, name: input.name, profile: "owner" },
+    action: "created",
+    target: { type: "user", id: input.authUserId, label: input.name, profile: "owner" },
+    predicate: "criou a conta e o espaço",
+    security: true,
+  });
 
   return { ok: true, user: userRecord, organization, unit, categories: [] };
 }

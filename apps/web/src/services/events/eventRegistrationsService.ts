@@ -232,11 +232,6 @@ export function registerInWorld(input: RegisterForEvent, options: RegisterOption
   const via = registration.source === "public_link" ? " pelo link" : "";
   if (isFull(event)) {
     eventRegistrationsStore().push(registration);
-    auditLogService.record({
-      action: "created",
-      target: { type: "event_registration", id: registration.id, label: `${name} em ${event.name}` },
-      predicate: `pôs ${name} na lista de espera do evento ${event.name}${via} (lotado)`,
-    });
     return registration;
   }
   confirm(event, registration, input.payment, options.hold);
@@ -330,13 +325,14 @@ export const eventRegistrationsService = {
           ? cancelOpenCharges(registration.id, "Inscrição cancelada")
           : cancelFutureInstallments(registration.id, "Inscrição cancelada");
       const name = studentName(registration.studentId);
-      auditLogService.record({
-        action: "cancelled",
-        target: { type: "event_registration", id: registration.id, label: `${name} em ${event.name}` },
-        predicate: wasWaiting
-          ? `tirou ${name} da lista de espera do evento ${event.name}`
-          : `cancelou a inscrição de ${name} no evento ${event.name}${canceled > 0 ? ` e ${plural(canceled, "parcela futura", "parcelas futuras")}` : ""}`,
-      });
+      // Sair da lista de espera e operacao do dia a dia: fora da Auditoria (07/12/2026).
+      if (!wasWaiting) {
+        auditLogService.record({
+          action: "cancelled",
+          target: { type: "event_registration", id: registration.id, label: `${name} em ${event.name}` },
+          predicate: `cancelou a inscrição de ${name} no evento ${event.name}${canceled > 0 ? ` e ${plural(canceled, "parcela futura", "parcelas futuras")}` : ""}`,
+        });
+      }
     });
   },
 };

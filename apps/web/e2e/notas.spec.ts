@@ -249,7 +249,7 @@ test.describe("avaliações da turma", () => {
     await expect(page.getByText("Nenhuma avaliação ainda.")).toBeVisible();
   });
 
-  test("criar e lançar notas entram na auditoria com o tipo 'Avaliação'", async ({ page }) => {
+  test("lançar notas entra na auditoria com o tipo 'Avaliação'; criar a avaliação não (07/12/2026)", async ({ page }) => {
     await seedSchool(page);
     await openAssessments(page);
     await page.getByRole("button", { name: "Nova avaliação" }).first().click();
@@ -268,9 +268,8 @@ test.describe("avaliações da turma", () => {
     await page.goto("/audit");
     await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
     await page.getByRole("option", { name: "Avaliação", exact: true }).click();
-    // A linha da auditoria abre com maiuscula ("Criou a avaliação ...").
     const list = page.getByRole("main");
-    await expect(list.getByText(/criou a avaliação/i).first()).toBeVisible();
+    await expect(list.getByText(/criou a avaliação/i)).toHaveCount(0);
     await expect(list.getByText(/lançou as notas de Prova oral da turma Inglês Noite/i)).toBeVisible();
   });
 });

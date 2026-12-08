@@ -5,11 +5,9 @@ import type {
   SubstituteInstructorPayload,
 } from "@gestarahub/contracts";
 import { teamWords } from "@/services/world/nouns";
-import { format, parseISO } from "date-fns";
 import { notFoundError, nowIso, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
-import { auditLogService } from "../audit/auditLogService";
-import { clone, instructorName, resolveSession } from "./classShared";
+import { clone, resolveSession } from "./classShared";
 import { validateSubstituteConflict } from "./classValidation";
 import { buildSessionDetail } from "./classViews";
 
@@ -19,7 +17,7 @@ export const sessionOverridesService = {
     payload: SubstituteInstructorPayload,
   ): Promise<ClassSessionDetail> {
     return writeOp(async () => {
-      const { g, date, slot } = resolveSession(sessionId);
+      const { date, slot } = resolveSession(sessionId);
 
       const instructor = store.professionals.find((x) => x.id === payload.instructorId);
       if (!instructor) throw notFoundError(`${teamWords().title} não encontrado.`);
@@ -47,11 +45,6 @@ export const sessionOverridesService = {
       } else {
         store.sessionOverrides.push(overrideRecord);
       }
-      auditLogService.record({
-        action: "updated",
-        target: { type: "class_group", id: g.id, label: g.name },
-        predicate: `colocou ${instructor.name} no lugar de ${instructorName(g.instructorId) || `o ${teamWords().lower}`} na aula de ${format(parseISO(date), "dd/MM")} da turma ${g.name}`,
-      });
 
       return clone(buildSessionDetail(sessionId));
     });
@@ -66,12 +59,6 @@ export const sessionOverridesService = {
         );
         if (idx !== -1) {
           store.sessionOverrides.splice(idx, 1);
-          const { g, date } = resolveSession(sessionId);
-          auditLogService.record({
-            action: "updated",
-            target: { type: "class_group", id: g.id, label: g.name },
-            predicate: `voltou ${instructorName(g.instructorId) || `o ${teamWords().lower}`} para a aula de ${format(parseISO(date), "dd/MM")} da turma ${g.name}`,
-          });
         }
       }
       return clone(buildSessionDetail(sessionId));

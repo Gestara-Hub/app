@@ -109,17 +109,17 @@ describe("aulas e chamada", () => {
   });
 });
 
-describe("troca de instrutor na Auditoria (ACE-18)", () => {
+describe("troca de instrutor fora da Auditoria (07/12/2026)", () => {
   beforeEach(() => resetAcademy());
 
-  it("registra o substituto e a volta do titular", async () => {
+  it("substituto e volta do titular não geram linha na Auditoria", async () => {
     const carlos = await createInstructor("Carlos");
     const bia = await createInstructor("Bia");
     const g = await createClass({ name: "Adulto", instructorId: carlos.id, slots: [{ weekday: 1, start: "18:00", end: "19:00" }] });
     const session = sessionIdOf(g.id, "2026-09-28", "18:00");
     await turmasService.substituteInstructor(session, { instructorId: bia.id });
-    expect(store.auditLog.at(-1)?.summary).toContain("colocou Bia no lugar de Carlos na aula de 28/09 da turma Adulto");
+    expect(store.auditLog.some((e) => e.summary.includes("no lugar de"))).toBe(false);
     await turmasService.restorePrimaryInstructor(session);
-    expect(store.auditLog.at(-1)?.summary).toContain("voltou Carlos para a aula de 28/09 da turma Adulto");
+    expect(store.auditLog.some((e) => e.summary.includes("voltou Carlos"))).toBe(false);
   });
 });
