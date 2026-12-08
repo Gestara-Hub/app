@@ -2,6 +2,27 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.7-5 (2026-12-07)
+
+Desde v2026.12.7-4.
+
+### Documentação
+
+- audit: o que entra e o que saiu da Auditoria
+
+### Reorganização
+
+- audit: Auditoria só com o essencial, sem registros de rotina e do dia a dia
+
+### Correções
+
+- billing: cobrança avulsa substituída sai da lista sem ser apagada
+
+### Novo
+
+- audit: espaço novo, configuração inicial, horário do WhatsApp e estorno parcial na Auditoria
+- admin: piloto de novidade também na Auditoria do espaço
+
 ## 2026.12.7-4 (2026-12-07)
 
 Desde v2026.12.7-3.
