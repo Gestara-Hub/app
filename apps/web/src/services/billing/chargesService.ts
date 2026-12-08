@@ -10,7 +10,7 @@ import { paginateArray } from "@gestarahub/contracts";
 import { describeCharge, splitInstallments } from "@gestarahub/core/billing";
 import { formatCents, plural } from "@gestarahub/core/format";
 import { store } from "@/services/world/store";
-import { newId, nowIso, readOp, writeOp, validationError, persistLocal } from "@/services/world/ops";
+import { newId, nowIso, readOp, writeOp, validationError } from "@/services/world/ops";
 import { auditLogService } from "../audit/auditLogService";
 import { applyRecurringAutoPayments } from "../onlinePayments";
 import { clone, competenceLabel, todayISO } from "./billingHelpers";
@@ -44,31 +44,21 @@ export const chargesService = {
       await ensureMembershipCharges(filter?.competence);
       // Pix Automatico: paga na leitura o que venceu dentro do limite.
       applyRecurringAutoPayments();
-      // Se um aluno saiu da aula avulsa e foi readicionado na mesma aula antes,
-      // remove a cobranca encerrada duplicada daquela sessao.
+      // Aluno saiu da aula avulsa e voltou para a mesma aula: a cobranca que o
+      // sistema encerrou fica fora da lista, mas continua no banco (antes era
+      // apagada na leitura, sem registro; revisao da Auditoria de 07/12/2026).
       const activeDropinSessions = new Set(
         store.charges
           .filter((c) => c.kind === "dropin" && c.sessionId && c.status !== "canceled")
           .map((c) => `${c.studentId}_${c.sessionId}`),
       );
-      if (activeDropinSessions.size > 0) {
-        const beforeLen = store.charges.length;
-        const toDelete: Id[] = [];
-        store.charges = store.charges.filter((c) => {
-          const dropinDup =
-            c.kind === "dropin" &&
-            c.sessionId &&
-            c.status === "canceled" &&
-            c.canceledBy === "system" &&
-            activeDropinSessions.has(`${c.studentId}_${c.sessionId}`);
-          if (dropinDup) toDelete.push(c.id);
-          return !dropinDup;
-        });
-        if (store.charges.length !== beforeLen) {
-          persistLocal();
-        }
-      }
-      let result = store.charges.map(toChargeView);
+      const isReplacedDropin = (c: Charge) =>
+        c.kind === "dropin" &&
+        Boolean(c.sessionId) &&
+        c.status === "canceled" &&
+        c.canceledBy === "system" &&
+        activeDropinSessions.has(`${c.studentId}_${c.sessionId}`);
+      let result = store.charges.filter((c) => !isReplacedDropin(c)).map(toChargeView);
       if (filter?.competence) {
         result = result.filter((c) => c.competence === filter.competence);
       }
