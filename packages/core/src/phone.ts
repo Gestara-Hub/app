@@ -134,6 +134,18 @@ export function displayPhone(value: string | null | undefined): string {
   return parsed.country === DEFAULT_PHONE_COUNTRY ? parsed.formatNational() : parsed.formatInternational();
 }
 
+/**
+ * Numero que veio da Meta para guardar ou mostrar como telefone (10/12/2026): a
+ * Meta manda o celular brasileiro sem o 9 da frente ("+55 92 9184-4219"), que as
+ * Configuracoes recusam. Devolve o 9 ("+5592991844219"); o resto volta como veio.
+ */
+export function withBrazilMobileNine(value: string): string {
+  const parsed = parsePhone(value);
+  if (!parsed || !isBrazilMobileWithoutNine(parsed)) return value;
+  const national = parsed.nationalNumber;
+  return `+55${national.slice(0, 2)}9${national.slice(2)}`;
+}
+
 /** Numero para o WhatsApp (DDI + numero, so digitos). `null` se nao for telefone possivel. */
 export function whatsappDigits(value: string | null | undefined): string | null {
   const parsed = parsePhone(value);

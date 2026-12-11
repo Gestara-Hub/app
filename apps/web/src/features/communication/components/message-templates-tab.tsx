@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   AlarmClock,
   AlertTriangle,
+  ArrowUpRight,
   Ban,
   BellRing,
   CalendarClock,
@@ -22,7 +23,7 @@ import {
   Ticket,
   TrendingUp,
 } from "lucide-react";
-import type { MessageTrigger } from "@gestarahub/contracts";
+import { META_TEMPLATES_URL, type MessageTrigger } from "@gestarahub/contracts";
 import { toast } from "@/lib/toast";
 import type { MessageTemplate } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
@@ -288,8 +289,18 @@ export function MessageTemplatesTab() {
                   : `${pendingCount} avisos aguardando aprovação do WhatsApp`}
               </p>
               <p className="text-muted-foreground">
-                Saem sozinhos assim que aprovados, em geral em minutos ou poucas horas. O e-mail de aprovação vem da Meta, dona do WhatsApp.
+                A Meta analisa em até 24 horas e avisa por e-mail. Aprovados, saem sozinhos.
               </p>
+              {/* Situacao na hora, direto na Meta (10/12/2026): aqui ela chega pelo aviso da Meta ou pelo "Atualizar". */}
+              <a
+                href={connection?.metaHealth?.templatesUrl ?? META_TEMPLATES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 pt-1 font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Ver situação na Meta
+                <ArrowUpRight className="size-3.5" />
+              </a>
             </div>
           </div>
         ) : null}

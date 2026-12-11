@@ -2,6 +2,7 @@ import type { ChargeKind, ChargeStatus, DateISO, MessageTrigger, StudentPackageS
 import { formatCents, plural } from "@gestarahub/core/format";
 import { packageState } from "@gestarahub/core/packages";
 import { billingReminderTrigger } from "./message-meta";
+import { chargeInvoiceUrl } from "@/lib/payment-page";
 
 /**
  * Valores das variaveis dos modelos novos (doc 20, fase D): o `{referencia}`
@@ -12,6 +13,8 @@ import { billingReminderTrigger } from "./message-meta";
 const ddmm = (iso: DateISO) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export interface ChargeForMessage {
+  /** Com o id, o lembrete leva o link da pagina da cobranca. */
+  id?: string;
   kind: ChargeKind;
   status: ChargeStatus;
   amountCents: number;
@@ -54,7 +57,14 @@ export function chargeReminder(
   today: DateISO,
 ): { trigger: MessageTrigger; values: Record<string, string> } | null {
   if (charge.kind === "dropin") return null;
-  const values = { valor: formatCents(charge.amountCents), vencimento: ddmm(charge.dueDate) };
+  // Pagina da cobranca: paga online ou, sem recebimentos online, mostra a
+  // cobranca e o contato do espaco (botao "Ver cobrança"). Quem tem o codigo
+  // em aberto (Pix ou link) troca pela pagina dele.
+  const values: Record<string, string> = {
+    valor: formatCents(charge.amountCents),
+    vencimento: ddmm(charge.dueDate),
+    ...(charge.id ? { link_pagamento: chargeInvoiceUrl(charge.id) } : {}),
+  };
   if (charge.kind === "membership") return { trigger: billingReminderTrigger(charge, today), values };
   return { trigger: "charge_reminder", values: { ...values, referencia: chargeReference(charge) } };
 }

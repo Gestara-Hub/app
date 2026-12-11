@@ -5,6 +5,7 @@ import { formatCents } from "@gestarahub/core/format";
 import { daysUntilBirthday } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
 import { TRIGGER_META } from "./message-meta";
+import { chargeInvoiceUrl } from "@/lib/payment-page";
 import { chargeReference, chargeReminder, packageRemainingText } from "./message-values";
 import { levelWithSubLevel } from "@/lib/progression-tracks";
 import { dateInSpace } from "@gestarahub/core/date";
@@ -108,7 +109,7 @@ function paymentSuggestion(charges: ChargeView[], today: DateISO): MessageSugges
     key: `payment-${paid.id}`,
     trigger: "payment_received",
     label: TRIGGER_META.payment_received.label,
-    values: { valor: formatCents(paid.amountCents), referencia: paidReference(paid) },
+    values: { valor: formatCents(paid.amountCents), referencia: paidReference(paid), link_pagamento: chargeInvoiceUrl(paid.id) },
     chargeId: paid.id,
   };
 }

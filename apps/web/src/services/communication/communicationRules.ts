@@ -22,6 +22,7 @@ import {
   masterContent,
   masterParams,
   masterTemplateFor,
+  paymentButtonBase,
   paymentButtonSuffix,
 } from "@/lib/whatsapp/master-templates";
 import { chargeReference } from "@/lib/messages/message-values";
@@ -190,6 +191,8 @@ export function officialTemplateFor(
   trigger: MessageTrigger | undefined,
   content: string,
   variables: Record<string, string | undefined> | undefined,
+  /** Link da pagina do aluno calculado no servidor, quando a tela nao mandou (vai so no botao). */
+  buttonLink?: string,
 ): MetaTemplateSend | undefined {
   const master = masterTemplateFor(trigger);
   if (!master || !variables) return undefined;
@@ -199,12 +202,28 @@ export function officialTemplateFor(
   if (fillMessage(template.content, variables) !== content.trim()) return undefined;
   const params = masterParams(master, variables);
   if (!params) return undefined;
-  if (master.paymentButton) {
-    const suffix = paymentButtonSuffix(variables.link_pagamento);
+  if (master.button) {
+    // Sem a pagina do aluno, sem botao: sai como texto livre (janela de 24 horas).
+    const suffix = paymentButtonSuffix(variables.link_pagamento ?? buttonLink);
     if (!suffix) return undefined;
     return { name: master.metaName, language: "pt_BR", params, buttonUrlSuffix: suffix };
   }
   return { name: master.metaName, language: "pt_BR", params };
+}
+
+/**
+ * Pagina do aluno para o botao do aviso (10/12/2026): a do codigo em aberto
+ * (Pix ou link) ou a da cobranca (`/p/c/...`), que tambem serve sem recebimentos
+ * online (mostra a cobranca e o contato do espaco) e depois de paga (confirmacao).
+ */
+export function chargeButtonLink(chargeId: string | undefined): string | undefined {
+  if (!chargeId) return undefined;
+  const charge = (store.charges ?? []).find((c) => c.id === chargeId);
+  if (!charge) return undefined;
+  const online = (store.onlinePayments ?? []).find(
+    (p) => p.chargeId === charge.id && p.status !== "canceled" && p.status !== "expired" && p.publicCode,
+  );
+  return online?.publicCode ? paymentPageUrl(online.publicCode) : chargeInvoiceUrl(charge.id);
 }
 
 /**
@@ -221,6 +240,8 @@ export function dispatchOfficial(log: MessageLog): void {
     content: log.content,
     ...(log.metaTemplate ? { template: log.metaTemplate } : {}),
   };
+  const freeText = freeTextFallback(log);
+  if (freeText) job.freeText = freeText;
   // A fila de efeitos so existe no servidor, durante a gravacao do espaco.
   if (deliver && afterWorldCommit(() => deliver(job))) {
     log.status = "queued";
@@ -462,6 +483,22 @@ export interface QueuedMessageJob {
   content: string;
   /** Modelo aprovado da Meta; sem ele, texto livre (janela de 24 horas). */
   template?: MetaTemplateSend;
+  /** Texto livre quando a Meta recusa o modelo e o texto nao tem o link do botao. */
+  freeText?: string;
+}
+
+/**
+ * Texto livre do aviso com botao (10/12/2026): sem o modelo nao ha botao, entao
+ * o link vai no texto ("Veja a cobrança: ..."), se ainda nao estiver.
+ */
+export function freeTextFallback(log: Pick<MessageLog, "content" | "trigger" | "metaTemplate">): string | undefined {
+  const suffix = log.metaTemplate?.buttonUrlSuffix;
+  const master = masterTemplateFor(log.trigger);
+  if (!suffix || !master?.button) return undefined;
+  // A mesma base do botao, para o link ser o mesmo que o botao abriria.
+  const link = `${paymentButtonBase(process.env.NEXT_PUBLIC_APP_URL)}${suffix}`;
+  if (log.content.includes(`/p/${suffix}`)) return undefined;
+  return `${log.content.trim()}\n\n${master.button.linkSentence.replace("{link_pagamento}", link)}`;
 }
 
 let queuedMessageDeliverer: ((job: QueuedMessageJob) => Promise<void>) | null = null;

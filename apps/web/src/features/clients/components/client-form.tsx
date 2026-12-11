@@ -244,12 +244,22 @@ function toDefaults(
   };
 }
 
-/** Linha de apoio da autorizacao do WhatsApp: quando e quem registrou. */
-function whatsappConsentHint(client?: Client): string {
+/**
+ * Linha de apoio da autorizacao do WhatsApp: quando e quem registrou. Com o
+ * telefone preenchido e ainda sem autorizacao, lembra de perguntar na hora, com
+ * o aluno na frente (10/12/2026; o switch segue desligado por padrao: e o
+ * registro do consentimento, doc product/27 M1).
+ */
+function whatsappConsentHint(client: Client | undefined, askNow: { minor: boolean } | null): string {
   const when = client?.whatsappConsentAt ? format(parseISO(client.whatsappConsentAt), "dd/MM/yyyy") : "";
   const by = client?.whatsappConsentBy ? ` · ${client.whatsappConsentBy}` : "";
   if (client?.whatsappConsentStatus === "granted") return `Autorizado em ${when}${by}.`;
   if (client?.whatsappConsentStatus === "revoked") return `Pediu para parar em ${when}${by}.`;
+  if (askNow) {
+    return askNow.minor
+      ? "Pergunte ao responsável se aceita receber avisos e ligue aqui."
+      : "Pergunte ao aluno se aceita receber avisos e ligue aqui.";
+  }
   return "Lembretes e avisos automáticos só saem com a autorização do aluno ou responsável.";
 }
 
@@ -567,6 +577,11 @@ export function ClientForm({
   );
   const [notesOpen, setNotesOpen] = useState(Boolean(client?.notes?.trim()));
   const [sendWelcome, setSendWelcome] = useState(false);
+  const phoneValue = useWatch({ control: form.control, name: "phone" });
+  const whatsappConsent = useWatch({ control: form.control, name: "whatsappConsent" });
+  // Telefone de WhatsApp preenchido e sem autorizacao (nem pedido para parar): hora de perguntar.
+  const askConsentNow =
+    !whatsappConsent && client?.whatsappConsentStatus !== "revoked" && Boolean(whatsappDigits(phoneValue));
 
   const selectedPlan = useMemo(
     () => plans?.find((p) => p.id === selectedPlanId),
@@ -1610,6 +1625,28 @@ export function ClientForm({
               />
             </div>
           ) : null}
+          {/* Boas-vindas ligadas sem a autorizacao (10/12/2026): no modo oficial a
+              Meta nao deixa sair. Avisa e oferece registrar a autorizacao num toque,
+              sem marcar sozinho (o switch e o registro do consentimento). */}
+          {!isEdit && isClasses && sendWelcome && !whatsappConsent && whatsapp.mode === "official" ? (
+            <div
+              role="status"
+              className="-mt-2 flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:text-amber-200"
+            >
+              <p className="min-w-0 break-words">
+                Sem a autorização do {isMinor ? "responsável" : "aluno"}, as boas-vindas não saem.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 text-xs"
+                disabled={pending}
+                onClick={() => form.setValue("whatsappConsent", true, { shouldDirty: true })}
+              >
+                {isMinor ? "O responsável aceita" : "O aluno aceita"}
+              </Button>
+            </div>
+          ) : null}
 
           {/* Bloco 1: Dados de Identificação */}
         <div className="space-y-4">
@@ -1641,7 +1678,7 @@ export function ClientForm({
           <SwitchField<ClientFormValues>
             name="whatsappConsent"
             label="Aceita mensagens pelo WhatsApp"
-            hint={whatsappConsentHint(client)}
+            hint={whatsappConsentHint(client, askConsentNow ? { minor: isMinor } : null)}
             disabled={pending}
           />
 

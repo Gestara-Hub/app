@@ -12,6 +12,17 @@ import { metaErrorReason, sendOfficial, whatsappClient } from "./whatsappClient"
  */
 const TRANSIENT_META_CODES = new Set([1, 2, 4, 131000, 131016, 130429]);
 
+/**
+ * Recusas do modelo (10/12/2026): nao existe, nao aprovado, pausado, desativado
+ * ou variaveis que nao batem. O texto sai entao como mensagem livre, que a Meta
+ * entrega se o aluno escreveu para o espaco nas ultimas 24 horas.
+ */
+export const TEMPLATE_UNUSABLE_CODES = new Set([132000, 132001, 132005, 132007, 132012, 132015, 132016]);
+
+function templateUnusable(err: unknown): boolean {
+  return err instanceof WhatsAppApiError && TEMPLATE_UNUSABLE_CODES.has(err.code);
+}
+
 /** Esperas entre as tentativas de envio pela Meta. */
 export const WHATSAPP_RETRY_DELAYS_MS: number[] = [2000, 5000];
 
@@ -51,14 +62,32 @@ export async function deliverQueuedMessage(job: QueuedMessageJob): Promise<void>
     // Sempre pelo numero do proprio espaco (doc technical/07 §1.1).
     const config = await whatsappClient.configFor(job.organizationId);
     if (!config) throw new Error("O WhatsApp oficial do espaço não está conectado.");
-    const res = await sendWithRetry(job.phone, job.content, job.template, config);
+    let res: Awaited<ReturnType<typeof sendOfficial>>;
+    let usedTemplate = Boolean(job.template);
+    try {
+      res = await sendWithRetry(job.phone, job.content, job.template, config);
+    } catch (err) {
+      // Modelo recusado (em analise, pausado...): tenta o texto livre, que vale
+      // na janela de 24 horas. Fora dela, a falha da Meta e a do texto livre.
+      if (!job.template || !templateUnusable(err)) throw err;
+      res = await sendWithRetry(job.phone, job.freeText ?? job.content, undefined, config);
+      usedTemplate = false;
+    }
     const metaId = res.messages?.[0]?.id;
     const { error } = await admin
       .from("message_logs")
-      .update({ ...(metaId ? { id: metaId } : {}), status: "sent", sent_at: nowIso(), error_reason: null })
+      .update({
+        ...(metaId ? { id: metaId } : {}),
+        status: "sent",
+        sent_at: nowIso(),
+        error_reason: null,
+        // Saiu como texto livre: o registro nao aponta mais para o modelo.
+        ...(job.template && !usedTemplate ? { meta_template: null, ...(job.freeText ? { content: job.freeText } : {}) } : {}),
+      })
       .eq("id", job.logId)
       .eq("organization_id", job.organizationId);
     if (error) logError("[messageDelivery] Mensagem enviada, mas o registro não foi atualizado:", error);
+    if (job.template && usedTemplate) await markTemplateApproved(admin, job.organizationId, job.template.name);
   } catch (err) {
     // Passageira mesmo depois das novas tentativas: o lembrete automatico volta
     // na proxima rodada (reminderAlreadyHandled); a mensagem avulsa reenvia no Historico.
@@ -71,6 +100,26 @@ export async function deliverQueuedMessage(job: QueuedMessageJob): Promise<void>
       .eq("organization_id", job.organizationId);
     if (error) logError("[messageDelivery] Falha no envio não gravada no registro:", error);
   }
+}
+
+/**
+ * A Meta so aceita envio por modelo aprovado (10/12/2026): envio aceito com um
+ * modelo ainda "Em analise" no banco quer dizer que o aviso de aprovacao nao
+ * chegou (o webhook so chega em producao, ou atrasou). Grava aprovado, para a
+ * tela parar de dizer "Em analise".
+ */
+async function markTemplateApproved(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  organizationId: string,
+  templateName: string,
+): Promise<void> {
+  const { error } = await admin
+    .from("message_templates")
+    .update({ meta_status: "APPROVED", meta_rejection_reason: null })
+    .eq("organization_id", organizationId)
+    .eq("meta_template_name", templateName)
+    .eq("meta_status", "PENDING");
+  if (error) logError("[messageDelivery] Modelo aceito pela Meta, mas a situação não foi gravada:", error);
 }
 
 setQueuedMessageDeliverer(deliverQueuedMessage);

@@ -4,6 +4,7 @@ import type {
   WhatsAppConnectionView,
 } from "@gestarahub/contracts";
 import { whatsappNumber } from "@/lib/whatsapp";
+import { withBrazilMobileNine } from "@gestarahub/core/phone";
 import { apiError, nowIso, readOp, writeOp, validationError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { auditLogService } from "../audit/auditLogService";
@@ -95,7 +96,8 @@ export const connectionService = {
 
       // Unidade sem telefone: guarda o numero confirmado pela Meta (E.164).
       if (!store.unit.phone && phoneFromMeta) {
-        store.unit.phone = `+${phoneFromMeta}`;
+        // A Meta manda o celular brasileiro sem o 9: volta com ele (10/12/2026).
+        store.unit.phone = withBrazilMobileNine(`+${phoneFromMeta}`);
       }
 
       connection.officialStatus = "connected";

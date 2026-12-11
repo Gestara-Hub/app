@@ -763,6 +763,26 @@ html.dark[data-theme-color="cyan"] {
   pointer-events: auto !important;
 }
 
+/* Toast com acao de rotulo longo (ex.: "Enviar pelo WhatsApp do aparelho"):
+   o texto ocupa a linha toda e o botao desce, alinhado ao texto (10/12/2026). */
+[data-sonner-toast].toast-action-below {
+  flex-wrap: wrap;
+  align-items: flex-start !important;
+  row-gap: 0.625rem;
+}
+[data-sonner-toast].toast-action-below > [data-icon] {
+  margin-top: 2px;
+}
+[data-sonner-toast].toast-action-below > [data-content] {
+  flex: 1 1 calc(100% - 2rem);
+  min-width: 0;
+}
+/* Alinha o botao com o texto: icone 16px + ajustes do sonner + gap 6px = 23px. */
+[data-sonner-toast].toast-action-below > [data-button] {
+  margin-left: 23px !important;
+  margin-right: 0 !important;
+}
+
 [data-sonner-toast] * {
   pointer-events: auto !important;
 }

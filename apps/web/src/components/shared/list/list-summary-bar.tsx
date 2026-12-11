@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { plural } from "@gestarahub/core/format";
 
@@ -10,6 +11,8 @@ export interface ListSummaryBarProps {
   isLoading?: boolean;
   hasFilters?: boolean;
   onClearFilters?: () => void;
+  /** Depois da contagem, na mesma linha (ex.: " · 10 mensagens" no Historico agrupado). */
+  detail?: ReactNode;
   className?: string;
 }
 
@@ -20,6 +23,7 @@ export function ListSummaryBar({
   isLoading = false,
   hasFilters = false,
   onClearFilters,
+  detail,
   className = "flex items-center justify-between px-1 text-xs text-muted-foreground",
 }: ListSummaryBarProps) {
   if (isLoading) {
@@ -36,6 +40,7 @@ export function ListSummaryBar({
     <div className={className}>
       <span>
         {plural(count, singularLabel, pluralLabel)}
+        {detail}
       </span>
       {hasFilters && onClearFilters ? (
         <button

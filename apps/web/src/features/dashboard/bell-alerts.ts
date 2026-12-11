@@ -87,6 +87,8 @@ export function metaHealthBellAlert(connection: WhatsAppConnectionView | undefin
       text: "Cadastre um cartão na sua conta do WhatsApp na Meta.",
       tone: "danger",
       pinned: true,
+      // Comunicacao ja mostra o bloqueio com a acao: o aviso fixo nao se repete (10/12/2026).
+      hidePinnedOn: "/communication",
       modal: true,
     };
   }

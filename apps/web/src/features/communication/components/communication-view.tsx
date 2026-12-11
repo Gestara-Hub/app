@@ -69,6 +69,8 @@ function ModeBanner({
     // Bloqueio na Meta (doc technical/07 §1.6): a faixa avisa e leva a Conexao.
     const health = connection.metaHealth;
     if (health?.sendState === "blocked" || health?.paymentBlocked) {
+      // Na aba Conexao, a Situacao na Meta ja explica e traz a acao (10/12/2026).
+      if (isCurrentTabConnection) return null;
       return (
         <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -84,27 +86,46 @@ function ModeBanner({
               </p>
             </div>
           </div>
-          {!isCurrentTabConnection ? (
-            <Button type="button" variant="outline" onClick={onConnect}>
-              Ver na Conexão
-            </Button>
-          ) : null}
+          <Button type="button" variant="outline" onClick={onConnect}>
+            Ver na Conexão
+          </Button>
         </div>
       );
     }
-    return (
-      <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-          <MessageCircle className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">WhatsApp oficial conectado</p>
-          <p className="break-words text-xs text-muted-foreground">
-            {`${connection.displayName}${
-              connection.phoneNumber ? ` · ${connectedPhoneLabel(connection.phoneNumber)}` : ""
-            }. As mensagens ligadas saem sozinhas e a Meta cobra cada uma na sua conta.`}
-          </p>
+    // Limitada na Meta (10/12/2026): a faixa segue a Situacao na Meta; antes
+    // ficava verde "conectado" com a conta limitada.
+    if (health?.sendState === "limited") {
+      if (isCurrentTabConnection) return null;
+      const reason = health.issues.find((i) => !i.payment)?.text;
+      return (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
+              <MessageCircle className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">A Meta limitou as mensagens automáticas</p>
+              <p className="break-words text-xs text-muted-foreground">
+                {reason ?? "As mensagens saem, mas com restrição. Veja o motivo na Conexão."}
+              </p>
+            </div>
+          </div>
+          <Button type="button" variant="outline" className="shrink-0" onClick={onConnect}>
+            Ver na Conexão
+          </Button>
         </div>
+      );
+    }
+    // Tudo certo: uma linha so; os detalhes ficam na aba Conexao (10/12/2026).
+    return (
+      <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-2.5 text-sm">
+        <MessageCircle className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden />
+        <p className="min-w-0 break-words text-foreground">
+          <span className="font-medium">WhatsApp oficial conectado</span>
+          <span className="text-muted-foreground">
+            {` · ${connection.displayName}${connection.phoneNumber ? ` · ${connectedPhoneLabel(connection.phoneNumber)}` : ""}`}
+          </span>
+        </p>
       </div>
     );
   }
@@ -250,7 +271,9 @@ function SummaryCards({
         label="Enviadas no mês"
         value={String(metrics.messagesThisMonth)}
         hint={
-          failedCount > 0 ? `Automáticas neste mês · ${failedCount} com falha` : "Automáticas neste mês"
+          failedCount > 0
+            ? `Aceitas pela Meta neste mês · ${failedCount} ${failedCount === 1 ? "falhou" : "falharam"}`
+            : "Aceitas pela Meta neste mês"
         }
         icon={<Send />}
         tone={failedCount > 0 ? "warning" : "neutral"}
@@ -269,18 +292,9 @@ function SummaryCards({
             : "Sem envios neste mês"
         }
         icon={<CheckCheck />}
-        tone={
-          sentCount === 0
-            ? "neutral"
-            : failedCount > 0 && (metrics.deliveryRate ?? 100) < 85
-              ? "warning"
-              : "success"
-        }
-        action={
-          failedCount > 0
-            ? { label: "Ver falhas", onClick: () => onOpenHistory({ status: "failed", period: "month" }) }
-            : { label: "Ver entregues", onClick: () => onOpenHistory({ status: "delivered", period: "month" }) }
-        }
+        tone={sentCount === 0 ? "neutral" : (metrics.deliveryRate ?? 100) < 85 ? "warning" : "success"}
+        // A falha ja tem o link no primeiro cartao (10/12/2026): aqui, so as entregues.
+        action={{ label: "Ver entregues", onClick: () => onOpenHistory({ status: "delivered", period: "month" }) }}
       />
       <SummaryCard
         label="Lidas"

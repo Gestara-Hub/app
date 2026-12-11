@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { normalizeText } from "@/lib/text";
+import { messageFailureText } from "@/lib/whatsapp/meta-error-text";
 import { useMessageLogs } from "../hooks/use-communication";
 import { STATUS_META, TRIGGER_META } from "../message-meta";
 import { MessageDetailSheet, MessageStatusBadge } from "./message-logs-tab";
@@ -189,6 +190,11 @@ export function StudentMessagesPanel({
                     <p className="mt-1 text-xs text-muted-foreground">
                       {sentLabel(log.sentAt)}
                     </p>
+                    {log.status === "failed" && log.errorReason ? (
+                      <p className="mt-0.5 min-w-0 break-words text-xs text-destructive">
+                        {messageFailureText(log.errorReason)?.text}
+                      </p>
+                    ) : null}
                   </ListRow>
                 </ListItemContextMenu>
               );

@@ -15,7 +15,7 @@ import { metaErrorReason, whatsappClient, type SpaceWhatsAppConfig } from "./wha
 /**
  * Modelos de cada aviso na conta do WhatsApp do espaco (doc technical/07 §1.4 e
  * §1.7). Os textos sao os modelos mestres, iguais em todo espaco: cobranca vem
- * da biblioteca da Meta (aprovada na hora), o resto e texto proprio. Cria o que
+ * da biblioteca da Meta (em geral aprovada rapido), o resto e texto proprio. Cria o que
  * falta, traz a situacao (em analise, aprovado, recusado) e apaga os modelos
  * antigos (nome sem versao). Roda ao conectar o numero e pelo "Sincronizar".
  * Falha num modelo nao para os outros: o motivo fica no modelo.
@@ -44,17 +44,21 @@ function create(master: MasterTemplate, config: SpaceWhatsAppConfig) {
       {
         name: master.metaName,
         libraryName: master.library,
-        buttonBaseUrl: master.paymentButton ? paymentButtonBase(process.env.NEXT_PUBLIC_APP_URL) : undefined,
+        buttonBaseUrl: master.button ? paymentButtonBase(process.env.NEXT_PUBLIC_APP_URL) : undefined,
       },
       config,
     );
   }
   // Texto proprio: as variaveis do GestaraHub viram {{n}} na ordem, com exemplo de cada.
   return whatsappClient.createOrUpdateTemplate(
-    { name: master.metaName, category: master.category, content: master.params.reduce(
-      (text, param, i) => text.replace(`{{${i + 1}}}`, param),
-      master.body,
-    ) },
+    {
+      name: master.metaName,
+      category: master.category,
+      content: master.params.reduce((text, param, i) => text.replace(`{{${i + 1}}}`, param), master.body),
+      ...(master.button
+        ? { button: { label: master.button.label, baseUrl: paymentButtonBase(process.env.NEXT_PUBLIC_APP_URL) } }
+        : {}),
+    },
     config,
   );
 }

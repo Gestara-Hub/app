@@ -12,16 +12,42 @@ import { fillMessage } from "../format";
 // Modelos mestres (doc technical/07 §1.7): um texto por aviso, igual em todo espaco.
 
 describe("modelos mestres do WhatsApp", () => {
-  it("cobrança vem da biblioteca da Meta (utilidade, com botão); o resto é texto próprio", () => {
-    const library = Object.values(MASTER_TEMPLATES).filter((t) => t!.library).map((t) => t!.trigger).sort();
-    expect(library).toEqual(["billing_after_due", "billing_before_due", "billing_critical", "billing_due_date", "charge_reminder"]);
+  it("todos com texto próprio (10/12/2026); cobrança e pagamento recebido com botão de link", () => {
+    const withButton = Object.values(MASTER_TEMPLATES).filter((t) => t!.button).map((t) => t!.trigger).sort();
+    expect(withButton).toEqual([
+      "billing_after_due",
+      "billing_before_due",
+      "billing_critical",
+      "billing_due_date",
+      "charge_reminder",
+      "payment_received",
+    ]);
     for (const t of Object.values(MASTER_TEMPLATES)) {
-      expect(t!.metaName).toBe(`${t!.trigger}_v2`);
-      if (t!.library) expect(t).toMatchObject({ category: "UTILITY", paymentButton: true });
+      expect(t!.library).toBeUndefined();
+      expect(t!.metaName).toBe(`${t!.trigger}_v5`);
+      if (t!.button) expect(t!.category).toBe("UTILITY");
       expect(t!.body.match(/\{\{\d+\}\}/g)?.length ?? 0).toBe(t!.params.length);
+      // A Meta recusa modelo que começa ou termina com variável.
+      expect(t!.body.trim()).not.toMatch(/^\{\{|\}\}$/);
     }
+    expect(MASTER_TEMPLATES.billing_due_date!.button?.label).toBe("Ver cobrança");
+    expect(MASTER_TEMPLATES.payment_received!.button?.label).toBe("Ver pagamento");
+    // Some na sincronizacao: sem versão e a v2 (biblioteca).
     expect(LEGACY_META_NAMES).toContain("billing_due_date");
+    expect(LEGACY_META_NAMES).toContain("billing_due_date_v2");
+    // As versoes anteriores saem; a atual, nao.
+    expect(LEGACY_META_NAMES).toContain("charge_reminder_v4");
+    expect(LEGACY_META_NAMES).toContain("billing_due_date_v3");
+    expect(LEGACY_META_NAMES).not.toContain("charge_reminder_v5");
+    // Assunto nunca e so variavel: a Meta trata como marketing (charge_reminder_v3, 10/12/2026).
+    expect(MASTER_TEMPLATES.charge_reminder!.body).not.toContain("{referencia}");
     expect(Object.keys(MASTER_TEMPLATES)).toHaveLength(16);
+  });
+
+  it("nenhum artigo antes de variável: o gênero do nome do espaço é desconhecido (v5)", () => {
+    for (const t of Object.values(MASTER_TEMPLATES)) {
+      expect(masterContent(t!)).not.toMatch(/\b(da|do|na|no|à|ao|a|o|das|dos|nas|nos) \{(?!referencia\})/i);
+    }
   });
 
   it("nenhum texto fala em treino, tatame ou no bordão de lutas", () => {
@@ -32,49 +58,24 @@ describe("modelos mestres do WhatsApp", () => {
 
   it("valores sem espaço duro nem quebra de linha; variável vazia, sem envio", () => {
     const before = MASTER_TEMPLATES.billing_before_due!;
-    expect(masterParams(before, { empresa: "Dojo\nForte", valor: "R$ 150,00", vencimento: "21/11/2026" })).toEqual([
-      "Mensalidade na Dojo Forte",
+    expect(masterParams(before, { aluno: "Ana", empresa: "Dojo\nForte", valor: "R$ 150,00", vencimento: "21/11/2026" })).toEqual([
+      "Ana",
+      "Dojo Forte",
       "R$ 150,00",
       "21/11/2026",
-      "pendências",
     ]);
-    expect(masterParams(before, { empresa: "Dojo", valor: "", vencimento: "21/11/2026" })).toBeNull();
+    expect(masterParams(before, { aluno: "Ana", empresa: "Dojo", valor: "", vencimento: "21/11/2026" })).toBeNull();
   });
 
-  it("biblioteca: variável de texto acima de 30 caracteres usa a forma curta que cabe", () => {
-    const overdue = MASTER_TEMPLATES.billing_after_due!;
-    // Caso de produção (21/11/2026): "Mensalidade na Meta Demo FightClub" tem 34 e a Meta recusou com #100.
-    expect(
-      masterParams(overdue, { aluno: "John Smith", empresa: "Meta Demo FightClub", valor: "R$ 65,00", vencimento: "18/11/2026" }),
-    ).toEqual(["John Smith", "Mensalidade", "R$ 65,00", "18/11/2026"]);
-    // Nome longo: primeiro e último nome; ainda longo, só o primeiro.
-    const values = { empresa: "Dojo", valor: "R$ 1,00", vencimento: "01/12/2026" };
-    expect(masterParams(overdue, { ...values, aluno: "Maria Eduarda Albuquerque de Souza Lima" })?.[0]).toBe("Maria Lima");
-    expect(masterParams(overdue, { ...values, aluno: "Maria Eduarda Albuquerquewanderleyvasconcellos" })?.[0]).toBe("Maria");
-    // Cobrança avulsa: referência sozinha e, no fim, "Cobrança".
-    const charge = MASTER_TEMPLATES.charge_reminder!;
-    expect(masterParams(charge, { ...values, empresa: "Academia Central", referencia: "Pacote 10 aulas" })?.[0]).toBe("Pacote 10 aulas");
-    expect(
-      masterParams(charge, { ...values, empresa: "Academia", referencia: "Pacote de 20 aulas particulares de violão" })?.[0],
-    ).toBe("Cobrança");
-    // Até 30 fica como está; texto próprio não tem limite.
-    expect(masterParams(overdue, { ...values, aluno: "Ana", empresa: "Dojo Forte" })?.[1]).toBe("Mensalidade na Dojo Forte");
-    const welcome = MASTER_TEMPLATES.welcome_student!;
-    expect(masterParams(welcome, { empresa: "Academia de Artes Marciais Central do Norte", aluno: "Ana" })?.[0]).toBe(
-      "Academia de Artes Marciais Central do Norte",
+  it("texto do espaço: com o link no fim (assistido e texto livre); sem link, a linha sai", () => {
+    const content = masterContent(MASTER_TEMPLATES.billing_before_due!);
+    expect(content).toBe(
+      "Oi, {aluno}! Aqui é da equipe {empresa}. Passando para lembrar que a mensalidade de {valor} vence em {vencimento}. Se já pagou, desconsidere esta mensagem.\n\nVeja a cobrança: {link_pagamento}",
     );
-  });
-
-  it("texto do espaço: o da Meta com as variáveis e, na cobrança, a linha do link (sai sem link)", () => {
-    const content = masterContent(MASTER_TEMPLATES.billing_after_due!);
-    expect(content.startsWith("Olá, {aluno}, você tem um pagamento atrasado:")).toBe(true);
-    // No assistido nao ha botao: a frase do botao vira o link.
-    expect(content).toContain("Data prevista: {vencimento}\n\nPague pelo link: {link_pagamento}\nPor favor ignore");
-    expect(content).not.toContain("botão");
     const filled = fillMessage(content, { aluno: "Ana", empresa: "X", valor: "R$ 1,00", vencimento: "01/12/2026" });
-    expect(filled).not.toContain("Pague pelo link");
-    expect(filled.endsWith("Data prevista: 01/12/2026\n\nPor favor ignore esta mensagem se você já pagou.")).toBe(true);
-    expect(masterContent(MASTER_TEMPLATES.billing_before_due!).endsWith("\n\nPague pelo link: {link_pagamento}")).toBe(true);
+    expect(filled).not.toContain("Veja a cobrança");
+    expect(masterContent(MASTER_TEMPLATES.payment_received!).endsWith("\n\nVeja o pagamento: {link_pagamento}")).toBe(true);
+    expect(masterContent(MASTER_TEMPLATES.welcome_student!)).not.toContain("{link_pagamento}");
   });
 
   it("botão: final depois de /p/; base do site em endereço local", () => {

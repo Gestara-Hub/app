@@ -267,8 +267,15 @@ const TEMPLATE_EXAMPLES: Record<string, string> = {
   "{horario}": "19:00",
 };
 
+/** Botao de link do modelo: texto fixo e endereco com o final variavel no envio. */
+export interface TemplateLinkButton {
+  label: string;
+  /** Inicio fixo do endereco (ex.: https://app/p/); o final vem em cada envio. */
+  baseUrl: string;
+}
+
 /** Corpo do modelo no formato da Meta: variaveis posicionais e um exemplo de cada. */
-function templateBodyComponents(content: string) {
+function templateBodyComponents(content: string, button?: TemplateLinkButton) {
   const { metaText, variables } = convertGestaraVariablesToMetaPositional(content);
   const exampleValues = variables.map((v) => TEMPLATE_EXAMPLES[v] ?? "exemplo");
   return [
@@ -277,6 +284,15 @@ function templateBodyComponents(content: string) {
       text: metaText,
       ...(exampleValues.length > 0 ? { example: { body_text: [exampleValues] } } : {}),
     },
+    // Botao de link com o final variavel (10/12/2026): "Ver cobrança" e "Ver pagamento".
+    ...(button
+      ? [
+          {
+            type: "BUTTONS",
+            buttons: [{ type: "URL", text: button.label, url: `${button.baseUrl}{{1}}`, example: [`${button.baseUrl}c/exemplo`] }],
+          },
+        ]
+      : []),
   ];
 }
 
@@ -321,6 +337,7 @@ export async function createOrUpdateWhatsAppTemplate(
     category: "UTILITY" | "MARKETING";
     content: string;
     languageCode?: string;
+    button?: TemplateLinkButton;
   },
   overrideConfig?: Partial<WhatsAppConfig>,
 ): Promise<{ id: string; status: MetaTemplateStatus }> {
@@ -333,7 +350,7 @@ export async function createOrUpdateWhatsAppTemplate(
     name: payload.name,
     category: payload.category,
     language: payload.languageCode || "pt_BR",
-    components: templateBodyComponents(payload.content),
+    components: templateBodyComponents(payload.content, payload.button),
   };
 
   const url = `${config.apiUrl}/${config.businessAccountId}/message_templates`;
@@ -363,7 +380,8 @@ export async function createOrUpdateWhatsAppTemplate(
 
 /**
  * Cria um modelo a partir da biblioteca da Meta (doc technical/07 §1.7): texto
- * fixo da Meta, so utilidade, aprovado na hora. `buttonBaseUrl` e o inicio do
+ * fixo da Meta, so utilidade, em geral aprovado rapido (nao garantido: conta
+ * nova sem verificacao da empresa fica em analise, 10/12/2026). `buttonBaseUrl` e o inicio do
  * endereco do botao de link ("Pagar agora"), com o final variavel no envio.
  */
 export async function createWhatsAppLibraryTemplate(

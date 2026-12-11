@@ -109,7 +109,7 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   // Codigo em aberto da cobranca (Pix ou link): o lembrete manda a pagina dele.
   const { data: awaitingOnline } = useAwaitingOnlinePayments(hasOnlineFeature && onlineEnabled && can("billing:view"));
   // Sempre uma pagina do GestaraHub (/p/...), como no lembrete automatico: o
-  // modelo da Meta tem o botao "Pagar agora" e sem esse link o lembrete saia
+  // modelo da Meta tem o botao "Ver cobrança" e sem esse link o lembrete saia
   // como texto livre, que a Meta nao entrega fora da janela de 24 horas
   // (04/12/2026). Sem recebimentos online, a pagina mostra a cobranca e o
   // contato do espaco.

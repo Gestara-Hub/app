@@ -647,7 +647,7 @@ describe("v36: modelos de WhatsApp do lembrete de cobrança e do pacote acabando
     );
     // Desde 18/11/2026 o texto e o mestre, igual em todas as areas.
     expect(find(store, "package_ending")[0].content).toContain("seguir com as aulas");
-    expect(find(store, "charge_reminder")[0].content).toContain("Lembrete de pagamento:");
+    expect(find(store, "charge_reminder")[0].content).toContain("Aqui é da equipe {empresa}. Passando para lembrar que sua cobrança de {valor}");
   });
 
   it("não duplica quem já tem e não mexe em quem está sem modelos", async () => {
@@ -722,7 +722,7 @@ describe("v38: atraso de 10 dias com o valor", () => {
     if (otherId) critical(world.tenants[otherId]).content = "Texto meu";
     const { store, saved } = await hydrate(37, world);
     expect(critical(store).content).toContain("{valor}");
-    expect(critical(store).content).toContain("Valor devido: {valor}");
+    expect(critical(store).content).toContain("A mensalidade de {valor} está em aberto desde {vencimento}");
     if (otherId) expect(critical(saved()!.data.tenants[otherId]).content).toBe("Texto meu");
   });
 });

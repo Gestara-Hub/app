@@ -6,6 +6,8 @@ import type {
   MessageComposerContext,
   MessageLog,
   MessageLogFilter,
+  MessageLogGroup,
+  MessageLogGroupPage,
   MessageLogKind,
   MessageRecipientOption,
   PaginatedResult,
@@ -28,6 +30,7 @@ import {
   getQueuedMessageDeliverer,
   dispatchOfficial,
   officialTemplateFor,
+  chargeButtonLink,
 } from "./communicationRules";
 import { dateInSpace } from "@gestarahub/core/date";
 import { metaErrorReason, sendOfficial, whatsappClient } from "./whatsappClient";
@@ -52,6 +55,7 @@ export const messagesService = {
     status?: string;
     search?: string;
     clientId?: Id;
+    unlinkedPhone?: string;
     dateFrom?: DateISO;
     dateTo?: DateISO;
   }): Promise<MessageLog[]> {
@@ -59,6 +63,7 @@ export const messagesService = {
       let logs = [...ensureLogs()];
       // Ficha do aluno: so as mensagens dele.
       if (filter?.clientId) logs = logs.filter((l) => l.clientId === filter.clientId);
+      if (filter?.unlinkedPhone) logs = logs.filter((l) => !l.clientId && l.recipientPhone === filter.unlinkedPhone);
       if (filter?.trigger && filter.trigger !== "all") logs = logs.filter((l) => l.trigger === filter.trigger);
       if (filter?.status && filter.status !== "all") logs = logs.filter((l) => l.status === filter.status);
       if (filter?.dateFrom) {
@@ -86,6 +91,37 @@ export const messagesService = {
     return readOp(async () => {
       const all = (await messagesService.listLogs(filter)).filter((log) => messageKindMatches(log, filter?.kind));
       return paginateArray(all, filter?.page, filter?.pageSize);
+    });
+  },
+  /**
+   * Historico agrupado por aluno (doc product/25, 10/12/2026), no espaco local;
+   * a conta real agrupa no banco (`messageLogGroupsPage`). Mesmas regras da
+   * funcao `message_log_groups`: aluno, ou telefone sem aluno, mais recente primeiro.
+   */
+  listLogGroupsPaginated(filter?: MessageLogFilter): Promise<MessageLogGroupPage> {
+    return readOp(async () => {
+      const logs = (await messagesService.listLogs(filter)).filter((log) => messageKindMatches(log, filter?.kind));
+      const groups = new Map<string, MessageLogGroup>();
+      // `listLogs` ja vem da mais nova: a primeira de cada grupo da nome e telefone.
+      for (const log of logs) {
+        const key = log.clientId ? `client:${log.clientId}` : `phone:${log.recipientPhone}`;
+        const group = groups.get(key);
+        if (group) {
+          group.messageCount += 1;
+          if (log.status === "failed") group.failedCount += 1;
+          continue;
+        }
+        groups.set(key, {
+          key,
+          ...(log.clientId ? { clientId: log.clientId } : { unlinkedPhone: log.recipientPhone }),
+          recipientName: log.recipientName,
+          recipientPhone: log.recipientPhone,
+          messageCount: 1,
+          failedCount: log.status === "failed" ? 1 : 0,
+          lastSentAt: log.sentAt,
+        });
+      }
+      return { ...paginateArray([...groups.values()], filter?.page, filter?.pageSize), totalMessages: logs.length };
     });
   },
   /**
@@ -130,7 +166,14 @@ export const messagesService = {
       let status: MessageLog["status"] = "sent";
       let errorReason: string | undefined;
       // Mensagem do modelo do espaco: sai pelo modelo aprovado da Meta (doc technical/07 §3.3).
-      const metaTemplate = officialTemplateFor(payload.trigger, payload.content, payload.variables);
+      // O botao do aviso de cobranca leva a pagina do aluno: sem o link da tela,
+      // o servidor acha pela cobranca (10/12/2026), em vez de cair no texto livre.
+      const metaTemplate = officialTemplateFor(
+        payload.trigger,
+        payload.content,
+        payload.variables,
+        chargeButtonLink(payload.chargeId),
+      );
       let queued = false;
 
       const metaConfig = await whatsappClient.configFor(store.organization.id);
@@ -218,7 +261,9 @@ export const messagesService = {
       const month = dateInSpace().slice(0, 7);
       const localMonth = (iso: string) => dateInSpace(iso).slice(0, 7);
       const monthLogs = ensureLogs().filter((l) => localMonth(l.sentAt) === month);
-      const sent = monthLogs.filter((l) => l.status !== "opened");
+      // Enviada = aceita pela Meta (10/12/2026): a que falhou nao conta como
+      // enviada nem entra nas taxas; aparece so como "falhou" no primeiro cartao.
+      const sent = monthLogs.filter((l) => l.status !== "opened" && l.status !== "failed");
       const delivered = sent.filter((l) => l.status === "delivered" || l.status === "read").length;
       const read = sent.filter((l) => l.status === "read").length;
       const failed = monthLogs.filter((l) => l.status === "failed").length;
