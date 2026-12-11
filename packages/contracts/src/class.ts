@@ -7,6 +7,7 @@ import type {
   Weekday,
   TenantScopeFields,
 } from "./common";
+import type { SessionCancellation } from "./schedule-exception";
 
 /**
  * Modelo 3 (Turmas e aulas). Fatia 1: turma + matricula + sessao + presenca.
@@ -339,6 +340,8 @@ export interface ClassSessionView extends ClassSession {
   primaryInstructorName?: string;
   isSubstitute?: boolean;
   substitutionReason?: string;
+  /** Aula cancelada (`status: "canceled"`): a excecao de calendario que decidiu. */
+  cancellation?: SessionCancellation;
 }
 
 /**

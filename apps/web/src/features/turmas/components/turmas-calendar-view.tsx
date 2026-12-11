@@ -428,7 +428,9 @@ export function TurmasCalendarView() {
                                     Evento
                                   </span>
                                 ) : null}
-                                <span className="min-w-0 break-words">{s.title}</span>
+                                <span className={cn("min-w-0 break-words", s.isCanceled && "text-muted-foreground line-through")}>
+                                  {s.title}
+                                </span>
                               </p>
                               <p className="min-w-0 break-words text-xs text-muted-foreground">
                                 {s.modalityName ? `${s.modalityName} · ` : ""}
@@ -440,7 +442,14 @@ export function TurmasCalendarView() {
                                   `${s.instructorName}${s.isGuest ? " (convidado)" : ""}`
                                 )}
                                 {" · "}
-                                <span className={cn(s.isFull && "font-medium text-amber-700 dark:text-amber-400")}>{s.occupancy}</span>
+                                <span
+                                  className={cn(
+                                    s.isFull && "font-medium text-amber-700 dark:text-amber-400",
+                                    s.isCanceled && "font-medium text-foreground",
+                                  )}
+                                >
+                                  {s.occupancy}
+                                </span>
                               </p>
                             </div>
                             <span className="shrink-0 text-sm tabular-nums text-muted-foreground">

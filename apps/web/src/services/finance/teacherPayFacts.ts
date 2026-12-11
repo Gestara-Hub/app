@@ -12,9 +12,9 @@ import {
 } from "@gestarahub/core/finance";
 import { valuePackageLessons } from "@gestarahub/core/packages";
 import { isPastSlot } from "@gestarahub/core/date";
-import { meetingSlotsOn, weekdayOf } from "@gestarahub/core/scheduling";
 import { addDays, format, parseISO } from "date-fns";
 import { store } from "@/services/world/store";
+import { heldSessions } from "../classes/sessionCalendar";
 import { closedPayoutsOf } from "./teacherPayHelpers";
 
 // ---------------------------------------------------------------------------
@@ -48,45 +48,27 @@ export function lastSessionDate(g: ClassGroup): DateISO | undefined {
 }
 
 /**
- * Sessoes dadas na competencia. Mesma derivacao do turmasService (sessoes
- * geradas dos meetingSlots, id `classGroupId~date~start`, instrutor efetivo do
- * override de substituicao, "done" quando o fim ja passou). Duplicada aqui porque
- * o turmasService nao exporta a derivacao. Nao ha cancelamento de sessao no
- * store: toda sessao passada conta como dada. `upcoming` devolve as que ainda
- * nao terminaram (so para o detalhe; nao entram no calculo).
+ * Sessoes dadas na competencia, pela leitura unica das aulas (doc product/32):
+ * a grade de cada data, o instrutor de fato (o substituto, se houve) e sem as
+ * aulas canceladas, que nao contam no "por aula". "done" quando o fim ja
+ * passou; `upcoming` devolve as que ainda nao terminaram (so para o detalhe;
+ * nao entram no calculo).
  */
 export function sessionsIn(competence: string, when: "done" | "upcoming" = "done"): DerivedSession[] {
-  const overrides = store.sessionOverrides ?? [];
-  const overrideBySession = new Map(overrides.map((o) => [o.sessionId, o]));
-  const out: DerivedSession[] = [];
-  const dates = datesBetween(firstDayOfCompetence(competence), lastDayOfCompetence(competence));
-  for (const date of dates) {
-    const wd = weekdayOf(date);
-    for (const g of store.classGroups) {
-      if (date < g.startDate) continue;
-      const last = lastSessionDate(g);
-      if (last && date > last) continue;
-      for (const slot of meetingSlotsOn(g, date)) {
-        if (slot.weekday !== wd) continue;
-        if (isPastSlot(date, slot.end) !== (when === "done")) continue;
-        const sessionId = [g.id, date, slot.start].join("~");
-        const instructorId = overrideBySession.get(sessionId)?.instructorId ?? g.instructorId;
-        out.push({
-          fact: {
-            sessionId,
-            classGroupId: g.id,
-            date,
-            instructorId,
-            primaryInstructorId: g.instructorId,
-          },
-          start: slot.start,
-        });
-      }
-    }
-  }
-  return out.sort(
-    (a, b) => a.fact.date.localeCompare(b.fact.date) || a.start.localeCompare(b.start),
-  );
+  return heldSessions(store.classGroups, firstDayOfCompetence(competence), lastDayOfCompetence(competence), {
+    lastDate: lastSessionDate,
+  })
+    .filter((s) => isPastSlot(s.date, s.slot.end) === (when === "done"))
+    .map((s) => ({
+      fact: {
+        sessionId: s.id,
+        classGroupId: s.g.id,
+        date: s.date,
+        instructorId: s.instructorId,
+        primaryInstructorId: s.g.instructorId,
+      },
+      start: s.slot.start,
+    }));
 }
 
 /** Matriculas vigentes numa data (mesma regra do turmasService.enrollmentsOn). */

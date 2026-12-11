@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAppRouter } from "@/lib/use-app-router";
 import { Building2, CalendarDays, Clock, Sparkles } from "lucide-react";
@@ -58,7 +58,12 @@ function tabDescription(tab: Tab, isClasses: boolean): string | null {
  * montados e alternamos só a visibilidade, para não descartar edições em
  * andamento ao trocar de aba.
  */
-export function SettingsTabs() {
+export function SettingsTabs({
+  daysOff,
+}: {
+  /** Cartão "Dias sem aula" (Turmas), na aba Horários dos espaços de turmas; vem da página. */
+  daysOff?: ReactNode;
+} = {}) {
   const router = useAppRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -167,6 +172,7 @@ export function SettingsTabs() {
             {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
             {t.value === "geral" ? <OrganizationSettingsForm onDirtyChange={onDirty.geral} /> : null}
             {t.value === "horarios" ? <BusinessHoursForm onDirtyChange={onDirty.horarios} /> : null}
+            {t.value === "horarios" && isClasses ? daysOff : null}
             {t.value === "cobranca" ? <BillingRulesCard onDirtyChange={onDirty.cobranca} /> : null}
             {t.value === "plano" ? <SubscriptionPlanCard /> : null}
           </div>

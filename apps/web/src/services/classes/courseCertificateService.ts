@@ -17,6 +17,7 @@ import { currentCertificateTemplate } from "../settings/certificatesService";
 import { assertFeature } from "../subscription/subscriptionService";
 import { clone, todayISO, modalityName, instructorName, studentName } from "./classShared";
 import { frequencyOf } from "./classViews";
+import { calendarSessions } from "./sessionCalendar";
 
 /** Certificados emitidos (doc 21 §1.3): nasce vazio no 1o certificado. */
 function issuedStore(): IssuedCertificate[] {
@@ -51,6 +52,10 @@ function certificateDataOf(e: Enrollment, g: ClassGroup & { endDate: string }): 
     startDate: g.startDate,
     endDate: g.endDate,
     meetingSlots: g.meetingSlots,
+    // Aula cancelada nao foi dada: sai do total de aulas e da carga horaria.
+    canceledLessons: calendarSessions([g], g.startDate, g.endDate)
+      .filter((s) => s.canceledBy)
+      .map((s) => ({ start: s.slot.start, end: s.slot.end })),
     presentCount,
     absentCount,
     instructorName: instructorName(g.instructorId),

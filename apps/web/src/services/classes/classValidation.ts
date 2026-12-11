@@ -17,13 +17,12 @@ import {
   checkSlotWithinBusinessHours,
   findInstructorConflicts,
   instructorConflictMessage,
-  meetingSlotsOn,
   periodsOverlap,
-  weekdayOf,
 } from "@gestarahub/core/scheduling";
 import { apiError, validationError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
-import { todayISO, brDate, makeSessionId, upcomingPeriod } from "./classShared";
+import { todayISO, brDate, upcomingPeriod } from "./classShared";
+import { heldSessions } from "./sessionCalendar";
 
 // Verifica se dois horários se sobrepõem (qualquer minuto em comum é conflito).
 function timesOverlap(
@@ -302,21 +301,10 @@ function instructorSessionsOn(
   date: DateISO,
   excludeSessionId: Id,
 ): { group: ClassGroup; slot: ClassMeetingSlot }[] {
-  const wd = weekdayOf(date);
-  const overrides = store.sessionOverrides || [];
-  const out: { group: ClassGroup; slot: ClassMeetingSlot }[] = [];
-  for (const g of store.classGroups) {
-    if (g.status !== "active" || date < g.startDate) continue;
-    if (g.endDate && date > g.endDate) continue;
-    for (const slot of meetingSlotsOn(g, date)) {
-      if (slot.weekday !== wd) continue;
-      const sid = makeSessionId(g.id, date, slot.start);
-      if (sid === excludeSessionId) continue;
-      const effective = overrides.find((o) => o.sessionId === sid)?.instructorId ?? g.instructorId;
-      if (effective === instructorId) out.push({ group: g, slot });
-    }
-  }
-  return out;
+  // Aula cancelada nao ocupa quem da a aula.
+  return heldSessions(store.classGroups.filter((g) => g.status === "active"), date, date)
+    .filter((s) => s.id !== excludeSessionId && s.instructorId === instructorId)
+    .map((s) => ({ group: s.g, slot: s.slot }));
 }
 
 // Substituto nao pode estar em outra aula sobreposta na mesma data.

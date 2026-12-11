@@ -40,6 +40,7 @@ const reminderSources: MethodSlice = async (_args, load) => {
     load.where("messageLogs", "trigger", REMINDER_TRIGGERS),
     load.all("messageTemplates"),
     load.all("sessionOverrides"),
+    load.all("scheduleExceptions"),
     // Experimentais sem voltar: as reservas `trial` (matriculas e pacotes ja vem com o resto).
     load.where("reservations", "kind", ["trial"]),
     // Resolver no sistema (doc product/25): dias de evento, inscricoes e chamadas de ontem,
@@ -62,6 +63,7 @@ const composerContext: MethodSlice = async (_args, load) => {
     load.all("enrollments"),
     load.all("reservations"),
     load.all("sessionOverrides"),
+    load.all("scheduleExceptions"),
   ]);
 };
 
@@ -70,6 +72,7 @@ export const communicationSlices: Record<string, MethodSlice> = {
   getConnection: async () => undefined,
   listLogs: logs,
   listLogsPaginated: logs,
+  listLogGroupsPaginated: logs,
   getComposerContext: composerContext,
   getReminderSources: reminderSources,
   getReminderSummary: reminderSources,

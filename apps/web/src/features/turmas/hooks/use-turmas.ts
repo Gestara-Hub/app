@@ -15,6 +15,7 @@ import type {
   ClassGroupFilter,
   CreateClassGroup,
   CreateEnrollment,
+  CreateScheduleException,
   DateISO,
   EnrollmentCourseChoice,
   Id,
@@ -330,6 +331,59 @@ export function useRestorePrimaryInstructor() {
     mutationFn: (sessionId: Id) =>
       turmasService.restorePrimaryInstructor(sessionId),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.classes.all }),
+  });
+}
+
+// --- Dias sem aula (excecoes de calendario, doc product/32) ---------------
+export function useScheduleExceptions(filter?: { from?: DateISO; classGroupId?: Id }, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.classes.scheduleExceptions(filter),
+    queryFn: () => turmasService.listScheduleExceptions(filter),
+    enabled,
+  });
+}
+
+/** O que muda ao gravar (aulas, reservas, avulsas, chamada). `null` enquanto faltam dados. */
+export function useScheduleExceptionPreview(input: CreateScheduleException | null) {
+  return useQuery({
+    queryKey: queryKeys.classes.scheduleExceptionPreview(input),
+    queryFn: () => turmasService.previewScheduleException(input as CreateScheduleException),
+    enabled: input !== null,
+    // Sempre a situacao de agora (uma reserva feita ha pouco muda o resumo), e
+    // erro de regra ("a turma nao tem aula neste periodo") nao tenta de novo.
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** Cancelar aula ou dias sem aula mexe em reservas, avulsas, pacotes e no pagamento por aula. */
+function invalidateScheduleExceptions(qc: QueryClient) {
+  invalidateEnrollmentMoney(qc);
+  qc.invalidateQueries({ queryKey: queryKeys.packages.all });
+}
+
+export function useCreateScheduleException() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateScheduleException) => turmasService.createScheduleException(input),
+    onSuccess: () => invalidateScheduleExceptions(qc),
+  });
+}
+
+export function useRemoveScheduleException() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => turmasService.removeScheduleException(id),
+    onSuccess: () => invalidateScheduleExceptions(qc),
+  });
+}
+
+/** "Reativar aula": a aula cancelada volta a acontecer. */
+export function useRestoreSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: Id) => turmasService.restoreSession(sessionId),
+    onSuccess: () => invalidateScheduleExceptions(qc),
   });
 }
 

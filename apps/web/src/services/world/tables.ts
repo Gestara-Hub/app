@@ -55,6 +55,7 @@ export const WORLD_COLLECTIONS: WorldCollection[] = [
   { key: "waitlist", table: "waitlist", kind: "list" },
   { key: "reservations", table: "class_reservations", kind: "list" },
   { key: "sessionOverrides", table: "class_session_overrides", kind: "list", identity: "sessionId" },
+  { key: "scheduleExceptions", table: "schedule_exceptions", kind: "list" },
   { key: "assessments", table: "assessments", kind: "list" },
   { key: "studentMeasurements", table: "student_measurements", kind: "list" },
   { key: "issuedCertificates", table: "issued_certificates", kind: "list" },

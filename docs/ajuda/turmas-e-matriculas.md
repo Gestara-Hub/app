@@ -88,6 +88,26 @@ Guia: /classes
 + botão "Confirmar alteração": Clique aqui para guardar a troca.
 Na aula do dia, use "Trocar instrutor" (ou "Trocar professor") para colocar um substituto só naquela data. As outras aulas seguem com o titular. Para voltar atrás, use "Restaurar titular" na mesma janela.
 
+## Cancelar uma aula
+Resumo: Só aquela data sai; as outras aulas seguem normais.
+Guia: /classes/calendar
++ lista "Calendário de turmas": Clique na aula que não vai acontecer.
++ botão "Mais ações da aula": Abra o menu da aula.
++ item "Cancelar aula": Escolha esta opção.
++ campo "Motivo": Diga o motivo, se quiser. Ele aparece na aula.
++ botão "Cancelar aula": Confira o resumo e confirme.
+Abra a aula no [Calendário](/classes/calendar) e, no menu ⋮, escolha "Cancelar aula". Só aquela data sai: as aulas das outras semanas seguem normais e a mensalidade não muda. Antes de confirmar, a janela mostra o que acontece: as reservas saem, a aula avulsa em aberto é cancelada e, se a chamada já tinha sido feita, as marcações são apagadas e as aulas voltam para o pacote. Aula avulsa já paga continua paga; a janela pergunta se você quer manter ou estornar. A aula continua no calendário, riscada, como "Cancelada", e não conta na frequência nem nas faltas. Para voltar atrás, abra a aula e use "Reativar aula". Ao cancelar a aula de hoje, o sistema pergunta se você quer avisar os alunos pelo WhatsApp.
+
+## Turma sem aula por alguns dias
+Resumo: Pare uma turma por um dia ou um período, sem cancelar a turma.
+Guia: /classes
++ lista "turma cadastrada|turmas cadastradas": Escolha a turma na lista e clique nela para abrir.
++ botão "Mais ações da turma": Abra o menu da turma.
++ item "Dias sem aula": Escolha esta opção.
++ texto "Quando": Escolha um dia ou um período e informe as datas.
++ botão "Adicionar": Confira o resumo e confirme.
+Na tela da turma, menu ⋮ → "Dias sem aula". Escolha um dia ou um período e, se quiser, o motivo. As aulas dessas datas ficam como "Cancelada" e as matrículas continuam. Os dias sem aula por vir aparecem na tela da turma, com "Remover" no menu ⋮ de cada um. Para fechar o espaço todo (feriado, recesso) ou tirar as aulas de uma pessoa (atestado, férias), use [Configurações > Horários](/settings?tab=horarios).
+
 ## Inativar e reativar uma turma
 Guia: /classes
 + botão "Ações de": Abra o menu da turma.

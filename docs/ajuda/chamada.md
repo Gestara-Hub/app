@@ -35,3 +35,7 @@ Guia: /classes/calendar
 + botão "Ações de": Abra o menu do aluno.
 + item "Desmarcar|Marcar falta|Justificar falta": Desfaça ou troque a marcação.
 Abra a aula de novo, mude o status do aluno e clique em "Salvar". A alteração fica na Auditoria.
+
+## Aula cancelada
+Resumo: A aula cancelada não tem chamada e não conta como falta.
+A aula cancelada aparece no Calendário riscada, como "Cancelada", com o motivo. Ela não tem chamada, não conta na frequência nem nas faltas seguidas e não gasta aula do pacote. Quem gerencia as turmas pode voltar atrás com "Reativar aula", na própria aula. Para cancelar, veja "Cancelar uma aula" em Turmas e matrículas.

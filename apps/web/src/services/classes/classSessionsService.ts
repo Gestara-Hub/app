@@ -1,9 +1,9 @@
 import type { ClassSessionDetail, DateISO, Id } from "@gestarahub/contracts";
-import { meetingSlotsOn, weekdayOf } from "@gestarahub/core/scheduling";
 import { notFoundError, readOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { actorTeacherId, teacherSeesSession } from "./teacherScope";
-import { clone, makeSessionId, resolveSession, datesBetween } from "./classShared";
+import { clone, resolveSession } from "./classShared";
+import { calendarSessions } from "./sessionCalendar";
 import {
   toSessionView,
   buildRoster,
@@ -27,28 +27,17 @@ export const classSessionsService = {
       const out: ClassSessionListItem[] = [];
       // Professor: aulas das turmas dele e as que ele substitui.
       const teacherId = actorTeacherId();
-      for (const date of datesBetween(filter.dateFrom, filter.dateTo)) {
-        const wd = weekdayOf(date);
-        for (const g of groups) {
-          if (date < g.startDate) continue;
-          if (g.endDate && date > g.endDate) continue;
-          for (const slot of meetingSlotsOn(g, date)) {
-            if (slot.weekday !== wd) continue;
-            if (!teacherSeesSession(g, makeSessionId(g.id, date, slot.start), teacherId)) continue;
-            const view = toSessionView(g, date, slot);
-            out.push({
-              ...view,
-              capacity: g.capacity,
-              occupiedCount: buildRoster(g, view.id, date).length,
-            });
-          }
-        }
+      // As canceladas vem junto: a tela mostra "Cancelada" em vez de sumir com a aula.
+      for (const s of calendarSessions(groups, filter.dateFrom, filter.dateTo)) {
+        if (!teacherSeesSession(s.g, s.id, teacherId)) continue;
+        const view = toSessionView(s.g, s.date, s.slot);
+        out.push({
+          ...view,
+          capacity: s.g.capacity,
+          occupiedCount: buildRoster(s.g, view.id, s.date).length,
+        });
       }
-      return clone(
-        out.sort(
-          (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
-        ),
-      );
+      return clone(out);
     });
   },
 

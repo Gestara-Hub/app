@@ -119,6 +119,10 @@ export const queryKeys = {
       ["classes", "attendanceSummary", date] as const,
     absenceStreaks: ["classes", "absenceStreaks"] as const,
     cancelPreview: (enrollmentIds: Id[]) => ["classes", "cancelPreview", enrollmentIds] as const,
+    // Dias sem aula (doc product/32): excecoes de calendario e a previa de uma nova.
+    scheduleExceptions: (filter?: { from?: DateISO; classGroupId?: Id }) =>
+      ["classes", "scheduleExceptions", filter] as const,
+    scheduleExceptionPreview: (input: unknown) => ["classes", "scheduleExceptionPreview", input] as const,
     enrolledModalities: ["classes", "enrolledModalities"] as const,
     certificates: ["classes", "certificate"] as const,
     certificate: (enrollmentId: Id) => ["classes", "certificate", enrollmentId] as const,
@@ -238,6 +242,7 @@ export const queryKeys = {
     }) => ["communication", "logs", filter] as const,
     // Pagina do historico (mesma raiz: gravar mensagem invalida as duas).
     logsPage: (filter?: MessageLogFilter) => ["communication", "logs", "page", filter] as const,
+    logGroups: (filter?: MessageLogFilter) => ["communication", "logs", "groups", filter] as const,
     metrics: ["communication", "metrics"] as const,
     // Lembretes (doc product/25): mudam com mensagens, cobrancas e presencas.
     reminders: ["communication", "reminders"] as const,

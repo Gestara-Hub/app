@@ -25,8 +25,8 @@ import { attendanceService } from "../classes/attendanceService";
 import { levelsOf } from "../clients/studentSummaryRules";
 import { trialStudents } from "../clients/clientTrials";
 import { actorTeacherId, teacherSeesSession } from "../classes/teacherScope";
-import { sessionIdsInRange } from "../classes/classSlices";
-import { enrollmentsOn, parseSessionId } from "../classes/classShared";
+import { heldSessions } from "../classes/sessionCalendar";
+import { enrollmentsOn } from "../classes/classShared";
 import { activeDays, eventStage } from "@gestarahub/core/events";
 import { confirmedRegistrations, eventAttendancesStore, eventSessionsStore, eventsStore, registrationCoversDay, teacherSeesEvent } from "../events/eventShared";
 import { expiringDocuments } from "../personDocuments/personDocumentsService";
@@ -152,8 +152,16 @@ export const remindersService = {
 
       const since = subDays(new Date(), LOG_WINDOW_DAYS).toISOString();
       const triggers = new Set(REMINDER_TRIGGERS);
+      // Mensagem que falhou nao avisou ninguem: o lembrete continua pendente
+      // (10/12/2026: boas-vindas recusada pela Meta aparecia "enviadas hoje").
       const logs = ensureLogs()
-        .filter((l) => triggers.has(l.trigger) && l.sentAt >= since && (!l.clientId || active.has(l.clientId)))
+        .filter(
+          (l) =>
+            l.status !== "failed" &&
+            triggers.has(l.trigger) &&
+            l.sentAt >= since &&
+            (!l.clientId || active.has(l.clientId)),
+        )
         .map((l) => ({
           trigger: l.trigger,
           ...(l.clientId ? { clientId: l.clientId } : {}),
@@ -233,21 +241,19 @@ function openRollCallsOf(today: string, teacherId: Id | undefined): ReminderOpen
   const out: ReminderOpenRollCall[] = [];
   const marked = new Set(store.attendances.map((a) => a.sessionId));
   const groups = store.classGroups.filter((g) => g.status === "active");
-  for (const sessionId of sessionIdsInRange(groups, yesterday, yesterday)) {
+  // Aula cancelada nao tem chamada a fazer (leitura unica das aulas, doc product/32).
+  for (const { g, id: sessionId, slot } of heldSessions(groups, yesterday, yesterday)) {
     if (marked.has(sessionId)) continue;
-    const parsed = parseSessionId(sessionId);
-    const g = parsed ? groups.find((x) => x.id === parsed.classGroupId) : undefined;
-    if (!parsed || !g || !teacherSeesSession(g, sessionId, teacherId)) continue;
+    if (!teacherSeesSession(g, sessionId, teacherId)) continue;
     const expected = enrollmentsOn(g.id, yesterday).length;
     if (expected === 0) continue;
-    const slot = g.meetingSlots.find((s) => s.start === parsed.start);
     out.push({
       id: sessionId,
       kind: "class",
       title: g.name,
       date: yesterday,
-      start: parsed.start,
-      end: slot?.end ?? parsed.start,
+      start: slot.start,
+      end: slot.end,
       studentsCount: expected,
       href: `/classes/sessions/${encodeURIComponent(sessionId)}`,
     });

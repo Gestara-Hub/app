@@ -100,6 +100,13 @@ describe("certificado: dados e texto padrão", () => {
     });
   });
 
+  it("aula cancelada sai do total de aulas e da carga horária", () => {
+    // 5 aulas de 2 horas (600 min); uma cancelada: 4 aulas e 480 min.
+    const cert = buildCourseCertificate(input({ canceledLessons: [{ start: "19:00", end: "21:00" }] }));
+    assert.equal(cert.lessonsCount, 4);
+    assert.equal(cert.workloadMinutes, 480);
+  });
+
   it("texto com período, aulas, frequência, cidade e data por extenso", () => {
     assert.deepEqual(defaultCertificateText(buildCourseCertificate(input())), {
       title: "Certificado de conclusão",

@@ -41,6 +41,7 @@ export type AuditEntityType =
   | "lesson_package"
   | "charge"
   | "class_group"
+  | "schedule_exception" // dias sem aula: aula cancelada, feriado, recesso (doc product/32)
   | "enrollment"
   | "event" // evento ou seminario (doc product/29)
   | "event_registration"

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { SettingsTabs } from "@/features/settings/components/settings-tabs";
 import { requirePermission } from "@/features/auth/require-permission";
+import { ScheduleExceptionsCard } from "@/features/turmas";
 
 export default async function SettingsPage({
   searchParams,
@@ -20,7 +21,8 @@ export default async function SettingsPage({
         title="Configurações"
         description="Dados e regras do seu espaço."
       />
-      <SettingsTabs />
+      {/* Dias sem aula entram pela pagina: Configuracoes nao importa Turmas (ciclo). */}
+      <SettingsTabs daysOff={<ScheduleExceptionsCard />} />
     </>
   );
 }

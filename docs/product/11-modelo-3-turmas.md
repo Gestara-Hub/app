@@ -482,3 +482,7 @@ Prioridade 1 do [relatório da rodada](../qa/2026-10-18-rodada-de-testes.md).
 - **Editar turma (TUR-20):** modalidade ou professor inativos aparecem marcados "(inativa)"/"(inativo)" com dica; inativar a modalidade diz quantas turmas continuam.
 - **Avisos da turma (TUR-26):** "Pagamento atrasado" só do que a turma cobra (nada na turma sem cobrança); curso encerrado sem "Presença baixa" e sem vagas; o selo "Ativo" só aparece quando não está ativa; acima da capacidade, "3 alunos (capacidade 1)".
 - **Início e horário (TUR-28):** turma que ainda não começou mostra "Começa em dd/MM"; sem encontros, "Sem horário".
+
+## Dias sem aula (10/12/2026)
+
+Cancelar uma aula, parar uma turma por uns dias, ausência de quem dá a aula, feriado e recesso são uma exceção de calendário só, por cima do horário semanal. A aula continua no calendário como "Cancelada", sem chamada, e não conta na frequência, no pacote nem no pagamento por aula. Regras, decisões e etapas em [product/32](32-dias-sem-aula-e-excecoes-de-calendario.md).

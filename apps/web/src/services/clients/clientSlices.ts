@@ -78,6 +78,7 @@ export const clientSlices: Record<string, MethodSlice> = {
       load.all("users"),
       load.all("classGroups"),
       load.all("sessionOverrides"),
+      load.all("scheduleExceptions"),
       load.where("enrollments", "studentId", studentIds),
       load.where("reservations", "studentId", studentIds),
     ]);

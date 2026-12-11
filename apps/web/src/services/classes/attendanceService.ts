@@ -13,11 +13,13 @@ import { store } from "@/services/world/store";
 import { assertTeacherSession } from "./teacherScope";
 import { syncAttendanceUsage } from "./attendancePackageUsage";
 import { todayISO, parseSessionId, resolveSession } from "./classShared";
+import { assertSessionHeld } from "./sessionCalendar";
 
 /** Marca um aluno na aula (dentro de uma gravacao ja aberta). */
 function applyAttendanceMark(input: { sessionId: Id; studentId: Id; status: AttendanceStatus }): void {
-  const { g, date } = resolveSession(input.sessionId);
+  const { g, date, slot } = resolveSession(input.sessionId);
   assertTeacherSession(g, input.sessionId);
+  assertSessionHeld(g, date, slot);
   if (date > todayISO()) {
     throw apiError("VALIDATION", "A chamada só pode ser feita no dia da aula ou depois.", {
       httpStatus: 422,

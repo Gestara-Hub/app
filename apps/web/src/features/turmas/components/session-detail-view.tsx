@@ -8,6 +8,8 @@ import { useAppRouter } from "@/lib/use-app-router";
 import { toast } from "@/lib/toast";
 import {
   AlertCircle,
+  CalendarOff,
+  CalendarCheck,
   Check,
   CheckCheck,
   ChevronLeft,
@@ -80,8 +82,11 @@ import {
   useReserveSession,
   useSaveAttendance,
   useRestorePrimaryInstructor,
+  useRestoreSession,
 } from "../hooks/use-turmas";
 import { SubstituteInstructorDialog } from "./substitute-instructor-dialog";
+import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
+import { requestScheduleNotice } from "../schedule-notice";
 import { calendarHrefFor } from "../calendar-filters";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { minorConsentUrl } from "@/lib/minor-consent-link";
@@ -177,6 +182,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const reserveMut = useReserveSession();
   const cancelReservationMut = useCancelReservation();
   const restoreMut = useRestorePrimaryInstructor();
+  const restoreSessionMut = useRestoreSession();
+  const [cancelOpen, setCancelOpen] = useState(false);
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
   const { playChime } = useAudioFeedback();
   const router = useAppRouter();
@@ -354,8 +361,10 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     .map((r) => clientById.get(r.studentId))
     .filter((c): c is Client => Boolean(c));
 
+  // Aula cancelada (doc product/32): continua na tela, sem chamada, com "Reativar aula".
+  const isCanceled = session.status === "canceled";
   // Chamada so para aula de hoje ou passada, com permissao.
-  const marking = canMark && !isFutureSession;
+  const marking = canMark && !isFutureSession && !isCanceled;
   const attendanceBusy = saveMut.isPending;
   const onMarkError = (err: unknown) => {
     toast.error(getErrorMessage(err, "Não foi possível salvar a chamada."));
@@ -467,10 +476,34 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     }
   };
 
+  const restoreSession = async () => {
+    const ok = await confirmAction({
+      title: "Reativar aula",
+      description: `A aula de ${shortDate} às ${session.start} volta a acontecer. As reservas e a chamada apagadas não voltam.`,
+      confirmLabel: "Reativar aula",
+    });
+    if (!ok) return;
+    try {
+      await restoreSessionMut.mutateAsync(session.id);
+      toast.success("Aula reativada.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Não foi possível reativar a aula."));
+    }
+  };
+  // De onde veio o cancelamento, quando nao foi so desta aula.
+  const cancellationOrigin =
+    session.cancellation?.scope === "space"
+      ? "Espaço fechado nesta data"
+      : session.cancellation?.scope === "instructor"
+        ? `${team.title} ausente`
+        : session.cancellation?.scope === "class"
+          ? "Turma sem aula nesta data"
+          : null;
+
   const whenLabel = `${isToday ? "Hoje" : dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}, ${session.start}`;
   // Avulso e experimental podem entrar mesmo com a aula lotada (o professor aceita);
   // sem avulso na turma, o dialogo so oferece experimental.
-  const canAddStudent = canEnroll;
+  const canAddStudent = canEnroll && !isCanceled;
   const addDisabledReason =
     availableClients.length === 0 ? "Todos os alunos ativos já estão nesta aula." : null;
 
@@ -547,7 +580,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
           },
         ]
       : []),
-    ...(canManage
+    ...(canManage && !isCanceled
       ? [
           {
             key: "substitute",
@@ -557,7 +590,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
           },
         ]
       : []),
-    ...(canManage && session.isSubstitute
+    ...(canManage && session.isSubstitute && !isCanceled
       ? [
           {
             key: "restore",
@@ -574,6 +607,27 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
       icon: <Users className="size-4" />,
       onSelect: () => router.push(`/classes/${session.classGroupId}`),
     },
+    ...(canManage
+      ? isCanceled
+        ? [
+            {
+              key: "restore-session",
+              label: "Reativar aula",
+              icon: <CalendarCheck className="size-4" />,
+              disabled: restoreSessionMut.isPending,
+              onSelect: () => void restoreSession(),
+            },
+          ]
+        : [
+            {
+              key: "cancel-session",
+              label: "Cancelar aula",
+              icon: <CalendarOff className="size-4" />,
+              destructive: true,
+              onSelect: () => setCancelOpen(true),
+            },
+          ]
+      : []),
   ];
 
   return (
@@ -602,6 +656,30 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
         <PageActionsMenu label="Mais ações da aula" actions={pageActions} />
       </div>
 
+      {isCanceled ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/40 px-4 py-3"
+          role="status"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <CalendarOff className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-medium text-foreground">Aula cancelada</p>
+              <p className="min-w-0 break-words text-sm text-muted-foreground">
+                {[cancellationOrigin, session.cancellation?.reason].filter(Boolean).join(" · ") ||
+                  "Não conta na frequência nem no pacote."}
+              </p>
+            </div>
+          </div>
+          {canManage ? (
+            <Button variant="outline" onClick={() => void restoreSession()} disabled={restoreSessionMut.isPending}>
+              <CalendarCheck className="size-4" />
+              Reativar aula
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 className="text-base font-semibold text-foreground">Chamada</h2>
         {total > 0 ? <p className="text-xs text-muted-foreground sm:text-right">{rollCallHint}</p> : null}
@@ -953,6 +1031,37 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
           )}
         </div>
       ) : null}
+        </>
+      )}
+      <ScheduleExceptionDrawer
+        preset={
+          cancelOpen
+            ? {
+                scope: "session",
+                classGroupId: session.classGroupId,
+                sessionStart: session.start,
+                startDate: session.date,
+                endDate: session.date,
+                subtitle: `${session.className} · ${whenLabel}`,
+                lockScope: true,
+                // So a aula de hoje: o modelo "Aula cancelada" fala em "aula de hoje".
+                onCreated: isToday
+                  ? () =>
+                      requestScheduleNotice({
+                        kind: "class_canceled",
+                        classGroupId: session.classGroupId,
+                        className: session.className,
+                        slotsText: `hoje, ${session.start}`,
+                        extraStudents: session.roster
+                          .filter((r) => r.kind && r.kind !== "enrolled")
+                          .map((r) => ({ studentId: r.studentId, studentName: r.studentName })),
+                      })
+                  : undefined,
+              }
+            : null
+        }
+        onOpenChange={setCancelOpen}
+      />
       <StudentGraduationDialog
         client={graduationClient}
         open={Boolean(graduationClient)}

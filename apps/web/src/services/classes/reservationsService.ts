@@ -6,6 +6,7 @@ import { auditLogService } from "../audit/auditLogService";
 import { acceptsPackages, hasUsablePackage } from "../billing";
 import { cancelOnlinePaymentsForCharge } from "../onlinePayments";
 import { syncAttendanceUsage } from "./attendancePackageUsage";
+import { assertSessionHeld } from "./sessionCalendar";
 import {
   clone,
   todayISO,
@@ -25,8 +26,9 @@ export const reservationsService = {
     amountCents?: number;
   }): Promise<ReservationView> {
     return writeOp(async () => {
-      const { g } = resolveSession(input.sessionId);
+      const { g, date, slot } = resolveSession(input.sessionId);
       if (g.id !== input.classGroupId) throw notFoundError("Aula não encontrada.");
+      assertSessionHeld(g, date, slot);
       const already = store.reservations.find(
         (r) =>
           r.sessionId === input.sessionId &&

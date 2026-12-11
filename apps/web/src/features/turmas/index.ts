@@ -40,4 +40,5 @@ export {
 } from "./components/charge-parts";
 export { pickNextSession } from "./next-session";
 export { ScheduleNoticeHost } from "./components/schedule-notice-host";
+export { ScheduleExceptionsCard } from "./components/schedule-exceptions-card";
 export { NEUTRAL_MODALITY_COLOR, modalityColorMap, type ModalityColor } from "./modality-colors";

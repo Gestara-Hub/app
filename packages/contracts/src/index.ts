@@ -13,6 +13,7 @@ export * from "./time-block";
 export * from "./recurrence-series";
 export * from "./audit-log";
 export * from "./class";
+export * from "./schedule-exception";
 export * from "./assessment";
 export * from "./measurement";
 export * from "./certificate";

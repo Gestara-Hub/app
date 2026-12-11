@@ -14,6 +14,7 @@ import {
   ArrowRightLeft,
   Award,
   CalendarDays,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -94,6 +95,8 @@ import { useCharges } from "../hooks/use-billing";
 import { pickNextSession } from "../next-session";
 import { useStudentPackages } from "../hooks/use-packages";
 import { CancelClassDrawer } from "./cancel-class-drawer";
+import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
+import { ClassDaysOffNotice } from "./schedule-exceptions-card";
 import { CancelEnrollmentDrawer, RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
 import { slotsSummary } from "./turmas-view";
 import { EnrollStudentsDialog } from "./enroll-students-dialog";
@@ -266,6 +269,7 @@ export function TurmaDetailView({
   );
   // Cancelar a turma inteira (08/12/2026): a mesma gaveta, para todos os alunos ativos.
   const [cancelClassOpen, setCancelClassOpen] = useState(false);
+  const [daysOffOpen, setDaysOffOpen] = useState(false);
   const [promoteCourseEntry, setPromoteCourseEntry] = useState<WaitlistEntryView | null>(null);
   // Selecao em lote: so quando pedida em "Selecionar alunos" (menu do cabecalho).
   const [selecting, setSelecting] = useState(false);
@@ -520,6 +524,17 @@ export function TurmaDetailView({
       icon: <CalendarDays className="size-4" />,
       onSelect: () => router.push(`/classes/calendar?class=${encodeURIComponent(turma.id)}`),
     },
+    // Turma parada por uns dias (doc product/32); cancelar uma aula so fica na tela da aula.
+    ...(canEditTurma && !isInactive && !turma.isEnded
+      ? [
+          {
+            key: "days-off",
+            label: "Dias sem aula",
+            icon: <CalendarOff className="size-4" />,
+            onSelect: () => setDaysOffOpen(true),
+          },
+        ]
+      : []),
     // Curso terminado: todos os certificados de uma vez (doc 21 §1.4). Na conta
     // real abre o PDF do servidor; na demonstracao, a tela para imprimir.
     ...(isCourse && turma.isEnded && enrolledCount > 0
@@ -603,6 +618,7 @@ export function TurmaDetailView({
           </Button>
         ) : null}
         {isInactive ? null : <NextSessionLink classGroupId={turma.id} canMark={canMark} />}
+        {isInactive ? null : <ClassDaysOffNotice classGroupId={turma.id} canManage={canEditTurma} />}
       </div>
 
       <TurmaFormDrawer
@@ -1170,6 +1186,10 @@ export function TurmaDetailView({
         onDone={finishCancel}
       />
       <RefundQueue queue={refundQueue} onDone={nextRefund} />
+      <ScheduleExceptionDrawer
+        preset={daysOffOpen ? { scope: "class", classGroupId: turma.id, subtitle: turma.name, lockScope: true } : null}
+        onOpenChange={setDaysOffOpen}
+      />
       <CancelClassDrawer
         classGroup={cancelClassOpen ? turma : null}
         onOpenChange={(open) => {
