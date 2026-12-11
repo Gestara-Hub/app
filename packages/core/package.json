@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./scheduling": "./src/scheduling.ts",
+    "./schedule-exceptions": "./src/schedule-exceptions.ts",
     "./date": "./src/date.ts",
     "./format": "./src/format.ts",
     "./api-error": "./src/api-error.ts",

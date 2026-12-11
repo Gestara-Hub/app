@@ -1,4 +1,4 @@
-import type { MessageLog, MessageLogFilter, PaginatedResult } from "@gestarahub/contracts";
+import type { MessageLog, MessageLogFilter, MessageLogGroup, MessageLogGroupPage, PaginatedResult } from "@gestarahub/contracts";
 import { endOfDayInSpace, startOfDayInSpace } from "@gestarahub/core/date";
 import type { TenantContext } from "../server/tenant";
 import { dbError } from "@/lib/log";
@@ -45,6 +45,7 @@ export async function messageLogPageFor(
     .select("*", { count: "exact" })
     .eq("organization_id", ctx.organizationId);
   if (filter?.clientId) query = query.eq("client_id", filter.clientId);
+  if (filter?.unlinkedPhone) query = query.is("client_id", null).eq("recipient_phone", filter.unlinkedPhone);
   if (filter?.trigger && filter.trigger !== "all") query = query.eq("trigger", filter.trigger);
   if (filter?.status && filter.status !== "all") query = query.eq("status", filter.status);
   if (filter?.kind === "manual") query = query.eq("trigger", "manual_broadcast");
@@ -74,4 +75,57 @@ export async function messageLogPageFor(
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   return { items: (data ?? []).map(logOf), total, page, pageSize, totalPages, hasMore: page < totalPages };
+}
+
+/** `%termo%` para o ILIKE da funcao do banco, com `%`/`_` valendo como texto. */
+function likeTerm(term: string): string {
+  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/**
+ * Historico agrupado por aluno (10/12/2026, doc product/25): uma pagina de
+ * alunos (ou telefones sem aluno), mais recente primeiro, com os mesmos
+ * filtros da lista. Funcao `public.message_log_groups` (migracao 119).
+ */
+export async function messageLogGroupPageFor(
+  ctx: Pick<TenantContext, "client" | "organizationId">,
+  filter: MessageLogFilter | undefined,
+): Promise<MessageLogGroupPage> {
+  const page = Math.max(1, Math.floor(filter?.page ?? 1) || 1);
+  const pageSize = Math.max(1, Math.min(100, Math.floor(filter?.pageSize ?? 25) || 25));
+  const term = filter?.search?.trim();
+  const digits = term?.replace(/\D/g, "");
+  const { data, error } = await ctx.client.rpc("message_log_groups", {
+    p_organization_id: ctx.organizationId,
+    p_status: filter?.status && filter.status !== "all" ? filter.status : null,
+    p_trigger: filter?.trigger && filter.trigger !== "all" ? filter.trigger : null,
+    p_kind: filter?.kind && filter.kind !== "all" ? filter.kind : null,
+    p_date_from: filter?.dateFrom ? (filter.dateFrom.length === 10 ? startOfDayInSpace(filter.dateFrom) : filter.dateFrom) : null,
+    p_date_to: filter?.dateTo ? (filter.dateTo.length === 10 ? endOfDayInSpace(filter.dateTo) : filter.dateTo) : null,
+    p_search: term ? likeTerm(term) : null,
+    p_phone_search: digits ? likeTerm(digits) : null,
+    p_limit: pageSize,
+    p_offset: (page - 1) * pageSize,
+  });
+  if (error) throw dbError("mensagens: grupos", error);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const items: MessageLogGroup[] = rows.map((row) => {
+    const clientId = row.client_id ? String(row.client_id) : undefined;
+    const unlinkedPhone = row.phone_key ? String(row.phone_key) : undefined;
+    return {
+      key: clientId ? `client:${clientId}` : `phone:${unlinkedPhone ?? ""}`,
+      ...(clientId ? { clientId } : {}),
+      ...(unlinkedPhone ? { unlinkedPhone } : {}),
+      recipientName: String(row.recipient_name),
+      recipientPhone: String(row.recipient_phone),
+      messageCount: Number(row.message_count),
+      failedCount: Number(row.failed_count),
+      lastSentAt: String(row.last_sent_at),
+    };
+  });
+  // Pagina alem do fim volta sem linhas e sem o total: conta como vazia.
+  const total = rows.length ? Number(rows[0].total_groups) : 0;
+  const totalMessages = rows.length ? Number(rows[0].total_messages) : 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  return { items, total, totalMessages, page, pageSize, totalPages, hasMore: page < totalPages };
 }

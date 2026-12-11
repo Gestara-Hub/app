@@ -5,6 +5,7 @@ import { toast } from "@/lib/toast";
 import type {
   ConnectOfficialWhatsAppPayload,
   Id,
+  MessageLog,
   MessageLogFilter,
   MessageTrigger,
   SendMessagePayload,
@@ -16,7 +17,8 @@ import { queryKeys } from "@/lib/queryKeys";
 import { fillMessage, openWhatsApp, whatsappLink, whatsappNumber } from "@/lib/whatsapp";
 import { billingService } from "@/services/billing";
 import { clientsService } from "@/services/clients";
-import { communicationService, messageLogsPage } from "@/services/communication";
+import { communicationService, messageDeliveryStatus, messageLogGroupsPage, messageLogsPage } from "@/services/communication";
+import { assistedSendResolves, messageFailureText } from "@/lib/whatsapp/meta-error-text";
 import { studentSummaryService } from "@/services/clients/studentSummaryService";
 import { turmasService } from "@/services/classes";
 import { useOrganization } from "@/features/settings";
@@ -114,6 +116,15 @@ export function useMessageLogsPage(filter: MessageLogFilter) {
   });
 }
 
+/** Historico agrupado por aluno (doc product/25, 10/12/2026). */
+export function useMessageLogGroups(filter: MessageLogFilter) {
+  return useQuery({
+    queryKey: queryKeys.communication.logGroups(filter),
+    queryFn: () => messageLogGroupsPage(filter),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useRetryMessage() {
   const invalidate = useInvalidateCommunication();
   return useMutation({ mutationFn: (id: Id) => communicationService.retryFailedMessage(id), onSuccess: invalidate });
@@ -195,6 +206,26 @@ export interface WhatsAppSendInput {
  * oficial (Pro conectado), envia sozinho pela API. A aba abre no proprio
  * clique (sem bloqueio de pop-up); o registro vai depois.
  */
+/** Espera entre as consultas e tempo maximo acompanhando uma mensagem "Na fila". */
+const DELIVERY_POLL_MS = 1500;
+const DELIVERY_WAIT_MS = 15_000;
+
+/**
+ * Acompanha uma mensagem "Na fila" ate a Meta responder (enviada ou recusada),
+ * por ate 15 s (10/12/2026). Sem resposta nesse tempo, volta "Na fila".
+ */
+async function waitForDelivery(logId: string): Promise<{ status: MessageLog["status"]; errorReason?: string }> {
+  const deadline = Date.now() + DELIVERY_WAIT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, DELIVERY_POLL_MS));
+    const read = messageDeliveryStatus(logId);
+    if (!read) return { status: "sent" };
+    const current = await read.catch(() => null);
+    if (current && current.status !== "queued") return current;
+  }
+  return { status: "queued" };
+}
+
 export function useWhatsAppSend() {
   const { data: connection } = useWhatsAppConnection();
   const { data: templates } = useMessageTemplates();
@@ -250,16 +281,49 @@ export function useWhatsAppSend() {
       const confirmed = input.reviewed ? Promise.resolve(true) : confirmOfficialSend(input.recipient.name, content);
       void confirmed.then((ok) => {
         if (!ok) return;
+        const name = input.recipient.name;
+        const toastId = toast.loading(`Enviando para ${name}...`);
         send
           .mutateAsync(payload)
-          .then((log) =>
-            toast.success(
-              log.status === "queued"
-                ? `Mensagem para ${input.recipient.name} na fila de envio.`
-                : `Mensagem enviada para ${input.recipient.name}.`,
-            ),
-          )
-          .catch((err: unknown) => toast.error(getErrorMessage(err, "Não foi possível enviar a mensagem.")));
+          .then(async (log) => {
+            // Resultado de verdade (10/12/2026): a mensagem nasce "Na fila" e a
+            // Meta responde segundos depois; o toast espera a resposta em vez de
+            // mostrar sucesso de algo que a Meta recusou.
+            const final = log.status === "queued" ? await waitForDelivery(log.id) : log;
+            invalidate();
+            if (final.status === "failed") {
+              const reason = messageFailureText(final.errorReason)?.text ?? "A Meta recusou o envio.";
+              // Recusa que o WhatsApp do aparelho resolve: oferece o envio assistido.
+              // Titulo curto e motivo embaixo; o botao vai abaixo do texto
+              // (`toast-action-below`), senao o rotulo longo espreme o texto.
+              toast.error(`Não enviada para ${name}`, {
+                id: toastId,
+                description: reason,
+                duration: 15_000,
+                classNames: { toast: "toast-action-below" },
+                ...(assistedSendResolves(final.errorReason)
+                  ? {
+                      action: {
+                        label: "Enviar pelo WhatsApp do aparelho",
+                        onClick: () => {
+                          register.mutate(payload);
+                          openWhatsApp(whatsappLink(phone, content));
+                        },
+                      },
+                    }
+                  : {}),
+              });
+              return;
+            }
+            if (final.status === "queued") {
+              toast(`Mensagem para ${name} ainda na fila. Acompanhe no Histórico.`, { id: toastId });
+              return;
+            }
+            toast.success(`Mensagem enviada para ${name}.`, { id: toastId });
+          })
+          .catch((err: unknown) =>
+            toast.error(getErrorMessage(err, "Não foi possível enviar a mensagem."), { id: toastId }),
+          );
       });
       return;
     }
@@ -278,6 +342,14 @@ export function useWhatsAppSend() {
     isSending: send.isPending,
     compose,
     send: sendMessage,
+    /**
+     * Envio pelo WhatsApp do aparelho de uma mensagem ja montada (10/12/2026): a
+     * alternativa quando a Meta recusou. Registra "Aberto no WhatsApp" e abre.
+     */
+    sendAssisted: (payload: SendMessagePayload) => {
+      register.mutate(payload);
+      openWhatsApp(whatsappLink(payload.recipientPhone, payload.content));
+    },
     /** Disparo direto pela API oficial (para lote apos confirmacao unica no dialogo). */
     sendOfficialDirect: (payload: SendMessagePayload) => send.mutateAsync(payload),
   };

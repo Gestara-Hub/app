@@ -96,6 +96,7 @@ const AUDIT_ENTITY_TYPE_LABEL: Record<AuditEntityType, string> = {
   lesson_package: "Pacote de aulas",
   charge: "Cobrança",
   class_group: "Turma",
+  schedule_exception: "Dia sem aula",
   enrollment: "Matrícula",
   event: "Evento",
   event_registration: "Inscrição em evento",

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  withBrazilMobileNine,
   brazilNationalDigits,
   displayPhone,
   formatAsYouType,
@@ -69,5 +70,18 @@ describe("telefone com país", () => {
     assert.equal(brazilNationalDigits("+14155552671"), undefined);
     assert.equal(brazilNationalDigits(""), undefined);
     assert.equal(brazilNationalDigits(undefined), undefined);
+  });
+});
+
+describe("número vindo da Meta", () => {
+  it("celular brasileiro sem o 9 volta com o 9 (Configurações aceita)", () => {
+    assert.equal(withBrazilMobileNine("+559291844219"), "+5592991844219");
+    assert.equal(withBrazilMobileNine("9286224953"), "+5592986224953");
+  });
+
+  it("celular com o 9, fixo e número de fora ficam como estão", () => {
+    assert.equal(withBrazilMobileNine("+5592991844219"), "+5592991844219");
+    assert.equal(withBrazilMobileNine("+551133334444"), "+551133334444");
+    assert.equal(withBrazilMobileNine("+15557790750"), "+15557790750");
   });
 });

@@ -5,6 +5,7 @@ import {
   runBillingReminders,
   runBirthdayGreetings,
   officialTemplateFor,
+  freeTextFallback,
   setQueuedMessageDeliverer,
   type QueuedMessageJob,
 } from "@/services/communication/communicationRules";
@@ -301,13 +302,13 @@ describe("modelos de mensagem", () => {
       expect(fill("martial_arts", trigger)).toBe(fill("music", trigger));
     }
     expect(fill("music", "payment_received", { valor: "R$ 150,00", referencia: "mensalidade de outubro" })).toBe(
-      "Oi, Ana. Confirmamos o recebimento do pagamento de R$ 150,00 referente a mensalidade de outubro. Este aviso é a sua confirmação.",
+      "Oi, Ana. A equipe Espaço confirma o recebimento de R$ 150,00 referente à mensalidade de outubro. Este aviso é a sua confirmação.",
     );
     expect(fill("martial_arts", "class_canceled")).toBe(
-      "Oi, Ana. Aviso da Espaço: a aula de hoje foi cancelada. Desculpe o transtorno, nos vemos na próxima aula.",
+      "Oi, Ana. Aviso da equipe Espaço: a aula de hoje foi cancelada. Desculpe o transtorno, nos vemos na próxima aula.",
     );
     expect(fill("music", "billing_before_due", { valor: "R$ 150,00", vencimento: "20/10/2026", link_pagamento: "https://x.test/p/c/1" })).toBe(
-      "Lembrete de pagamento:\n\nConta: Mensalidade na Espaço\nValor a pagar: R$ 150,00\nData de vencimento: 20/10/2026\n\nPague agora para evitar pendências.\n\nSe você já pagou, ignore esta mensagem.\n\nPague pelo link: https://x.test/p/c/1",
+      "Oi, Ana! Aqui é da equipe Espaço. Passando para lembrar que a mensalidade de R$ 150,00 vence em 20/10/2026. Se já pagou, desconsidere esta mensagem.\n\nVeja a cobrança: https://x.test/p/c/1",
     );
   });
 
@@ -327,7 +328,7 @@ describe("modelos de mensagem", () => {
       id: tmpl("charge-reminder"),
       category: "billing",
       title: "Lembrete de cobrança",
-      availableVariables: expect.arrayContaining(["{referencia}", "{valor}", "{vencimento}", "{link_pagamento}"]),
+      availableVariables: expect.arrayContaining(["{valor}", "{vencimento}", "{link_pagamento}"]),
     });
     expect(list.find((t) => t.trigger === "package_ending")).toMatchObject({
       id: tmpl("package-ending"),
@@ -345,13 +346,13 @@ describe("modelos de mensagem", () => {
       TODAY,
     )!.values;
     const filled = fillMessage(reminder.content, { aluno: "Ana", empresa: "Ateliê", ...values }).replace(/\u00a0/g, " ");
-    expect(filled).toContain("Conta: compra do pacote 10 aulas na Ateliê");
-    expect(filled).not.toContain("Pague pelo link");
+    expect(filled).toMatch(/Aqui é da equipe Ateliê\. Passando para lembrar que sua cobrança de R\$ 150,00 vence em 20\/10/);
+    expect(filled).not.toContain("Veja a cobrança");
     expect(filled).not.toMatch(/\{\w+\}/);
     const ending = templates.find((t) => t.trigger === "package_ending")!;
     const restante = packageRemainingText({ lessonsTotal: 10, lessonsUsed: 9, status: "active" }, TODAY);
     expect(fillMessage(ending.content, { aluno: "Ana", empresa: "Ateliê", pacote: "10 aulas", restante })).toBe(
-      "Oi, Ana! Passando para avisar sobre o seu pacote 10 aulas na Ateliê: resta 1 aula. Se quiser renovar e seguir com as aulas, é só responder esta mensagem.",
+      "Oi, Ana! Aqui é da equipe Ateliê. Passando para avisar sobre o seu pacote 10 aulas: resta 1 aula. Se quiser renovar e seguir com as aulas, é só responder esta mensagem.",
     );
   });
 
@@ -612,7 +613,7 @@ describe("parabens automatico", () => {
       recipientPhone: "5511977770000",
     });
     expect(logs[0].content).toContain("Parabéns pelo seu dia, Bia!");
-    expect(logs[0].content).toContain("equipe da Academia X");
+    expect(logs[0].content).toContain("equipe Academia X");
     expect(logs[0].content).not.toMatch(/\{\w+\}/);
 
     // A rotina de novo no mesmo dia nao duplica.
@@ -663,7 +664,7 @@ describe("parabens automatico", () => {
     await connectOfficial();
     greet();
     expect(greetings()[0].content).toBe(
-      "Parabéns pelo seu dia, Bia! 🎂 Toda a equipe da Academia X deseja muita saúde e conquistas. Aproveite o seu dia!",
+      "Parabéns pelo seu dia, Bia! 🎂 Toda a equipe Academia X deseja muita saúde e conquistas. Aproveite o seu dia!",
     );
   });
 
@@ -810,7 +811,7 @@ describe("numeros do mes", () => {
     expect((await communicationService.getMetrics()).activeAutomationsCount).toBe(7);
   });
 
-  it("oficial conta so as enviadas e calcula entrega e leitura", async () => {
+  it("oficial conta so as aceitas pela Meta e calcula entrega e leitura", async () => {
     await connectOfficial();
     await communicationService.registerAssistedMessage(message());
     for (let i = 0; i < 4; i++) await communicationService.sendMessage(message());
@@ -819,7 +820,14 @@ describe("numeros do mes", () => {
     sent[1].status = "failed";
 
     const metrics = await communicationService.getMetrics();
-    expect(metrics).toMatchObject({ mode: "official", messagesThisMonth: 4, deliveryRate: 75, readRate: 25 });
+    // A que falhou fica fora das enviadas e das taxas (10/12/2026).
+    expect(metrics).toMatchObject({
+      mode: "official",
+      messagesThisMonth: 3,
+      deliveryRate: 100,
+      readRate: 33.3,
+      failedCount: 1,
+    });
   });
 
   it("mensagens de outro mes ficam fora", async () => {
@@ -954,7 +962,7 @@ describe("lembretes automaticos de cobranca (oficial)", () => {
     const triggers = store.messageLogs.map((l) => l.trigger).sort();
     expect(triggers).toEqual(["billing_before_due", "charge_reminder"]);
     const reminder = store.messageLogs.find((l) => l.trigger === "charge_reminder");
-    expect(reminder?.content).toContain("cobrança Kimono");
+    expect(reminder?.content).toMatch(/sua cobrança de R\$\s250,00/);
     expect(reminder?.content).not.toContain("{referencia}");
   });
 });
@@ -991,9 +999,9 @@ describe("envio por modelo aprovado da Meta (doc technical/07 §3.3)", () => {
     const variables = { aluno: "Maria", empresa: "Academia Ribeiro" };
     const content = fillMessage(template.content, variables);
     expect(officialTemplateFor("welcome_student", content, variables)).toEqual({
-      name: "welcome_student_v2",
+      name: "welcome_student_v5",
       language: "pt_BR",
-      params: ["Academia Ribeiro", "Maria"],
+      params: ["Maria", "Academia Ribeiro"],
     });
     expect(officialTemplateFor("welcome_student", `${content} Até logo!`, variables)).toBeUndefined();
     expect(officialTemplateFor("welcome_student", content, undefined)).toBeUndefined();
@@ -1002,7 +1010,7 @@ describe("envio por modelo aprovado da Meta (doc technical/07 §3.3)", () => {
     expect(officialTemplateFor("welcome_student", withoutName, { aluno: "", empresa: "Academia Ribeiro" })).toBeUndefined();
   });
 
-  it("cobrança usa o modelo da biblioteca com o botão da página de pagamento", () => {
+  it("cobrança usa o texto próprio com o botão Ver cobrança; sem link na tela, o servidor acha pela cobrança", () => {
     const reminder = store.messageTemplates.find((t) => t.trigger === "billing_before_due")!;
     const variables = {
       aluno: "Ana",
@@ -1012,14 +1020,31 @@ describe("envio por modelo aprovado da Meta (doc technical/07 §3.3)", () => {
       link_pagamento: "https://app.test/p/c/chg-1",
     };
     expect(officialTemplateFor("billing_before_due", fillMessage(reminder.content, variables), variables)).toEqual({
-      name: "billing_before_due_v2",
+      name: "billing_before_due_v5",
       language: "pt_BR",
-      params: ["Mensalidade na Academia X", "R$ 180,00", "25/09/2026", "pendências"],
+      params: ["Ana", "Academia X", "R$ 180,00", "25/09/2026"],
       buttonUrlSuffix: "c/chg-1",
     });
     // Link de fora (sem a pagina do GestaraHub): sem botao, sem modelo.
     const outside = { ...variables, link_pagamento: "https://parceiro.test/pagar" };
     expect(officialTemplateFor("billing_before_due", fillMessage(reminder.content, outside), outside)).toBeUndefined();
+    // Sem link na tela: o link do servidor vai so no botao.
+    const noLink: Record<string, string> = { ...variables };
+    delete noLink.link_pagamento;
+    expect(
+      officialTemplateFor("billing_before_due", fillMessage(reminder.content, noLink), noLink, "https://app.test/p/c/chg-2"),
+    ).toMatchObject({ buttonUrlSuffix: "c/chg-2" });
+    expect(officialTemplateFor("billing_before_due", fillMessage(reminder.content, noLink), noLink)).toBeUndefined();
+  });
+
+  it("texto livre do aviso com botão leva o link no texto, se ainda não tiver", () => {
+    const template = { name: "billing_due_date_v5", language: "pt_BR", params: [], buttonUrlSuffix: "c/chg-2" };
+    const fallback = freeTextFallback({ content: "Oi, Ana. Lembrete.", trigger: "billing_due_date", metaTemplate: template });
+    expect(fallback).toMatch(/^Oi, Ana\. Lembrete\.\n\nVeja a cobrança: https?:\/\/.+\/p\/c\/chg-2$/);
+    expect(
+      freeTextFallback({ content: "Oi.\n\nVeja a cobrança: https://x/p/c/chg-2", trigger: "billing_due_date", metaTemplate: template }),
+    ).toBeUndefined();
+    expect(freeTextFallback({ content: "Oi.", trigger: "welcome_student", metaTemplate: { ...template, buttonUrlSuffix: undefined } })).toBeUndefined();
   });
 
   it("envio manual do modelo vai para a fila com o modelo; o reenvio repete o mesmo modelo", async () => {
@@ -1033,7 +1058,7 @@ describe("envio por modelo aprovado da Meta (doc technical/07 §3.3)", () => {
         message({ trigger: "welcome_student", clientId: "cli-1", content, variables }),
       );
       expect(log.status).toBe("queued");
-      expect(log.metaTemplate?.name).toBe("welcome_student_v2");
+      expect(log.metaTemplate?.name).toBe("welcome_student_v5");
       await queue.flush();
       expect(queue.jobs[0]?.template).toEqual(log.metaTemplate);
 
@@ -1094,11 +1119,11 @@ describe("envio por modelo aprovado da Meta (doc technical/07 §3.3)", () => {
       const log = store.messageLogs[0]!;
       expect(log).toMatchObject({ trigger: "billing_before_due", status: "queued" });
       expect(log.metaTemplate).toMatchObject({
-        name: "billing_before_due_v2",
+        name: "billing_before_due_v5",
         language: "pt_BR",
         buttonUrlSuffix: "c/chg-membership-1",
       });
-      expect(log.metaTemplate?.params[0]).toBe(`Mensalidade na ${store.organization.name}`);
+      expect(log.metaTemplate?.params[1]).toBe(store.organization.name);
       await queue.flush();
       expect(queue.jobs).toEqual([
         expect.objectContaining({ logId: log.id, phone: log.recipientPhone, template: log.metaTemplate }),
@@ -1119,48 +1144,56 @@ describe("modelos na conta do WhatsApp do espaco (doc technical/07 §1.4)", () =
     const list = await communicationService.listTemplates();
     const after = list.find((t) => t.trigger === "welcome_student")!;
     expect(after.content).toBe(
-      "Seja bem-vindo(a) à {empresa}, {aluno}! 🎉 Sua matrícula foi confirmada. Qualquer dúvida sobre horários e aulas, é só responder esta mensagem.",
+      "Seja bem-vindo(a), {aluno}! 🎉 A equipe {empresa} confirma sua matrícula. Qualquer dúvida sobre horários e aulas, é só responder esta mensagem.",
     );
     expect(after.metaTemplateName).toBeUndefined();
     expect(after.metaStatus).toBeUndefined();
   });
 
-  it("cria o que falta (cobrança pela biblioteca), traz a situação e apaga os modelos antigos", async () => {
+  it("cria o que falta (cobrança com botão de link), traz a situação e apaga os modelos antigos", async () => {
     const list = vi.spyOn(whatsappClient, "listTemplates").mockResolvedValue([
-      { name: "welcome_student_v2", id: "meta-welcome", status: "APPROVED", category: "MARKETING", language: "pt_BR" },
+      { name: "welcome_student_v5", id: "meta-welcome", status: "APPROVED", category: "MARKETING", language: "pt_BR" },
       { name: "billing_due_date", id: "meta-old", status: "PENDING", category: "MARKETING", language: "pt_BR" },
+      { name: "billing_due_date_v2", id: "meta-v2", status: "PENDING", category: "UTILITY", language: "pt_BR" },
     ]);
     const create = vi
       .spyOn(whatsappClient, "createOrUpdateTemplate")
       .mockImplementation(async (payload) => ({ id: `meta-${payload.name}`, status: "PENDING" }));
-    const library = vi
-      .spyOn(whatsappClient, "createLibraryTemplate")
-      .mockImplementation(async (payload) => ({ id: `lib-${payload.name}`, status: "APPROVED" }));
+    const library = vi.spyOn(whatsappClient, "createLibraryTemplate");
     const remove = vi.spyOn(whatsappClient, "deleteTemplate").mockResolvedValue(undefined);
     try {
       const first = await syncMetaTemplates({});
       expect(first).toEqual({ created: store.messageTemplates.length - 1, edited: 0, failed: 0 });
-      // Os cinco de cobranca saem da biblioteca, com o botao da pagina de pagamento.
-      expect(library).toHaveBeenCalledTimes(5);
-      expect(library).toHaveBeenCalledWith(
-        { name: "billing_before_due_v2", libraryName: "payment_reminder_3", buttonBaseUrl: expect.stringMatching(/\/p\/$/) },
-        {},
-      );
-      expect(library).toHaveBeenCalledWith(expect.objectContaining({ name: "billing_after_due_v2", libraryName: "payment_overdue_2" }), {});
+      expect(library).not.toHaveBeenCalled();
+      // Cobranca e pagamento recebido: texto proprio com o botao de link.
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "birthday_greeting_v2", category: "MARKETING", content: expect.stringContaining("{aluno}") }),
+        expect.objectContaining({
+          name: "billing_before_due_v5",
+          category: "UTILITY",
+          button: { label: "Ver cobrança", baseUrl: expect.stringMatching(/\/p\/$/) },
+        }),
         {},
       );
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "payment_received_v5", button: expect.objectContaining({ label: "Ver pagamento" }) }),
+        {},
+      );
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "birthday_greeting_v5", category: "MARKETING", content: expect.stringContaining("{aluno}") }),
+        {},
+      );
+      expect(create.mock.calls.find(([p]) => p.name === "birthday_greeting_v5")?.[0].button).toBeUndefined();
       expect(store.messageTemplates.find((t) => t.trigger === "billing_before_due")).toMatchObject({
-        metaTemplateName: "billing_before_due_v2",
-        metaStatus: "APPROVED",
+        metaTemplateName: "billing_before_due_v5",
+        metaStatus: "PENDING",
       });
       expect(store.messageTemplates.find((t) => t.trigger === "welcome_student")).toMatchObject({
         metaTemplateId: "meta-welcome",
         metaStatus: "APPROVED",
       });
       expect(remove).toHaveBeenCalledWith("billing_due_date", {});
-      expect(remove).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledWith("billing_due_date_v2", {});
+      expect(remove).toHaveBeenCalledTimes(2);
 
       // Tudo na Meta: so a situacao muda.
       list.mockResolvedValue(
@@ -1169,10 +1202,8 @@ describe("modelos na conta do WhatsApp do espaco (doc technical/07 §1.4)", () =
           .map((t) => ({ name: t.metaTemplateName!, id: t.metaTemplateId!, status: "APPROVED" as const, category: "UTILITY", language: "pt_BR" })),
       );
       create.mockClear();
-      library.mockClear();
       expect(await syncMetaTemplates({})).toEqual({ created: 0, edited: 0, failed: 0 });
       expect(create).not.toHaveBeenCalled();
-      expect(library).not.toHaveBeenCalled();
       expect(store.messageTemplates.find((t) => t.trigger === "birthday_greeting")?.metaStatus).toBe("APPROVED");
     } finally {
       vi.restoreAllMocks();
@@ -1181,9 +1212,8 @@ describe("modelos na conta do WhatsApp do espaco (doc technical/07 §1.4)", () =
 
   it("falha num modelo guarda o motivo e nao para os outros; recusado nao e usado no envio", async () => {
     vi.spyOn(whatsappClient, "listTemplates").mockResolvedValue([]);
-    vi.spyOn(whatsappClient, "createLibraryTemplate").mockImplementation(async (payload) => ({ id: `lib-${payload.name}`, status: "APPROVED" }));
     vi.spyOn(whatsappClient, "createOrUpdateTemplate").mockImplementation(async (payload) => {
-      if (payload.name === "birthday_greeting_v2") throw new Error("Texto recusado");
+      if (payload.name === "birthday_greeting_v5") throw new Error("Texto recusado");
       return { id: `meta-${payload.name}`, status: "PENDING" };
     });
     try {

@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { InstallAppPrompt } from "@/components/layout/install-app-prompt";
+import { StandaloneDocumentLinks } from "@/components/layout/standalone-document-links";
 import { LaunchSplashOverlay } from "@/components/layout/launch-splash";
 import { NewVersionNotice } from "@/features/releases";
 import { AttachmentUploaderProvider } from "@/components/layout/attachment-uploader-provider";
@@ -100,6 +101,7 @@ export default async function AppLayout({
             <SecurityPromptHost />
             <LaunchSplashOverlay />
             <InstallAppPrompt />
+            <StandaloneDocumentLinks />
             <NewVersionNotice />
             <ScheduleNoticeHost />
             {/* Gravacoes de uso ocultam todo texto daqui (dados de alunos): lib/analytics. */}

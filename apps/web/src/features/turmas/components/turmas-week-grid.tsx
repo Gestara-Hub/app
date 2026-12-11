@@ -240,7 +240,7 @@ export function TurmasWeekGrid({ days, entries, colors }: TurmasWeekGridProps) {
                               className={cn(
                                 "block rounded-md border border-l-[3px] px-2 py-1.5 transition-[colors,opacity]",
                                 entryColor(entry, colors).card,
-                                when === "past" && "opacity-55 hover:opacity-100",
+                                (when === "past" || entry.isCanceled) && "opacity-55 hover:opacity-100",
                                 when === "now" && cn("ring-2 ring-offset-1 ring-offset-card", entryColor(entry, colors).ring),
                               )}
                             >
@@ -265,11 +265,23 @@ export function TurmasWeekGrid({ days, entries, colors }: TurmasWeekGridProps) {
                                     ) : null}
                                   </div>
                                 ) : null}
-                                <p className="min-w-0 break-words text-xs font-medium leading-tight text-foreground">{entry.title}</p>
+                                <p
+                                  className={cn(
+                                    "min-w-0 break-words text-xs font-medium leading-tight text-foreground",
+                                    entry.isCanceled && "line-through",
+                                  )}
+                                >
+                                  {entry.title}
+                                </p>
                                 {/* Ocupacao + horario; ambar quando a turma ou o evento esta lotado. */}
                                 <p className="min-w-0 break-words text-[0.7rem] leading-tight text-muted-foreground">
                                   {entry.start}–{entry.end}
-                                  <span className={cn(entry.isFull && "font-medium text-amber-700 dark:text-amber-400")}>
+                                  <span
+                                    className={cn(
+                                      entry.isFull && "font-medium text-amber-700 dark:text-amber-400",
+                                      entry.isCanceled && "font-medium text-foreground",
+                                    )}
+                                  >
                                     {" · "}
                                     {entry.isFull ? (entry.kind === "event" ? "Lotado" : "Lotada") : entry.occupancyShort}
                                   </span>

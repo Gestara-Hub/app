@@ -717,7 +717,7 @@ describe("cobrança travada e inativar com alunos (25/11/2026)", () => {
 
     await expect(turmasService.deactivate(g.id)).rejects.toMatchObject({
       code: "VALIDATION",
-      message: "A turma tem 1 aluno ativo. Mude os alunos de turma ou encerre a matrícula de cada um antes de inativar.",
+      message: "A turma tem 1 aluno ativo. Mude os alunos de turma ou cancele a turma.",
     });
     expect(store.classGroups.find((x) => x.id === g.id)?.status).toBe("active");
 
@@ -733,7 +733,7 @@ describe("cobrança travada e inativar com alunos (25/11/2026)", () => {
     await turmasService.markAttendance({ sessionId: `${g.id}~2026-09-21~${slot.start}`, studentId: student.id, status: "present" });
 
     await expect(turmasService.deactivate(g.id)).rejects.toMatchObject({
-      message: "A turma já teve 1 aula e tem 1 aluno ativo. Mude os alunos de turma ou encerre a matrícula de cada um antes de inativar.",
+      message: "A turma já teve 1 aula e tem 1 aluno ativo. Mude os alunos de turma ou cancele a turma.",
     });
   });
 });

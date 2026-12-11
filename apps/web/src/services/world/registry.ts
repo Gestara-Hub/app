@@ -76,13 +76,15 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
     slices: async () => (await import("../classes/classSlices")).classSlices,
     permissions: {
       ...all(
-        ["list", "getById", "listSessions", "getSession", "listEnrollments", "listEnrolledModalities", "listWaitlist", "getAttendanceSummary", "listAbsenceStreaks"],
+        ["list", "getById", "listSessions", "getSession", "listEnrollments", "listEnrolledModalities", "listWaitlist", "getAttendanceSummary", "listAbsenceStreaks", "listScheduleExceptions"],
         VIEW_CLASSES,
       ),
       // Previa do cancelamento com o dinheiro (27/11/2026): quem cancela a matricula.
       previewCancelEnrollments: MANAGE_ENROLLMENT,
       ...all(["listCompletedEnrollments", "previewCourseCertificate", "getCourseCertificate", "issueCourseCertificates"], ["classes:view", "classes:manage"]),
-      ...all(["create", "update", "deactivate", "reactivate", "substituteInstructor", "restorePrimaryInstructor"], MANAGE_CLASSES),
+      ...all(["create", "update", "deactivate", "reactivate", "cancelClass", "substituteInstructor", "restorePrimaryInstructor"], MANAGE_CLASSES),
+      // Dias sem aula (doc product/32): cancelar aula, feriado, recesso. So quem gere as turmas.
+      ...all(["previewScheduleException", "createScheduleException", "removeScheduleException", "restoreSession"], MANAGE_CLASSES),
       // Cancelar um certificado emitido (doc 21 §1.3): quem gere as turmas.
       ...all(["cancelCertificate"], MANAGE_CLASSES),
       ...all(
@@ -197,6 +199,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
           "listTemplates",
           "listLogs",
           "listLogsPaginated",
+          "listLogGroupsPaginated",
           "getMetrics",
           "getComposerContext",
           "registerAssistedMessage",

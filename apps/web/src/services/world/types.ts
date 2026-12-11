@@ -31,6 +31,7 @@ import type {
   RecurrenceSeries,
   RecurringAuthorization,
   Role,
+  ScheduleException,
   Service,
   StudentPackage,
   TeacherPayout,
@@ -78,6 +79,8 @@ export interface TenantWorld {
   waitlist: WaitlistEntry[];
   reservations: ClassReservation[];
   sessionOverrides?: ClassSessionOverride[];
+  // Excecoes de calendario (doc product/32): aula cancelada, feriado, recesso. Opcional como as avaliacoes.
+  scheduleExceptions?: ScheduleException[];
   // Avaliacoes e notas (doc 21 §2.1). Opcional: nasce vazio no 1o lancamento,
   // sem migracao (ver gradesService.assessmentsStore).
   assessments?: Assessment[];

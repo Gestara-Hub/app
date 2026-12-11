@@ -86,9 +86,7 @@ Uma janela curta explicando por que proteger a conta, com "Ativar agora" (abre S
 - **Resumo da manhã por e-mail** para o dono, opcional: "Hoje: 5 cobranças vencem e 2 aniversários", com o link para os lembretes. Usa o Amazon SES e o mesmo motor. Decisão do usuário (23/10/2026): entra depois.
 - **Envio automático no Pro pelo mesmo motor**, quando a API oficial do WhatsApp estiver ligada de verdade (hoje só o parabéns roda na rotina).
 - **Exigir a verificação em duas etapas** para ações sensíveis (trocar a conta de recebimento): doc technical/17.
-- **Cancelar aula e feriados** (decisão do usuário, 23/10/2026: fazer mais à frente). Hoje o app não tem essas ações: o status "cancelada" existe no contrato da aula (`ClassSessionStatus`), mas nada marca uma aula assim, e a unidade só tem horário por dia da semana, sem datas fechadas. Os modelos "Aula cancelada" e "Feriado" já existem para envio manual. Quando as ações existirem, viram lembretes: depois de cancelar, "Avisar os 12 alunos?"; dias antes do feriado, "Feriado na segunda: avisar as turmas?". Decisões a tomar antes de construir:
-  - **Cancelar aula** (uma data de uma turma, motivo opcional): a cobrança da aula avulsa ou da reserva cancela sozinha ou fica para decidir caso a caso? A aula cancelada não gasta aula do pacote (confirmar). Sai do pagamento do professor? Na chamada, some ou aparece riscada como "Cancelada"?
-  - **Feriados:** a data fecha o espaço todo ou dá para escolher turmas? As datas são cadastradas à mão ou o sistema sugere os feriados nacionais do ano para confirmar? O feriado cancela as aulas do dia com as mesmas regras de "cancelar aula" (recomendado)?
+- **Cancelar aula e feriados:** feito em 10/12/2026, como "dias sem aula" (doc [product/32](32-dias-sem-aula-e-excecoes-de-calendario.md), com as decisões que estavam abertas aqui). Ao cancelar a aula de hoje, a tela oferece "Avisar alunos" com o modelo "Aula cancelada". Falta: o aviso para outra data, feriado e recesso (os modelos não têm a data) e o lembrete "Feriado na segunda: avisar as turmas?".
 
 ## 8. Como ficou (23/10/2026)
 
@@ -106,7 +104,7 @@ Uma janela curta explicando por que proteger a conta, com "Ativar agora" (abre S
 - **Feito no dia:** avisar o único aluno de um grupo não some com o grupo na hora; ele fica no dia, marcado ("Avisado hoje"), sem contar como pendência. O item não muda de posição ao ser avisado.
 - **Atualização:** qualquer gravação no app relê os lembretes (pagar, vender pacote, marcar presença, mandar mensagem).
 - **Aviso de segurança:** só decide depois de chegarem as preferências do servidor (`remoteLoaded`); antes, o primeiro acesso parecia sempre o primeiro dia. O convite só pede o aviso no primeiro membro da equipe.
-- **Avisos à turma:** "aula cancelada" e "feriado" ainda não têm ação no app; registrados na seção 7 com as decisões pendentes. Hoje o aviso vale para a mudança de horário.
+- **Avisos à turma:** vale para a mudança de horário e, desde 10/12/2026, para a aula de hoje cancelada (doc product/32). Feriado, recesso e aula cancelada em outra data ainda não têm aviso pela ação (seção 7).
 
 **Testes:** `features/communication/__tests__/reminders.test.ts` (regras), `services/__tests__/reminders.test.ts` (leitura por perfil, com a conferência do recorte), `features/auth/__tests__/security-prompt.test.ts`; e2e em `painel-hoje` (bloco e sino), `dinheiro-pacotes` (envio em sequência), `turmas-geral` (aviso de horário) e `seguranca-aviso` (área `acesso`).
 
@@ -212,3 +210,26 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 - Título, nomes e o número do sino contam só o que falta fazer ("1 aniversariante na semana" quando o outro já recebeu parabéns).
 - O feito hoje fica no lugar, com a confirmação em verde (não pula de posição enquanto se envia em sequência). O feito em outro dia vai para o fim, apagado, sob "Já feitos".
 - Boas-vindas: a data do cadastro virou subtítulo ("Cadastrados ontem", "Cadastrados há 3 dias") em vez de repetir em cada linha.
+
+## Histórico de mensagens agrupado por aluno (decidido em 10/12/2026)
+
+**Por quê:** o Histórico (Comunicação > Histórico) repetia o mesmo aluno em cada linha, com o mesmo telefone e o erro cru da Meta em inglês. A ideia de uma caixa de conversas estilo WhatsApp Web (com a coexistência) foi descartada: mudaria o foco da Comunicação, que é "o que saiu, o que chegou e o que falhou", e traria guardar conversa (LGPD), mídia e atendimento em equipe.
+
+**Como fica:**
+- **Uma linha por aluno** (ou por telefone, quando a mensagem não tem aluno ligado), ordenada pela mensagem mais recente. Linha fechada: nome, telefone, "N mensagens · última há X" e o selo "N falharam" só quando há falha. Aluno sem falha fica sem selo.
+- **Abrir a linha** mostra as mensagens do aluno, da mais nova para a mais antiga, com tipo, situação, quando e o motivo da falha. 10 por vez, com "Ver mais". O telefone só aparece na mensagem quando ela foi para outro número (responsável, por exemplo).
+- **Filtros e busca continuam:** valem para os alunos e para as mensagens dentro de cada um ("Falhou" mostra só quem tem falha e só as falhas). O resumo diz "N alunos · M mensagens". A paginação é por aluno.
+- **Motivo da falha em português, curto e com o que fazer** (ex.: 131037 "O nome do número ainda não foi aprovado pela Meta"). Vale também para os registros antigos, que guardaram o texto cru: a tela lê o código. O texto original da Meta fica em "Ver mensagem", como detalhe técnico.
+- **Ações:** na linha do aluno, "Abrir ficha" e "Nova mensagem"; em cada mensagem, "Ver mensagem" e "Reenviar" (falha, WhatsApp oficial). Menu ⋮ e clique direito nos dois níveis.
+- **Ficha do aluno:** a seção Mensagens já mostra as mensagens dele; passa a usar o mesmo texto curto de falha.
+
+**Técnico:** grupos pela função `public.message_log_groups` (migração 119, com as permissões de leitura de `message_logs`), mensagens de um grupo pela página que já existia com o filtro do aluno ou do telefone sem aluno (`MessageLogFilter.unlinkedPhone`). Textos de erro em `lib/whatsapp/meta-error-text.ts`.
+
+
+**Ajustes da tela de Comunicação (10/12/2026, pedido do dono).**
+- A faixa do topo segue a Situação na Meta: verde numa linha só quando está tudo certo; amarela "A Meta limitou as mensagens automáticas", com o motivo, quando a conta está limitada; vermelha no bloqueio ou na falta de pagamento. Na aba Conexão, a faixa de aviso some (a Situação na Meta já explica).
+- "Enviadas no mês" conta só o que a Meta aceitou; a mensagem que falhou fica fora das enviadas e das taxas de entrega e leitura e aparece uma vez, em "N falhou" com o link "Ver N com falha". O cartão "Entregues" leva sempre às entregues.
+- Mensagem que falhou mostra a ação à vista, embaixo do motivo: "Enviar pelo WhatsApp do aparelho" quando a recusa é de algo que o aparelho resolve (o mesmo critério do toast do envio), senão "Reenviar".
+- Aluno com o telefone igual ao WhatsApp conectado ganha o selo "Mesmo número do espaço": o WhatsApp não envia de um número para ele mesmo.
+- O fundo de passar o mouse e do foco cobre a linha inteira do aluno, com o "⋮".
+- Os cartões já abriam o Histórico em "Este mês"; aberta direto, a aba segue em "Todo o período".

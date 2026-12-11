@@ -155,7 +155,8 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
               </>
             ) : (
               <>
-                Sua mensalidade na <strong className="font-semibold text-foreground">{invoice.organizationName}</strong> já consta como quitada.
+                <strong className="font-semibold text-foreground">{invoice.label}</strong> na{" "}
+                <strong className="font-semibold text-foreground">{invoice.organizationName}</strong> já consta como paga.
               </>
             )}
           </p>

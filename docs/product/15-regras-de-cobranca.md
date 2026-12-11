@@ -286,7 +286,7 @@ Decisão 3 do diário da noite de 30 para 31/10/2026, escolhida pelo usuário: p
 
 Termo da tela: **estorno** (decidido em 26/11/2026, no lugar de "devolver"): é a palavra do aviso do app, do Asaas, da fatura do cartão e do comprovante do Pix.
 
-Decisões do dono, depois do teste de estorno no sandbox do Asaas. Fase 1: "Estornar pagamento" na cobrança. Fase 2: estorno ao cancelar a matrícula (feito em 27/11/2026, doc 11) e "Cancelar turma" que não começou (`docs/pendencias.md`).
+Decisões do dono, depois do teste de estorno no sandbox do Asaas. Fase 1: "Estornar pagamento" na cobrança. Fase 2: estorno ao cancelar a matrícula (feito em 27/11/2026, doc 11) e "Cancelar turma" (feito em 08/12/2026 para qualquer turma com alunos, doc 11 "Cancelar turma").
 
 **O que o teste mostrou (cartão, sandbox, 26/11/2026)**
 - Toda cobrança online tem split do GestaraHub, e o Asaas **não estorna parte** de cobrança com split: o estorno é sempre do valor total.

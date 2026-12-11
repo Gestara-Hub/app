@@ -5,6 +5,7 @@ import { formatCents, plural } from "@gestarahub/core/format";
 import { ageTurningThisYear, daysUntilBirthday } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
 import { chargeReminder, packageRemainingText } from "./message-values";
+import { chargeInvoiceUrl } from "@/lib/payment-page";
 import { levelWithSubLevel } from "@/lib/progression-tracks";
 import { needsTrialFollowUp } from "@gestarahub/core/trials";
 import { documentExpiryText } from "@gestarahub/core/person-documents";
@@ -34,7 +35,7 @@ export type ReminderGroupKey =
   | "payment_received"
   /** Experimental que nao voltou depois de alguns dias: chamar de volta. */
   | "trial_follow_up"
-  /** Aviso a uma turma (mudanca de horario): montado na hora, fora do motor. */
+  /** Aviso a uma turma (mudanca de horario ou aula de hoje cancelada): montado na hora, fora do motor. */
   | "schedule_change"
   /** Mensagem avulsa para varios alunos: montada na hora, fora do motor. */
   | "broadcast"
@@ -461,7 +462,7 @@ export function buildReminders(
         studentId: c.studentId,
         studentName: c.studentName,
         trigger: "payment_received",
-        values: { valor: formatCents(c.amountCents), referencia: paidReference(c) },
+        values: { valor: formatCents(c.amountCents), referencia: paidReference(c), link_pagamento: chargeInvoiceUrl(c.id) },
         chargeId: c.id,
         detail: `${formatCents(c.amountCents)} · pago ${relativeDateLabel(localDay(String(c.paidAt)))}`,
         amountCents: c.amountCents,

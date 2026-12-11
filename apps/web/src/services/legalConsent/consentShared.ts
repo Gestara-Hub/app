@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendWelcomeEmail } from "@/lib/email/ses";
 import { logError, logWarn } from "@/lib/log";
+import { platformTexts } from "@/services/server/platformSwitches";
 
 /**
  * Apoio dos aceites (so servidor): hash do texto aceito, endereco do app e boas-vindas no primeiro aceite.
@@ -49,6 +50,7 @@ export async function sendWelcomeOnFirstAcceptance(userId: string, appUrl: strin
       toEmail: dbUser.email as string,
       toName: (dbUser.name as string) || "",
       appUrl,
+      instagramUrl: (await platformTexts())["contact.instagram_url"],
     });
     if (!sent.ok) logWarn("[recordLegalConsentAction] Boas-vindas não enviadas:", sent.error);
   } catch (err) {

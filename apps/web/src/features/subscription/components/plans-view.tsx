@@ -29,7 +29,7 @@ import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { useCan, useCurrentUser } from "@/features/auth";
 import { useSetSubscriptionTier, useSubscription } from "@/features/settings";
 import { formatCents } from "@gestarahub/core/format";
-import { SUBSCRIPTION_PRICES, SCALE_PLAN_ON_SALE } from "@/config/subscription";
+import { SUBSCRIPTION_PRICES } from "@/config/subscription";
 import { platformFeeSentence, proPlatformFeeLabel } from "@gestarahub/core/payment-fees";
 import { isDemoSpace } from "@/lib/demo";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,8 @@ import { openSupport } from "@/features/support";
 import { PlanChangeDialog } from "./plan-change-dialog";
 import { ScheduledPlanChangeNotice } from "./scheduled-plan-change-notice";
 
-export function PlansView() {
+/** `scaleOnSale`: oferta do painel admin, lida no servidor pela pagina (10/12/2026). */
+export function PlansView({ scaleOnSale = false }: { scaleOnSale?: boolean }) {
   const can = useCan();
   const canManage = can("subscription:manage");
   const { data: sub, isLoading } = useSubscription();
@@ -48,7 +49,7 @@ export function PlansView() {
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
 
   const currentTier = sub?.tier ?? "free";
-  const showScale = SCALE_PLAN_ON_SALE || currentTier === "scale";
+  const showScale = scaleOnSale || currentTier === "scale";
   const currentInterval = sub?.interval ?? "monthly";
   // Conta real com plano pago: a troca passa pela conta da diferenca (doc product/13 §6).
   const demo = isDemoSpace(useCurrentUser().organizationId);
@@ -92,7 +93,7 @@ export function PlansView() {
   };
 
   if (isLoading) {
-    return <PlansSkeleton />;
+    return <PlansSkeleton scaleOnSale={scaleOnSale} />;
   }
 
   return (
@@ -480,7 +481,7 @@ function PaidPlanAction({
   );
 }
 
-export function PlansSkeleton() {
+export function PlansSkeleton({ scaleOnSale = false }: { scaleOnSale?: boolean }) {
   return (
     <div className="max-w-6xl mx-auto space-y-10 pb-16 animate-pulse">
       {/* Hero Header Skeleton */}
@@ -501,7 +502,7 @@ export function PlansSkeleton() {
       <div
         className={cn(
           "grid grid-cols-1 gap-6 lg:gap-8 items-stretch",
-          SCALE_PLAN_ON_SALE ? "md:grid-cols-3" : "md:grid-cols-2 w-full max-w-4xl mx-auto",
+          scaleOnSale ? "md:grid-cols-3" : "md:grid-cols-2 w-full max-w-4xl mx-auto",
         )}
       >
         {/* Card 1: Grátis */}
@@ -563,7 +564,7 @@ export function PlansSkeleton() {
         </div>
 
         {/* Card 3: Expansão */}
-        {SCALE_PLAN_ON_SALE ? (
+        {scaleOnSale ? (
         <div className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-6 shadow-xs space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">

@@ -13,7 +13,8 @@ import { onScheduleNoticeRequest, type ScheduleNoticeRequest } from "../schedule
 /**
  * Depois de mudar o horario de uma turma: "Avisar os N alunos?" e o envio em
  * sequencia com o modelo "Mudança de horário" e o horario novo no fim (doc
- * product/25). Matriculas ativas; telefone do cadastro do aluno.
+ * product/25). Matriculas ativas; telefone do cadastro do aluno. O mesmo para
+ * a aula de hoje cancelada, com o modelo "Aula cancelada" (doc product/32).
  *
  * Montado em toda tela, mas so escuta (11/11/2026): os modelos e a conexao do
  * WhatsApp so carregam quando um aviso e pedido, nao a cada pagina.
@@ -51,22 +52,25 @@ function ScheduleNoticeFlow({ request, onDone }: { request: ScheduleNoticeReques
         clientsService.listOptions({ status: "active" }),
       ]);
       const phoneOf = new Map(clients.map((c) => [c.id, c.phone]));
-      const items = enrollments
+      const trigger = request.kind ?? "schedule_change";
+      const enrolled = enrollments
         .filter((e) => e.status === "active" && e.studentStatus === "active")
-        .map((e) => {
-          const values = { horario: request.slotsText };
-          const content = whatsapp.compose("schedule_change", values, e.studentName).trim();
-          return {
-            key: `schedule_change:${request.classGroupId}:${e.studentId}`,
-            studentId: e.studentId,
-            studentName: e.studentName,
-            ...(phoneOf.get(e.studentId) ? { phone: phoneOf.get(e.studentId) } : {}),
-            trigger: "schedule_change" as const,
-            values,
-            content,
-            detail: request.className,
-          };
-        });
+        .map((e) => ({ studentId: e.studentId, studentName: e.studentName }));
+      const extra = (request.extraStudents ?? []).filter((x) => !enrolled.some((e) => e.studentId === x.studentId));
+      const items = [...enrolled, ...extra].map((e) => {
+        const values: Record<string, string> = trigger === "schedule_change" ? { horario: request.slotsText } : {};
+        const content = whatsapp.compose(trigger, values, e.studentName).trim();
+        return {
+          key: `${trigger}:${request.classGroupId}:${e.studentId}`,
+          studentId: e.studentId,
+          studentName: e.studentName,
+          ...(phoneOf.get(e.studentId) ? { phone: phoneOf.get(e.studentId) } : {}),
+          trigger,
+          values,
+          content,
+          detail: request.className,
+        };
+      });
       if (items.length === 0) {
         onDone();
         return;
@@ -77,7 +81,7 @@ function ScheduleNoticeFlow({ request, onDone }: { request: ScheduleNoticeReques
           key: "schedule_change",
           category: "notice",
           level: "info",
-          title: `Novo horário de ${request.className}`,
+          title: trigger === "class_canceled" ? `Aula cancelada: ${request.className}` : `Novo horário de ${request.className}`,
           detail: request.slotsText,
           items,
           hidden: 0,
@@ -102,7 +106,11 @@ function ScheduleNoticeFlow({ request, onDone }: { request: ScheduleNoticeReques
             <DialogTitle>Avisar os alunos?</DialogTitle>
             <DialogDescription>
               {pending
-                ? `${pending.request.className} mudou de horário. Avisar ${plural(pending.group.items.length, "aluno", "alunos")} pelo WhatsApp?`
+                ? `${
+                    pending.request.kind === "class_canceled"
+                      ? `A aula de hoje de ${pending.request.className} foi cancelada.`
+                      : `${pending.request.className} mudou de horário.`
+                  } Avisar ${plural(pending.group.items.length, "aluno", "alunos")} pelo WhatsApp?`
                 : ""}
             </DialogDescription>
           </DialogHeader>

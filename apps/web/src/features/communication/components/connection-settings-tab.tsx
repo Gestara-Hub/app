@@ -8,15 +8,17 @@ import type { WhatsAppConnectionView } from "@gestarahub/contracts";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
 import { relativeDateLabel, dateInSpace } from "@gestarahub/core/date";
 import { formatPhone } from "@gestarahub/core/format";
+import { whatsappDigits, withBrazilMobileNine } from "@gestarahub/core/phone";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { FeatureLocked } from "@/components/shared/feature-locked";
 import { MetaCostNotice } from "@/components/shared/meta-cost-notice";
+import { usePlatformTexts } from "@/hooks/use-platform-texts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCan } from "@/features/auth";
-import { useUnit } from "@/features/settings";
+import { useCan, useCurrentUser } from "@/features/auth";
+import { useUnit, useUpdateUnit } from "@/features/settings";
 import { focusField } from "@/lib/form-errors";
 import { whatsappNumber } from "@/lib/whatsapp";
 import {
@@ -39,7 +41,7 @@ const OFFICIAL_STEPS = [
   "Entre com a conta da Meta do seu negócio (a mesma do Facebook ou Instagram da empresa).",
   "Escolha o número de WhatsApp do espaço.",
   "Cadastre um cartão na sua conta do WhatsApp na Meta: é ele que paga as mensagens.",
-  "A Meta analisa os modelos de mensagem do seu número, em geral em minutos ou poucas horas, e avisa por e-mail. Aprovados, os avisos ligados saem sozinhos.",
+  "A Meta analisa os modelos de mensagem do seu número em até 24 horas e avisa por e-mail. Aprovados, os avisos ligados saem sozinhos.",
 ];
 
 function Steps({ items }: { items: string[] }) {
@@ -63,7 +65,8 @@ function Steps({ items }: { items: string[] }) {
  * formato do pais, como o +1 555 da Meta (antes virava "(15) 55779-0750").
  */
 export function connectedPhoneLabel(phone?: string): string {
-  return phone ? formatPhone(`+${phone.replace(/\D/g, "")}`) : "";
+  // A Meta manda o celular brasileiro sem o 9 da frente: mostra com ele (10/12/2026).
+  return phone ? formatPhone(withBrazilMobileNine(`+${phone.replace(/\D/g, "")}`)) : "";
 }
 
 function SendHoursForm({ connection, disabled }: { connection: WhatsAppConnectionView; disabled: boolean }) {
@@ -164,11 +167,52 @@ export function ConnectionSettingsTab() {
   const canManagePlan = can("subscription:manage");
   const connectMut = useConnectOfficialWhatsApp();
   const disconnectMut = useDisconnectOfficialWhatsApp();
+  const updateUnit = useUpdateUnit();
   const { confirm, dialog } = useConfirmAction();
   const { launchSignup, isSigningUp, isConfigured } = useMetaEmbeddedSignup();
+  // Cota de respostas gratis da Meta: texto do painel admin (10/12/2026).
+  const freeReplies = Number(usePlatformTexts(useCurrentUser().organizationId)["whatsapp.meta_free_replies"]);
   const phone = unit?.phone;
 
   if (isPending || !connection) return <Skeleton className="h-64 w-full rounded-xl" />;
+
+  /**
+   * Numero conectado diferente do contato do espaco (10/12/2026): pergunta uma
+   * vez, logo depois de conectar, se o contato passa a ser o novo. Nunca troca
+   * sozinho: o contato e o que o aluno chama em "Falar com o espaco".
+   */
+  async function afterConnect(connected: WhatsAppConnectionView) {
+    toast.success("WhatsApp oficial conectado.");
+    // A Meta manda o celular brasileiro sem o 9: compara e grava com ele, senao
+    // Configuracoes recusa o numero e "Usar o conectado" nao salva (10/12/2026).
+    const rawConnected = connected.phoneNumber?.replace(/\D/g, "");
+    const connectedPhone = rawConnected ? withBrazilMobileNine(`+${rawConnected}`) : undefined;
+    const connectedDigits = connectedPhone ? whatsappDigits(connectedPhone) : null;
+    const contactDigits = phone ? whatsappDigits(withBrazilMobileNine(phone)) : null;
+    if (!can("settings:view") || !connectedDigits || !contactDigits || connectedDigits === contactDigits) return;
+    const ok = await confirm({
+      title: "Atualizar o contato do espaço?",
+      description: (
+        <>
+          O telefone em Configurações é{" "}
+          <strong className="whitespace-nowrap font-semibold text-foreground">{formatPhone(phone!)}</strong>, e o WhatsApp
+          conectado é{" "}
+          <strong className="whitespace-nowrap font-semibold text-foreground">{formatPhone(connectedPhone!)}</strong>. O
+          aluno vê o contato em &quot;Falar com o espaço&quot; e nos documentos.
+        </>
+      ),
+      confirmLabel: "Usar o conectado",
+      cancelLabel: "Manter o atual",
+    });
+    if (!ok) return;
+    updateUnit.mutate(
+      { phone: connectedPhone! },
+      {
+        onSuccess: () => toast.success("Contato do espaço atualizado."),
+        onError: (err) => toast.error(getErrorMessage(err, "Não foi possível atualizar o contato.")),
+      },
+    );
+  }
 
   async function disconnect() {
     const ok = await confirm({
@@ -252,7 +296,7 @@ export function ConnectionSettingsTab() {
           <Steps items={OFFICIAL_STEPS} />
 
           {/* Antes de conectar: fica claro que as mensagens sao pagas pelo espaco a Meta. */}
-          <MetaCostNotice showLink={false} />
+          <MetaCostNotice showLink={false} freeReplies={freeReplies} />
 
           {isConfigured ? (
             <div className="flex items-start gap-2.5 rounded-lg border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
@@ -296,7 +340,7 @@ export function ConnectionSettingsTab() {
               const onError = (err: unknown) =>
                 toast.error(getFieldErrors(err)?.[0]?.message ?? getErrorMessage(err, "Não foi possível conectar o WhatsApp oficial."));
               if (!isConfigured) {
-                connectMut.mutate(undefined, { onSuccess: () => toast.success("WhatsApp oficial conectado."), onError });
+                connectMut.mutate(undefined, { onSuccess: (connected) => void afterConnect(connected), onError });
                 return;
               }
               try {
@@ -315,7 +359,7 @@ export function ConnectionSettingsTab() {
                     businessId: result.businessId,
                     onboarding: result.onboarding,
                   },
-                  { onSuccess: () => toast.success("WhatsApp oficial conectado."), onError },
+                  { onSuccess: (connected) => void afterConnect(connected), onError },
                 );
               } catch (err: unknown) {
                 toast.error(err instanceof Error ? err.message : "A conexão com a Meta foi cancelada.");
@@ -375,7 +419,12 @@ export function ConnectionSettingsTab() {
           <SendHoursForm connection={connection} disabled={!canManage} />
         </div>
         {/* Sem franquia desde 17/11/2026: o espaco paga a Meta direto (doc technical/07 §1.5). */}
-        <MetaCostNotice paymentOk={connection.metaHealth ? !connection.metaHealth.paymentBlocked : false} />
+        <MetaCostNotice
+          paymentOk={connection.metaHealth ? !connection.metaHealth.paymentBlocked : false}
+          billingUrl={connection.metaHealth?.billingUrl}
+          billingHubUrl={connection.metaHealth?.billingHubUrl}
+          freeReplies={freeReplies}
+        />
       </section>
       {dialog}
     </div>

@@ -1,4 +1,6 @@
 import type {
+  CancelClassResult,
+  CancelEnrollmentChoices,
   ClassGroup,
   ClassGroupFilter,
   ClassGroupView,
@@ -28,6 +30,39 @@ import { actorTeacherId, teacherSeesClass } from "./teacherScope";
 import { activeEnrollments, clone, todayISO, instructorName, SEP, parseSessionId, upcomingPeriod } from "./classShared";
 import { BILLING_LOCKED_MESSAGE, COURSE_DATES_LOCKED_MESSAGE, lockedBillingChanges, normalizeBilling, validateGroup, sameSlots } from "./classValidation";
 import { billingLocks, toGroupView } from "./classViews";
+import { applyCancelChoices, assertCancelChoices } from "./enrollmentCancellation";
+
+/**
+ * Sem aulas daqui para frente: as reservas futuras da turma saem, e a avulsa em
+ * aberto delas tambem (cancelada pelo sistema, nao e perda). Devolve quantas.
+ */
+function cancelFutureReservations(classGroupId: Id, note: string): number {
+  const today = todayISO();
+  let canceled = 0;
+  for (const r of store.reservations) {
+    const date = parseSessionId(r.sessionId)?.date;
+    if (r.status !== "reserved" || !r.sessionId.startsWith(`${classGroupId}${SEP}`) || !date || date <= today) continue;
+    r.status = "canceled";
+    canceled += 1;
+    const chargeId = r.chargeId || r.cobrancaId;
+    const charge = chargeId ? store.charges.find((c) => c.id === chargeId) : undefined;
+    if (charge && (charge.status === "pending" || charge.status === "overdue")) {
+      charge.status = "canceled";
+      charge.canceledBy = "system";
+      charge.notes = note;
+      charge.updatedAt = nowIso();
+      cancelOnlinePaymentsForCharge(charge.id);
+    }
+  }
+  return canceled;
+}
+
+const CLASS_CANCELED_NOTE = "Turma cancelada";
+
+/** "a, b e c" */
+function joinList(parts: string[]): string {
+  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
+}
 
 export const classGroupsService = {
   list(filter?: ClassGroupFilter): Promise<ClassGroupView[]> {
@@ -151,8 +186,8 @@ export const classGroupsService = {
       }
       // Com alunos ativos, nao inativa (25/11/2026): as matriculas e as cobrancas
       // ficavam em aberto numa turma parada. O caminho e mudar os alunos de turma
-      // ou encerrar a matricula de cada um (cada um decide a cobranca). Curso que
-      // ja terminou inativa livre: os alunos fizeram o curso.
+      // ou "Cancelar turma" (`cancelClass`, que pergunta o plano e as cobrancas).
+      // Curso que ja terminou inativa livre: os alunos fizeram o curso.
       const students = activeEnrollments(id).length;
       if (students > 0 && !hasEnded(g, todayISO())) {
         const held = new Set(
@@ -162,8 +197,8 @@ export const classGroupsService = {
         throw apiError(
           "VALIDATION",
           held > 0
-            ? `A turma já teve ${plural(held, "aula", "aulas")} e tem ${who}. Mude os alunos de turma ou encerre a matrícula de cada um antes de inativar.`
-            : `A turma tem ${who}. Mude os alunos de turma ou encerre a matrícula de cada um antes de inativar.`,
+            ? `A turma já teve ${plural(held, "aula", "aulas")} e tem ${who}. Mude os alunos de turma ou cancele a turma.`
+            : `A turma tem ${who}. Mude os alunos de turma ou cancele a turma.`,
           { httpStatus: 422 },
         );
       }
@@ -173,31 +208,70 @@ export const classGroupsService = {
         status: "inactive",
         updatedAt: nowIso(),
       };
-      // Sem aulas daqui para frente: reservas futuras saem, e a avulsa em aberto
-      // delas tambem (cancelada pelo sistema, nao e perda).
-      const today = todayISO();
-      let canceledReservations = 0;
-      for (const r of store.reservations) {
-        const date = parseSessionId(r.sessionId)?.date;
-        if (r.status !== "reserved" || !r.sessionId.startsWith(`${id}${SEP}`) || !date || date <= today) continue;
-        r.status = "canceled";
-        canceledReservations += 1;
-        const chargeId = r.chargeId || r.cobrancaId;
-        const charge = chargeId ? store.charges.find((c) => c.id === chargeId) : undefined;
-        if (charge && (charge.status === "pending" || charge.status === "overdue")) {
-          charge.status = "canceled";
-          charge.canceledBy = "system";
-          charge.notes = "Turma inativada";
-          charge.updatedAt = nowIso();
-          cancelOnlinePaymentsForCharge(charge.id);
-        }
-      }
+      const canceledReservations = cancelFutureReservations(id, "Turma inativada");
       auditLogService.record({
         action: "inactivated",
         target: { type: "class_group", id, label: g.name },
         predicate: `inativou a turma ${g.name}${canceledReservations > 0 ? ` e cancelou ${plural(canceledReservations, "reserva futura", "reservas futuras")}` : ""}`,
       });
       return clone(toGroupView(store.classGroups[idx]));
+    });
+  },
+
+  /**
+   * Cancelar a turma (08/12/2026, doc product/11 "Cancelar turma"): encerra todas
+   * as matriculas ativas e inativa a turma numa operacao so. O plano, as
+   * cobrancas e o que ja foi pago seguem as escolhas da gaveta "Cancelar
+   * matrícula" (as mesmas para todos); sem escolhas, a regra antiga. Tudo ou
+   * nada: confere todos os alunos antes de gravar o primeiro. A lista de espera
+   * e as reservas futuras tambem saem. O estorno fica com a tela, um por vez.
+   */
+  cancelClass(id: Id, choices?: CancelEnrollmentChoices): Promise<CancelClassResult> {
+    return writeOp(async () => {
+      const idx = store.classGroups.findIndex((x) => x.id === id);
+      if (idx === -1) throw notFoundError("Turma não encontrada.");
+      const g = store.classGroups[idx];
+      if (g.status === "inactive") {
+        throw validationError([{ field: "status", message: "Turma já foi inativada." }]);
+      }
+      const today = todayISO();
+      // Curso que ja terminou foi dado: nao ha o que cancelar, so inativar.
+      if (hasEnded(g, today)) {
+        throw apiError("VALIDATION", "Esta turma já terminou. Para tirar da lista, inative.", { httpStatus: 422 });
+      }
+      const enrollments = activeEnrollments(id);
+      if (choices) for (const e of enrollments) assertCancelChoices(e, today, choices);
+
+      const ts = nowIso();
+      let plansEnded = 0;
+      let canceledCharges = 0;
+      for (const e of enrollments) {
+        // Escolhas antes de mexer na matricula: a previa olha as outras turmas do aluno.
+        const money = applyCancelChoices(e, today, choices, CLASS_CANCELED_NOTE);
+        e.status = "canceled";
+        e.canceledAt = ts;
+        e.cancellationReason = CLASS_CANCELED_NOTE;
+        if (money.planEnded) plansEnded += 1;
+        canceledCharges += money.canceledCharges;
+      }
+      for (const w of store.waitlist) {
+        if (w.classGroupId === id && w.status === "waiting") w.status = "canceled";
+      }
+      const canceledReservations = cancelFutureReservations(id, CLASS_CANCELED_NOTE);
+      store.classGroups[idx] = { ...g, status: "inactive", updatedAt: ts };
+
+      const details = [
+        enrollments.length > 0 ? `encerrou ${plural(enrollments.length, "matrícula", "matrículas")}` : "",
+        plansEnded > 0 ? `encerrou ${plural(plansEnded, "plano", "planos")}` : "",
+        canceledCharges > 0 ? `cancelou ${plural(canceledCharges, "cobrança", "cobranças")}` : "",
+        canceledReservations > 0 ? `cancelou ${plural(canceledReservations, "reserva futura", "reservas futuras")}` : "",
+      ].filter(Boolean);
+      auditLogService.record({
+        action: "cancelled",
+        target: { type: "class_group", id, label: g.name },
+        predicate: `cancelou a turma ${g.name}${details.length > 0 ? ` (${joinList(details)})` : ""}`,
+      });
+      return { canceledEnrollments: enrollments.length, plansEnded, canceledCharges };
     });
   },
 

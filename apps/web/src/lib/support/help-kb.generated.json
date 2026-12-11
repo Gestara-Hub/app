@@ -714,6 +714,14 @@
     }
   },
   {
+    "id": "chamada#aula-cancelada",
+    "article": "Chamada (lista de presença)",
+    "title": "Aula cancelada",
+    "route": "/classes/calendar",
+    "text": "A aula cancelada aparece no Calendário riscada, como \"Cancelada\", com o motivo. Ela não tem chamada, não conta na frequência nem nas faltas seguidas e não gasta aula do pacote. Quem gerencia as turmas pode voltar atrás com \"Reativar aula\", na própria aula. Para cancelar, veja \"Cancelar uma aula\" em Turmas e matrículas.",
+    "summary": "A aula cancelada não tem chamada e não conta como falta."
+  },
+  {
     "id": "cobrancas#ver-o-que-esta-em-aberto",
     "article": "Cobranças",
     "title": "Ver o que está em aberto",
@@ -924,7 +932,7 @@
     "article": "Comunicação, WhatsApp e lembretes",
     "title": "Quem paga as mensagens automáticas",
     "route": "/communication",
-    "text": "A conta do WhatsApp conectada no Profissional é sua, na Meta. A Meta cobra cada mensagem automática no cartão dessa conta; o GestaraHub não cobra pelas mensagens, só automatiza o envio. Mensagem automática usa um modelo aprovado pela Meta: é o único jeito de escrever para quem não falou com você antes. Ao conectar, o GestaraHub envia os modelos para a sua conta e a Meta analisa cada um, em geral em minutos ou poucas horas, avisando por e-mail. Enquanto um modelo está em análise, aquele aviso automático ainda não sai; aprovado, passa a sair sozinho. Responder quem escreveu para você nas últimas 24 horas é grátis, até 1.000 respostas por mês. Sem cartão na Meta, as mensagens automáticas não saem. O envio assistido (o botão que abre o WhatsApp do aparelho) não tem custo.",
+    "text": "A conta do WhatsApp conectada no Profissional é sua, na Meta. A Meta cobra cada mensagem automática no cartão dessa conta; o GestaraHub não cobra pelas mensagens, só automatiza o envio. Mensagem automática usa um modelo aprovado pela Meta: é o único jeito de escrever para quem não falou com você antes. Ao conectar, o GestaraHub envia os modelos para a sua conta e a Meta analisa cada um em até 24 horas, avisando por e-mail. Enquanto um modelo está em análise, aquele aviso automático ainda não sai; aprovado, passa a sair sozinho. Responder quem escreveu para você nas últimas 24 horas é grátis, até 1.000 respostas por mês. Sem cartão na Meta, as mensagens automáticas não saem. O envio assistido (o botão que abre o WhatsApp do aparelho) não tem custo.",
     "summary": "Você, direto à Meta, na sua conta do WhatsApp.",
     "guide": {
       "route": "/communication?tab=connection",
@@ -1172,6 +1180,34 @@
           "kind": "botão",
           "label": "Editar horários de",
           "text": "Ajuste o horário de um dia, ou de vários. Depois, salve na barra que aparece embaixo."
+        }
+      ]
+    }
+  },
+  {
+    "id": "configuracoes#feriado-recesso-e-dias-sem-aula",
+    "article": "Configurações do espaço",
+    "title": "Feriado, recesso e dias sem aula",
+    "route": "/settings",
+    "text": "Em [Configurações > Horários](/settings?tab=horarios), em \"Dias sem aula\". \"Adicionar\" fecha o espaço todo, uma turma ou as aulas de uma pessoa (com substituto, a aula acontece), por um dia ou por um período. Antes de confirmar, a janela mostra quantas aulas saem e o que acontece com reservas, aulas avulsas e chamada. O sistema sugere os próximos feriados nacionais: toque em um para fechar o espaço na data. Nada fecha sozinho. Uma turma abre no feriado? Abra a aula dela no Calendário e use \"Reativar aula\". Para desfazer, use \"Remover\" no menu ⋮ do dia: as aulas voltam a acontecer. A mensalidade e o curso não mudam.",
+    "summary": "Feche o espaço numa data ou num período; as aulas não acontecem.",
+    "guide": {
+      "route": "/settings?tab=horarios",
+      "steps": [
+        {
+          "kind": "aba",
+          "label": "Horários",
+          "text": "Os dias sem aula ficam no fim desta aba."
+        },
+        {
+          "kind": "texto",
+          "label": "Dias sem aula",
+          "text": "Aqui fica a lista do que está por vir e os próximos feriados."
+        },
+        {
+          "kind": "botão",
+          "label": "Adicionar",
+          "text": "Escolha para quem (espaço todo, uma turma ou uma pessoa), a data ou o período e o motivo."
         }
       ]
     }
@@ -3321,11 +3357,87 @@
     }
   },
   {
+    "id": "turmas-e-matriculas#cancelar-uma-aula",
+    "article": "Turmas e matrículas",
+    "title": "Cancelar uma aula",
+    "route": "/classes",
+    "text": "Abra a aula no [Calendário](/classes/calendar) e, no menu ⋮, escolha \"Cancelar aula\". Só aquela data sai: as aulas das outras semanas seguem normais e a mensalidade não muda. Antes de confirmar, a janela mostra o que acontece: as reservas saem, a aula avulsa em aberto é cancelada e, se a chamada já tinha sido feita, as marcações são apagadas e as aulas voltam para o pacote. Aula avulsa já paga continua paga; a janela pergunta se você quer manter ou estornar. A aula continua no calendário, riscada, como \"Cancelada\", e não conta na frequência nem nas faltas. Para voltar atrás, abra a aula e use \"Reativar aula\". Ao cancelar a aula de hoje, o sistema pergunta se você quer avisar os alunos pelo WhatsApp.",
+    "summary": "Só aquela data sai; as outras aulas seguem normais.",
+    "guide": {
+      "route": "/classes/calendar",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "Calendário de turmas",
+          "text": "Clique na aula que não vai acontecer."
+        },
+        {
+          "kind": "botão",
+          "label": "Mais ações da aula",
+          "text": "Abra o menu da aula."
+        },
+        {
+          "kind": "item",
+          "label": "Cancelar aula",
+          "text": "Escolha esta opção."
+        },
+        {
+          "kind": "campo",
+          "label": "Motivo",
+          "text": "Diga o motivo, se quiser. Ele aparece na aula."
+        },
+        {
+          "kind": "botão",
+          "label": "Cancelar aula",
+          "text": "Confira o resumo e confirme."
+        }
+      ]
+    }
+  },
+  {
+    "id": "turmas-e-matriculas#turma-sem-aula-por-alguns-dias",
+    "article": "Turmas e matrículas",
+    "title": "Turma sem aula por alguns dias",
+    "route": "/classes",
+    "text": "Na tela da turma, menu ⋮ → \"Dias sem aula\". Escolha um dia ou um período e, se quiser, o motivo. As aulas dessas datas ficam como \"Cancelada\" e as matrículas continuam. Os dias sem aula por vir aparecem na tela da turma, com \"Remover\" no menu ⋮ de cada um. Para fechar o espaço todo (feriado, recesso) ou tirar as aulas de uma pessoa (atestado, férias), use [Configurações > Horários](/settings?tab=horarios).",
+    "summary": "Pare uma turma por um dia ou um período, sem cancelar a turma.",
+    "guide": {
+      "route": "/classes",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "turma cadastrada|turmas cadastradas",
+          "text": "Escolha a turma na lista e clique nela para abrir."
+        },
+        {
+          "kind": "botão",
+          "label": "Mais ações da turma",
+          "text": "Abra o menu da turma."
+        },
+        {
+          "kind": "item",
+          "label": "Dias sem aula",
+          "text": "Escolha esta opção."
+        },
+        {
+          "kind": "texto",
+          "label": "Quando",
+          "text": "Escolha um dia ou um período e informe as datas."
+        },
+        {
+          "kind": "botão",
+          "label": "Adicionar",
+          "text": "Confira o resumo e confirme."
+        }
+      ]
+    }
+  },
+  {
     "id": "turmas-e-matriculas#inativar-e-reativar-uma-turma",
     "article": "Turmas e matrículas",
     "title": "Inativar e reativar uma turma",
     "route": "/classes",
-    "text": "No menu ⋮ da turma. Turma inativa não aparece para novas matrículas.",
+    "text": "No menu ⋮ da turma. Turma inativa não aparece para novas matrículas. Com alunos ativos, o menu mostra \"Cancelar turma\" no lugar de \"Inativar\".",
     "guide": {
       "route": "/classes",
       "steps": [
@@ -3343,6 +3455,34 @@
           "kind": "botão",
           "label": "Inativar",
           "text": "Confirme. Para voltar, use \"Reativar\" no menu."
+        }
+      ]
+    }
+  },
+  {
+    "id": "turmas-e-matriculas#cancelar-uma-turma",
+    "article": "Turmas e matrículas",
+    "title": "Cancelar uma turma",
+    "route": "/classes",
+    "text": "No menu ⋮ da turma, escolha \"Cancelar turma\". A janela mostra os alunos e pergunta, sem nada marcado, o que fazer com o plano de quem não fica em outra turma, com as cobranças futuras e vencidas e com o que já foi pago. As respostas valem para todos. Ao confirmar, os alunos saem, a lista de espera é limpa e a turma fica inativa, com o histórico guardado. Se escolher estornar, o estorno abre em seguida, um pagamento por vez. Para manter os alunos, use \"Mudar de turma\" antes.",
+    "summary": "Encerra todas as matrículas e inativa a turma de uma vez.",
+    "guide": {
+      "route": "/classes",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Ações de",
+          "text": "Abra o menu da turma."
+        },
+        {
+          "kind": "item",
+          "label": "Cancelar turma",
+          "text": "Aparece na turma que tem alunos ativos."
+        },
+        {
+          "kind": "botão",
+          "label": "Cancelar turma",
+          "text": "Responda as perguntas e confirme."
         }
       ]
     }

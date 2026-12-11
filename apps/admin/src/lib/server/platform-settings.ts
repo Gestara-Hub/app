@@ -1,7 +1,16 @@
 import "server-only";
 import {
   FEATURE_ROLLOUT_KEYS,
+  PLATFORM_FLAGS,
+  PLATFORM_LINKS,
+  PLATFORM_TEXTS,
+  resolvePlatformText,
+  type PlatformFlagKey,
+  type PlatformTextDef,
+  type PlatformTextKey,
   PLATFORM_SWITCHES,
+  type PlatformLinkDef,
+  type PlatformLinkKey,
   type FeatureRolloutKey,
   type FeatureRolloutMode,
   type PlatformSwitchKey,
@@ -108,4 +117,65 @@ export async function findSpaceForPilot(query: string): Promise<{ id: string; na
     select id, name from public.organizations where name ilike ${`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`} limit 2`;
   if (byName.length === 0) return "none";
   return byName.length > 1 ? "many" : byName[0];
+}
+
+/** Links da Meta editaveis (texto em platform.settings; sem a linha, o padrao), 10/12/2026. */
+export async function readPlatformLinks(): Promise<
+  { def: PlatformLinkDef; value: string; updatedAt: Date | null }[]
+> {
+  const keys = PLATFORM_LINKS.map((l) => l.key);
+  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
+    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  return PLATFORM_LINKS.map((def) => {
+    const row = rows.find((r) => r.key === def.key);
+    return {
+      def,
+      value: typeof row?.value === "string" && row.value ? row.value : def.defaultUrl,
+      updatedAt: row?.updated_at ?? null,
+    };
+  });
+}
+
+export async function writePlatformLink(key: PlatformLinkKey, value: string): Promise<void> {
+  await sql()`
+    insert into platform.settings (key, value, updated_at) values (${key}, ${sql().json(value)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}
+
+/** Ofertas (booleanos que ligam o que esta a venda, 10/12/2026). */
+export async function readFlags(): Promise<{ key: PlatformFlagKey; on: boolean; updatedAt: Date | null }[]> {
+  const keys = PLATFORM_FLAGS.map((f) => f.key);
+  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
+    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  return PLATFORM_FLAGS.map((def) => {
+    const row = rows.find((r) => r.key === def.key);
+    return { key: def.key, on: typeof row?.value === "boolean" ? row.value : def.defaultValue, updatedAt: row?.updated_at ?? null };
+  });
+}
+
+export function isFlagKey(value: unknown): value is PlatformFlagKey {
+  return PLATFORM_FLAGS.some((f) => f.key === value);
+}
+
+export async function writeFlag(key: PlatformFlagKey, on: boolean): Promise<void> {
+  await sql()`
+    insert into platform.settings (key, value, updated_at) values (${key}, ${sql().json(on)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}
+
+/** Textos da plataforma (contato e numeros de terceiros, 10/12/2026). */
+export async function readPlatformTexts(): Promise<{ def: PlatformTextDef; value: string; updatedAt: Date | null }[]> {
+  const keys = PLATFORM_TEXTS.map((t) => t.key);
+  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
+    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  return PLATFORM_TEXTS.map((def) => {
+    const row = rows.find((r) => r.key === def.key);
+    return { def, value: resolvePlatformText(def.key, row?.value), updatedAt: row?.updated_at ?? null };
+  });
+}
+
+export async function writePlatformText(key: PlatformTextKey, value: string): Promise<void> {
+  await sql()`
+    insert into platform.settings (key, value, updated_at) values (${key}, ${sql().json(value)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
 }

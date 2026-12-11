@@ -1,10 +1,17 @@
 import { randomInt } from "node:crypto";
 import { apiError } from "@gestarahub/core/api-error";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { WhatsAppMetaHealth } from "@gestarahub/contracts";
+import { platformLinkFor, type WhatsAppMetaHealth } from "@gestarahub/contracts";
+import { platformLinkValue } from "@/services/server/platformSwitches";
 import { getWhatsAppConfig, getWhatsAppPhoneNumberDetails, WhatsAppApiError, type WhatsAppConfig } from "@/lib/whatsapp";
-import { META_HEALTH_FIELDS, parseMetaHealth, type RawMetaHealth } from "@/lib/whatsapp/meta-health";
+import {
+  BUSINESS_VERIFICATION_CODE,
+  META_HEALTH_FIELDS,
+  parseMetaHealth,
+  type RawMetaHealth,
+} from "@/lib/whatsapp/meta-health";
 import { logError, logWarn } from "@/lib/log";
+import { retryOnConflict } from "@/lib/retry-on-conflict";
 import {
   setWhatsAppCredentialsGateway,
   type ConnectWhatsAppInput,
@@ -254,7 +261,12 @@ async function syncTemplates(organizationId: string): Promise<void> {
     ]);
     const ctx = await cronContext(organizationId);
     if (!ctx) return;
-    const result = await runInWorld(ctx, () => templatesService.syncMetaTemplates(), { name: "whatsapp.syncTemplates" });
+    // A sincronizacao leva segundos (uma chamada a Meta por modelo) e a tela ou a
+    // situacao na Meta gravam no espaco enquanto isso: conflito na gravacao.
+    // Refazer e seguro: os modelos ja criados sao achados pelo nome (10/12/2026).
+    const result = await retryOnConflict(() =>
+      runInWorld(ctx, () => templatesService.syncMetaTemplates(), { name: "whatsapp.syncTemplates" }),
+    );
     if (result.failed > 0) logWarn(`[whatsappCredentials] ${result.failed} modelo(s) não enviados à Meta ao conectar.`);
   } catch (err) {
     logError("[whatsappCredentials] Modelos não enviados à Meta ao conectar:", err);
@@ -271,7 +283,28 @@ async function fetchHealth(organizationId: string): Promise<WhatsAppMetaHealth |
   if (!row?.token) return null;
   try {
     const raw = await graph<RawMetaHealth>(`${row.phone_number_id}?fields=${META_HEALTH_FIELDS}`, { token: row.token });
-    return parseMetaHealth(raw, new Date().toISOString());
+    const health = parseMetaHealth(raw, new Date().toISOString());
+    // Links da Meta ja com a conta do espaco (editaveis no painel admin, 10/12/2026).
+    const ids = { waba_id: row.waba_id };
+    const billingUrl = platformLinkFor("whatsapp.meta_billing_url", await platformLinkValue("whatsapp.meta_billing_url"), ids);
+    const billingHubUrl = platformLinkFor(
+      "whatsapp.meta_billing_hub_url",
+      await platformLinkValue("whatsapp.meta_billing_hub_url"),
+      ids,
+    );
+    const templatesUrl = platformLinkFor("whatsapp.meta_templates_url", await platformLinkValue("whatsapp.meta_templates_url"), ids);
+    // Empresa sem verificacao (141010): link direto para a verificacao, no
+    // portfolio dono da conta (10/12/2026). So consulta a Meta quando precisa.
+    if (!health.issues.some((i) => i.code === BUSINESS_VERIFICATION_CODE)) return { ...health, billingUrl, billingHubUrl, templatesUrl };
+    const owner = await graph<{ owner_business_info?: { id?: string } }>(`${row.waba_id}?fields=owner_business_info`, {
+      token: row.token,
+    }).catch(() => undefined);
+    const verificationUrl = platformLinkFor(
+      "whatsapp.meta_verification_url",
+      await platformLinkValue("whatsapp.meta_verification_url"),
+      { business_id: owner?.owner_business_info?.id },
+    );
+    return { ...health, billingUrl, billingHubUrl, templatesUrl, verificationUrl };
   } catch (err) {
     logWarn("[whatsappCredentials] Situação na Meta não consultada:", err);
     return null;

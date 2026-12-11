@@ -1,8 +1,8 @@
 "use server";
 
-import { PLATFORM_SWITCHES, type PlatformSwitchKey } from "@gestarahub/contracts";
+import { PLATFORM_SWITCHES, type PlatformSwitchKey, type PlatformTexts } from "@gestarahub/contracts";
 import { withErrorScope } from "@/lib/log";
-import { platformSwitchOn } from "./platformSwitches";
+import { platformSwitchOn, platformTexts } from "./platformSwitches";
 import { requireTenant } from "./tenant";
 
 /**
@@ -14,5 +14,16 @@ export async function getPausedPlatformSwitchesAction(): Promise<PlatformSwitchK
     await requireTenant();
     const states = await Promise.all(PLATFORM_SWITCHES.map(async (s) => [s.key, await platformSwitchOn(s.key)] as const));
     return states.filter(([, on]) => !on).map(([key]) => key);
+  });
+}
+
+/**
+ * Textos da plataforma para as telas (10/12/2026): contato e a cota de
+ * respostas gratis da Meta. Nunca segredo (o catalogo so tem texto publico).
+ */
+export async function getPlatformTextsAction(): Promise<PlatformTexts> {
+  return withErrorScope(async () => {
+    await requireTenant();
+    return platformTexts();
   });
 }

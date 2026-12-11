@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { FeatureRolloutKey, FeatureRolloutMode, PlatformSwitchKey } from "@gestarahub/contracts";
+import { PLATFORM_FLAGS, type FeatureRolloutKey, type FeatureRolloutMode, type PlatformSwitchKey } from "@gestarahub/contracts";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmSubmit } from "@/components/shared/confirm-submit";
 import { RelativeTime } from "@/components/shared/relative-time";
@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/server/context";
-import { readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
+import { readFlags, readPlatformLinks, readPlatformTexts, readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
 import { AddPilotForm } from "./add-pilot-form";
-import { removePilotSpaceAction, setRolloutModeAction, setSwitchAction } from "./actions";
+import { PlatformLinkForm } from "./platform-link-form";
+import { PlatformTextForm } from "./platform-text-form";
+import { removePilotSpaceAction, setFlagAction, setRolloutModeAction, setSwitchAction } from "./actions";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -55,7 +57,13 @@ const MODE_LABEL: Record<FeatureRolloutMode, string> = { off: "Ninguém", pilot:
 
 export default async function SettingsPage() {
   await requireAdmin("settings:manage");
-  const [switches, rollouts] = await Promise.all([readSwitches(), readRollouts()]);
+  const [switches, rollouts, links, flags, texts] = await Promise.all([
+    readSwitches(),
+    readRollouts(),
+    readPlatformLinks(),
+    readFlags(),
+    readPlatformTexts(),
+  ]);
 
   return (
     <>
@@ -177,6 +185,108 @@ export default async function SettingsPage() {
                 </section>
               );
             })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Ofertas</CardTitle>
+            <CardDescription>O que está à venda para os espaços.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {flags.map(({ key, on, updatedAt }) => {
+                const copy = PLATFORM_FLAGS.find((f) => f.key === key)!;
+                return (
+                  <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                        <span className="break-words">{copy.label}</span>
+                        <Badge variant={on ? "secondary" : "outline"}>{on ? "À venda" : "Fora da venda"}</Badge>
+                      </p>
+                      <p className="break-words text-sm text-muted-foreground">
+                        {on ? copy.on : copy.off}
+                        {updatedAt ? (
+                          <>
+                            {" "}Mudou <RelativeTime date={updatedAt} />.
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                    <form action={setFlagAction}>
+                      <input type="hidden" name="key" value={key} />
+                      <input type="hidden" name="on" value={on ? "0" : "1"} />
+                      <ConfirmSubmit
+                        title={on ? `Tirar da venda: ${copy.label.toLowerCase()}?` : `Pôr à venda: ${copy.label.toLowerCase()}?`}
+                        description={on ? copy.off : copy.on}
+                        confirmLabel={on ? "Tirar da venda" : "Pôr à venda"}
+                        destructive={on}
+                      >
+                        {on ? "Tirar da venda" : "Pôr à venda"}
+                      </ConfirmSubmit>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Contato e textos</CardTitle>
+            <CardDescription>Dados que mudam com o tempo. Vazio volta ao padrão.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {texts.map(({ def, value, updatedAt }) => (
+              <div key={def.key} className="space-y-2">
+                <p className="text-sm font-medium">{def.label}</p>
+                <p className="break-words text-sm text-muted-foreground">
+                  Aparece em: {def.usedIn}
+                  {updatedAt ? (
+                    <>
+                      {" "}Mudou <RelativeTime date={updatedAt} />.
+                    </>
+                  ) : null}
+                </p>
+                <PlatformTextForm
+                  textKey={def.key}
+                  label={def.label}
+                  value={value}
+                  defaultValue={def.defaultValue}
+                  inputMode={def.kind === "email" ? "email" : def.kind === "count" ? "numeric" : "url"}
+                />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Links da Meta</CardTitle>
+            <CardDescription>Ajuste aqui quando a Meta mudar a tela.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {links.map(({ def, value, updatedAt }) => (
+              <div key={def.key} className="space-y-2">
+                <p className="text-sm font-medium">{def.label}</p>
+                <p className="break-words text-sm text-muted-foreground">
+                  Abre em {def.usedIn}
+                  {def.placeholder ? (
+                    <>
+                      {" "}
+                      <code className="font-mono">{def.placeholder}</code> vira o id de cada espaço.
+                    </>
+                  ) : null}
+                  {updatedAt ? (
+                    <>
+                      {" "}Mudou <RelativeTime date={updatedAt} />.
+                    </>
+                  ) : null}
+                </p>
+                <PlatformLinkForm linkKey={def.key} label={def.label} url={value} defaultUrl={def.defaultUrl} />
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>

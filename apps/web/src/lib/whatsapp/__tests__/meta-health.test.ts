@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { META_SECURITY_CENTER_URL, platformLinkFor } from "@gestarahub/contracts";
 import { dailyLimitOf, parseMetaHealth } from "../meta-health";
 
 // Situacao do numero na Meta (doc technical/07 §1.6). Resposta real de
@@ -40,6 +41,7 @@ describe("situação na Meta", () => {
           code: 141006,
           payment: true,
           text: "A conta do WhatsApp do espaço está sem forma de pagamento válida na Meta. Cadastre um cartão.",
+          metaDescription: "There is an error with the payment method.",
         },
       ],
     });
@@ -78,5 +80,50 @@ describe("situação na Meta", () => {
     expect(dailyLimitOf("TIER_UNLIMITED")).toBeNull();
     expect(dailyLimitOf(undefined)).toBeUndefined();
     expect(dailyLimitOf("OUTRO")).toBeUndefined();
+  });
+
+  it("141010 (empresa sem verificação) ganha texto próprio e não conta como pagamento", () => {
+    const health = parseMetaHealth(
+      {
+        health_status: {
+          can_send_message: "LIMITED",
+          entities: [{ entity_type: "BUSINESS", can_send_message: "LIMITED", errors: [{ error_code: 141010 }] }],
+        },
+      },
+      "2026-12-10T12:00:00.000Z",
+    );
+    expect(health.sendState).toBe("limited");
+    expect(health.paymentBlocked).toBe(false);
+    expect(health.issues[0]?.text).toMatch(/não foi verificada/);
+  });
+
+  it("guarda o texto e a solução que a Meta manda com o erro", () => {
+    const health = parseMetaHealth(
+      {
+        health_status: {
+          can_send_message: "LIMITED",
+          entities: [
+            {
+              entity_type: "BUSINESS",
+              errors: [{ error_code: 141010, error_description: "  Business is\n not verified. ", possible_solution: "Verify the business." }],
+            },
+          ],
+        },
+      },
+      "2026-12-10T12:00:00.000Z",
+    );
+    expect(health.issues[0]?.metaDescription).toBe("Business is not verified.");
+    expect(health.issues[0]?.metaSolution).toBe("Verify the business.");
+  });
+
+  it("link da verificação vai ao portfólio certo; sem id válido, à Central de segurança", () => {
+    const link = (id?: string, stored?: string) =>
+      platformLinkFor("whatsapp.meta_verification_url", stored, { business_id: id });
+    expect(link("123456")).toBe(`${META_SECURITY_CENTER_URL}?business_id=123456`);
+    expect(link(undefined)).toBe(META_SECURITY_CENTER_URL);
+    expect(link("abc&x=1")).toBe(META_SECURITY_CENTER_URL);
+    // Link trocado no painel admin vale; link fora da Meta, nao.
+    expect(link("1", "https://business.facebook.com/nova?b={business_id}")).toBe("https://business.facebook.com/nova?b=1");
+    expect(link("1", "https://exemplo.com/?b={business_id}")).toBe(`${META_SECURITY_CENTER_URL}?business_id=1`);
   });
 });

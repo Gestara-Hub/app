@@ -54,6 +54,7 @@ import {
   isSystemCanceled,
 } from "./charge-parts";
 import { dateInSpace } from "@gestarahub/core/date";
+import { openServerDocument } from "@/lib/documents/open-document";
 
 /**
  * Acoes de uma cobranca (marcar pago, lembrar no WhatsApp, cobrar online,
@@ -108,7 +109,7 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
   // Codigo em aberto da cobranca (Pix ou link): o lembrete manda a pagina dele.
   const { data: awaitingOnline } = useAwaitingOnlinePayments(hasOnlineFeature && onlineEnabled && can("billing:view"));
   // Sempre uma pagina do GestaraHub (/p/...), como no lembrete automatico: o
-  // modelo da Meta tem o botao "Pagar agora" e sem esse link o lembrete saia
+  // modelo da Meta tem o botao "Ver cobrança" e sem esse link o lembrete saia
   // como texto livre, que a Meta nao entrega fora da janela de 24 horas
   // (04/12/2026). Sem recebimentos online, a pagina mostra a cobranca e o
   // contato do espaco.
@@ -226,7 +227,7 @@ export function useChargeActions(options: { describeCharge?: boolean } = {}) {
             key: "receipt-pdf",
             label: "Baixar recibo",
             icon: <FileText className="size-4" />,
-            onSelect: () => window.open(`/api/documents/charges/${c.id}/receipt`, "_blank", "noopener"),
+            onSelect: () => openServerDocument(`/api/documents/charges/${c.id}/receipt`, "recibo.pdf"),
           },
         ]
       : [];

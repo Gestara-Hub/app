@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { LEGAL_UPDATED_AT, SUPPORT_EMAIL } from "@/config/site";
+import { LEGAL_UPDATED_AT } from "@/config/site";
+import { usePlatformContact } from "@/lib/platform-contact";
 import { LandingHeader } from "./landing-header";
 import { LandingFooter } from "./landing-footer";
 
@@ -12,6 +13,7 @@ interface LandingLegalPageProps {
 
 /** Moldura das paginas de Termos e Privacidade: mesmo topo e rodape da landing. */
 export function LandingLegalPage({ title, children }: LandingLegalPageProps) {
+  const { supportEmail: SUPPORT_EMAIL } = usePlatformContact();
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground antialiased">
       <LandingHeader />

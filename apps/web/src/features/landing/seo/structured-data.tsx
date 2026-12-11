@@ -31,7 +31,10 @@ function buildFaqSchema(faqs: readonly LandingFaqItem[]) {
  * Dados estruturados (Schema.org JSON-LD) da pagina inicial:
  * Organization + WebSite + SoftwareApplication + FAQPage.
  */
-export function buildHomeJsonLd(): Record<string, unknown> {
+/** `contact`: o do painel admin (10/12/2026); sem ele, os padroes do codigo. */
+export function buildHomeJsonLd(
+  contact: { supportEmail: string; instagramUrl: string } = { supportEmail: SUPPORT_EMAIL, instagramUrl: INSTAGRAM_URL },
+): Record<string, unknown> {
   const baseUrl = normalizedBaseUrl();
 
   return {
@@ -44,8 +47,8 @@ export function buildHomeJsonLd(): Record<string, unknown> {
         legalName: COMPANY_NAME,
         url: baseUrl,
         logo: `${baseUrl}/icons/apple-touch-icon.png`,
-        email: SUPPORT_EMAIL,
-        sameAs: [INSTAGRAM_URL],
+        email: contact.supportEmail,
+        sameAs: [contact.instagramUrl],
       },
       {
         "@type": "WebSite",

@@ -19,6 +19,8 @@ async function catalog(load: SliceLoader): Promise<void> {
     load.all("users"),
     load.all("plans"),
     load.all("lessonPackages"),
+    // Poucas linhas por espaco, e toda aula pergunta se foi cancelada (doc product/32).
+    load.all("scheduleExceptions"),
   ]);
 }
 

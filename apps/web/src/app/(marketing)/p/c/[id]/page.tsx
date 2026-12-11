@@ -47,7 +47,7 @@ export default async function ChargeInvoicePage({
         <div className="rounded-2xl border border-border bg-card p-6 shadow-lg print:shadow-none">
           {invoice.state === "unavailable" ? (
             // Sem recebimentos online: o lembrete do WhatsApp traz esta pagina no
-            // botao "Pagar agora" (04/12/2026), entao ela mostra a cobranca e o
+            // botao "Ver cobrança" (10/12/2026), entao ela mostra a cobranca e o
             // contato do espaco para combinar o pagamento.
             <div className="space-y-5">
               <div className="space-y-1 text-center">

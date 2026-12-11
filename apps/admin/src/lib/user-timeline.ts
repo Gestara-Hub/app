@@ -46,6 +46,7 @@ const TARGET_LABEL: Record<string, string> = {
   lesson_package: "pacote de aulas",
   charge: "cobrança",
   class_group: "turma",
+  schedule_exception: "dia sem aula",
   enrollment: "matrícula",
   assessment: "avaliação",
   financial_entry: "lançamento financeiro",

@@ -1,6 +1,6 @@
 "use server";
 
-import { SCALE_PLAN_ON_SALE } from "@/config/subscription";
+import { platformFlagOn } from "@/services/server/platformSwitches";
 import type { PlatformInvoiceView, Subscription, SubscriptionInterval, SubscriptionTier } from "@gestarahub/contracts";
 import { validationError } from "@gestarahub/core/api-error";
 import { dateInSpace } from "@gestarahub/core/date";
@@ -36,11 +36,12 @@ export interface PlanTarget {
   interval: SubscriptionInterval;
 }
 
-function checkTarget(target: PlanTarget): PlanTarget {
+async function checkTarget(target: PlanTarget): Promise<PlanTarget> {
   if (!isSubscriptionTier(target?.tier) || (target.interval !== "monthly" && target.interval !== "yearly")) {
     throw validationError([{ field: "tier", message: "Plano inválido." }]);
   }
-  if (target.tier === "scale" && !SCALE_PLAN_ON_SALE) {
+  // Scale a venda: oferta ligada no painel admin (10/12/2026).
+  if (target.tier === "scale" && !(await platformFlagOn("subscription.scale_on_sale"))) {
     throw validationError([{ field: "tier", message: "O plano Expansão ainda não está disponível." }]);
   }
   return { tier: target.tier, interval: target.interval };
@@ -60,14 +61,14 @@ async function authorOf(ctx: TenantContext): Promise<PlanAuthor> {
 export async function previewPlanChangeAction(target: PlanTarget): Promise<ActionResult<PlanChangePreview>> {
   return runAction(async () => {
     const ctx = await manager();
-    return previewPlanChange(createSupabaseAdminClient(), ctx.organizationId, checkTarget(target));
+    return previewPlanChange(createSupabaseAdminClient(), ctx.organizationId, await checkTarget(target));
   }, "previewPlanChangeAction");
 }
 
 export async function changePlanAction(target: PlanTarget): Promise<ActionResult<PlanChangeStart>> {
   return runAction(async () => {
     const ctx = await manager();
-    return startPlanChange(createSupabaseAdminClient(), ctx.organizationId, checkTarget(target), await authorOf(ctx));
+    return startPlanChange(createSupabaseAdminClient(), ctx.organizationId, await checkTarget(target), await authorOf(ctx));
   }, "changePlanAction");
 }
 

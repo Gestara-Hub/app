@@ -93,6 +93,10 @@ const styles = StyleSheet.create({
   fieldValue: { textAlign: "right", flexShrink: 1 },
   fieldStrong: { fontFamily: "Helvetica-Bold", fontSize: 11 },
   table: { borderWidth: 1, borderColor: COLOR.border, borderRadius: 6 },
+  // Tabela em pecas que nao se partem: cada peca leva a sua parte da borda.
+  tableSides: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: COLOR.border },
+  tableTop: { borderTopWidth: 1, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  tableBottom: { borderBottomWidth: 1, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
   row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: COLOR.border },
   rowLast: { borderBottomWidth: 0 },
   headRow: { backgroundColor: COLOR.soft },
@@ -136,6 +140,9 @@ const styles = StyleSheet.create({
 export interface DocumentLogo {
   src: string;
 }
+
+/** Estilo de uma linha da tabela (o mesmo tipo das entradas do StyleSheet). */
+type Style = (typeof styles)[keyof typeof styles];
 
 function alignOf(column: DocumentColumn): "left" | "center" | "right" {
   if (column.align) return column.align;
@@ -187,74 +194,126 @@ function FieldsBlock({ block }: { block: DocumentFieldsBlock }) {
   );
 }
 
+/**
+ * Tabela que quebra de pagina sem deixar pedacos soltos (08/12/2026): o titulo
+ * e o cabecalho nunca ficam sozinhos no fim da pagina (vao com a primeira
+ * linha), e o total nunca abre a pagina sozinho (vai com a ultima linha). As
+ * linhas do meio quebram uma a uma, como antes.
+ */
 function TableBlock({ block }: { block: DocumentTableBlock }) {
   const lastIndex = block.rows.length - 1;
   const signing = block.columns.some((column) => column.key === "signature");
+  const hasTotals = Boolean(block.totals) && block.rows.length > 0;
+
+  const title = block.title ? <Text style={styles.blockTitle}>{block.title}</Text> : null;
+  const head = (extra: Style[] = []) => (
+    <View style={[styles.row, styles.headRow, ...extra]}>
+      {block.numbered ? <Text style={[styles.cell, styles.headCell, styles.numberCell]}>#</Text> : null}
+      {block.columns.map((column) => (
+        <Text
+          key={column.key}
+          style={[
+            styles.cell,
+            styles.headCell,
+            column.key === "signature" ? styles.signatureCell : {},
+            { flex: column.width ?? 1, textAlign: alignOf(column) },
+          ]}
+        >
+          {column.label}
+        </Text>
+      ))}
+    </View>
+  );
+  const rowView = (index: number, extra: Style[] = []) => {
+    const row = block.rows[index];
+    return (
+      <View key={index} style={[styles.row, index === lastIndex && !hasTotals ? styles.rowLast : {}, ...extra]}>
+        {block.numbered ? (
+          <Text style={[styles.cell, signing ? styles.signingCell : {}, styles.numberCell]}>{index + 1}</Text>
+        ) : null}
+        {block.columns.map((column) => (
+          <Text
+            key={column.key}
+            style={[
+              styles.cell,
+              signing ? styles.signingCell : {},
+              column.key === "signature" ? styles.signatureCell : {},
+              {
+                flex: column.width ?? 1,
+                textAlign: alignOf(column),
+                color: TONE_COLOR[row.tones?.[column.key] ?? "default"],
+              },
+            ]}
+          >
+            {column.key === "signature" ? " " : displayCell(row.cells[column.key], column.format)}
+          </Text>
+        ))}
+      </View>
+    );
+  };
+  const totals = (extra: Style[] = []) => (hasTotals ? (
+    <View style={[styles.row, styles.rowLast, styles.totalsRow, ...extra]}>
+      {block.numbered ? <Text style={[styles.cell, styles.numberCell]} /> : null}
+      {block.columns.map((column) => (
+        <Text
+          key={column.key}
+          style={[styles.cell, styles.boldCell, { flex: column.width ?? 1, textAlign: alignOf(column) }]}
+        >
+          {block.totals?.[column.key] === undefined ? "" : displayCell(block.totals[column.key], column.format)}
+        </Text>
+      ))}
+    </View>
+  ) : null);
+
+  if (block.rows.length === 0) {
+    return (
+      <View wrap={false}>
+        {title}
+        <View style={styles.table}>
+          {head()}
+          <Text style={styles.empty}>{block.emptyText}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // Inicio (titulo, cabecalho e 1a linha), meio e fim (ultima linha e total)
+  // como pecas que nao se partem. Uma linha so: tudo numa peca.
+  if (lastIndex === 0) {
+    return (
+      <View wrap={false}>
+        {title}
+        <View style={styles.table}>
+          {head()}
+          {rowView(0)}
+          {totals()}
+        </View>
+      </View>
+    );
+  }
+  // Cada peca leva a sua parte da borda da tabela, sem caixa por fora: uma
+  // caixa dentro da peca que nao se parte confundia a quebra do react-pdf
+  // (linhas sobrepostas e a tabela sumindo, 08/12/2026).
+  const sides = [styles.tableSides];
   return (
     <View>
-      {block.title ? <Text style={styles.blockTitle}>{block.title}</Text> : null}
-      <View style={styles.table}>
-        <View style={[styles.row, styles.headRow]} wrap={false}>
-          {block.numbered ? <Text style={[styles.cell, styles.headCell, styles.numberCell]}>#</Text> : null}
-          {block.columns.map((column) => (
-            <Text
-              key={column.key}
-              style={[
-                styles.cell,
-                styles.headCell,
-                column.key === "signature" ? styles.signatureCell : {},
-                { flex: column.width ?? 1, textAlign: alignOf(column) },
-              ]}
-            >
-              {column.label}
-            </Text>
-          ))}
+      {/* Peca vazia antes do inicio: com a peca que nao se parte como 1o filho,
+          o react-pdf 4.9 nao a levava para a pagina seguinte e sobrepunha as
+          linhas no rodape (08/12/2026). */}
+      <View />
+      <View wrap={false}>
+        {title}
+        {head([...sides, styles.tableTop])}
+        {rowView(0, sides)}
+      </View>
+      {block.rows.slice(1, lastIndex).map((_, offset) => (
+        <View key={offset + 1} wrap={false}>
+          {rowView(offset + 1, sides)}
         </View>
-        {block.rows.length === 0 ? (
-          <Text style={styles.empty}>{block.emptyText}</Text>
-        ) : (
-          block.rows.map((row, index) => (
-            <View
-              key={index}
-              wrap={false}
-              style={[styles.row, index === lastIndex && !block.totals ? styles.rowLast : {}]}
-            >
-              {block.numbered ? (
-                <Text style={[styles.cell, signing ? styles.signingCell : {}, styles.numberCell]}>{index + 1}</Text>
-              ) : null}
-              {block.columns.map((column) => (
-                <Text
-                  key={column.key}
-                  style={[
-                    styles.cell,
-                    signing ? styles.signingCell : {},
-                    column.key === "signature" ? styles.signatureCell : {},
-                    {
-                      flex: column.width ?? 1,
-                      textAlign: alignOf(column),
-                      color: TONE_COLOR[row.tones?.[column.key] ?? "default"],
-                    },
-                  ]}
-                >
-                  {column.key === "signature" ? " " : displayCell(row.cells[column.key], column.format)}
-                </Text>
-              ))}
-            </View>
-          ))
-        )}
-        {block.totals && block.rows.length > 0 ? (
-          <View style={[styles.row, styles.rowLast, styles.totalsRow]} wrap={false}>
-            {block.numbered ? <Text style={[styles.cell, styles.numberCell]} /> : null}
-            {block.columns.map((column) => (
-              <Text
-                key={column.key}
-                style={[styles.cell, styles.boldCell, { flex: column.width ?? 1, textAlign: alignOf(column) }]}
-              >
-                {block.totals?.[column.key] === undefined ? "" : displayCell(block.totals[column.key], column.format)}
-              </Text>
-            ))}
-          </View>
-        ) : null}
+      ))}
+      <View wrap={false}>
+        {rowView(lastIndex, hasTotals ? sides : [...sides, styles.tableBottom])}
+        {totals([...sides, styles.tableBottom])}
       </View>
     </View>
   );

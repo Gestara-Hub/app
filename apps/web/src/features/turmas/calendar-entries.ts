@@ -27,12 +27,15 @@ export interface CalendarEntry {
   /** Versao curta para o card da grade: "8/12", "2 inscritos". */
   occupancyShort: string;
   isFull: boolean;
+  /** Aula cancelada (dia sem aula, doc product/32): continua no calendario, riscada. */
+  isCanceled: boolean;
   /** Texto do leitor de tela. */
   accessibleLabel: string;
 }
 
 export function classEntry(s: ClassSessionListItem, accessibleLabel: string): CalendarEntry {
-  const full = s.occupiedCount >= s.capacity;
+  const canceled = s.status === "canceled";
+  const full = !canceled && s.occupiedCount >= s.capacity;
   return {
     id: s.id,
     kind: "class",
@@ -45,10 +48,11 @@ export function classEntry(s: ClassSessionListItem, accessibleLabel: string): Ca
     instructorName: s.instructorName,
     isSubstitute: Boolean(s.isSubstitute),
     isGuest: false,
-    occupancy: full ? "Turma lotada" : `${s.occupiedCount} de ${s.capacity} alunos`,
-    occupancyShort: `${s.occupiedCount}/${s.capacity}`,
+    occupancy: canceled ? "Cancelada" : full ? "Turma lotada" : `${s.occupiedCount} de ${s.capacity} alunos`,
+    occupancyShort: canceled ? "Cancelada" : `${s.occupiedCount}/${s.capacity}`,
     isFull: full,
-    accessibleLabel,
+    isCanceled: canceled,
+    accessibleLabel: canceled ? `${accessibleLabel}, cancelada` : accessibleLabel,
   };
 }
 
@@ -88,6 +92,7 @@ export function eventEntry(s: EventSessionView): CalendarEntry {
     occupancy: full ? "Evento lotado" : hasCapacity ? `${s.confirmedCount} de ${s.capacity} vagas` : openOccupancy,
     occupancyShort: hasCapacity ? `${s.confirmedCount}/${s.capacity}` : openOccupancy,
     isFull: full,
+    isCanceled: false,
     accessibleLabel: `Evento ${s.eventName}, ${s.start} às ${s.end}, ${blockInstructors(s)}`,
   };
 }

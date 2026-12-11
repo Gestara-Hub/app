@@ -15,9 +15,9 @@ import type {
 } from "@gestarahub/contracts";
 import { classBillingMode, hasEnded, isCourseEnded, isFutureOpenInstallment } from "@gestarahub/core/billing";
 import { isPastSlot } from "@gestarahub/core/date";
-import { meetingSlotsOn, weekdayOf } from "@gestarahub/core/scheduling";
 import { store } from "@/services/world/store";
 import { acceptsPackages, packageCandidatesFor, packageRosterInfo } from "../billing";
+import { heldSessions, sessionCancellation } from "./sessionCalendar";
 import {
   todayISO,
   modalityName,
@@ -28,7 +28,6 @@ import {
   SEP,
   makeSessionId,
   resolveSession,
-  datesBetween,
   enrollmentOf,
 } from "./classShared";
 
@@ -125,6 +124,8 @@ export function toSessionView(
   const isSubstitute = Boolean(
     override?.instructorId && override.instructorId !== g.instructorId,
   );
+  // Excecao de calendario que deixa a aula sem acontecer (doc product/32).
+  const canceledBy = sessionCancellation(g, date, slot);
 
   return {
     id: sessionId,
@@ -133,8 +134,8 @@ export function toSessionView(
     start: slot.start,
     end: slot.end,
     instructorId: effectiveInstructorId,
-    // Concluida quando o horario de fim ja passou (inclusive hoje).
-    status: isPastSlot(date, slot.end) ? "done" : "scheduled",
+    // Cancelada vence; concluida quando o horario de fim ja passou (inclusive hoje).
+    status: canceledBy ? "canceled" : isPastSlot(date, slot.end) ? "done" : "scheduled",
     createdAt: g.createdAt,
     updatedAt: override?.updatedAt ?? g.updatedAt,
     className: g.name,
@@ -145,6 +146,9 @@ export function toSessionView(
     primaryInstructorName: instructorName(g.instructorId),
     isSubstitute,
     substitutionReason: override?.reason,
+    cancellation: canceledBy
+      ? { exceptionId: canceledBy.id, scope: canceledBy.scope, reason: canceledBy.reason }
+      : undefined,
   };
 }
 
@@ -229,21 +233,13 @@ export function sessionDetailOf(id: Id): ClassSessionDetail {
   return buildSessionDetail(id);
 }
 
-/** Aulas de uma turma entre duas datas, na grade de cada data (relatorios). */
+/** Aulas dadas de uma turma entre duas datas, na grade de cada data e sem as canceladas (relatorios). */
 export function sessionsOfClass(
   g: ClassGroup,
   dateFrom: DateISO,
   dateTo: DateISO,
 ): { id: Id; date: DateISO; start: TimeISO }[] {
-  const out: { id: Id; date: DateISO; start: TimeISO }[] = [];
-  for (const date of datesBetween(dateFrom, dateTo)) {
-    if (date < g.startDate || (g.endDate && date > g.endDate)) continue;
-    const wd = weekdayOf(date);
-    for (const slot of meetingSlotsOn(g, date)) {
-      if (slot.weekday === wd) out.push({ id: makeSessionId(g.id, date, slot.start), date, start: slot.start });
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  return heldSessions([g], dateFrom, dateTo).map((s) => ({ id: s.id, date: s.date, start: s.slot.start }));
 }
 
 export function buildSessionDetail(id: Id): ClassSessionDetail {

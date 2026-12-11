@@ -1,16 +1,21 @@
 import type { ClassMeetingSlot, Id } from "@gestarahub/contracts";
 
 /**
- * Aviso de mudanca de horario (doc product/25): o formulario da turma pede
- * (`requestScheduleNotice`) e o `ScheduleNoticeHost`, no layout do app,
- * pergunta se avisa os alunos e abre o envio em sequencia.
+ * Aviso a uma turma (doc product/25): mudanca de horario (o formulario da
+ * turma pede) ou aula de hoje cancelada (a tela da aula pede, doc product/32).
+ * Quem pede chama `requestScheduleNotice`; o `ScheduleNoticeHost`, no layout
+ * do app, pergunta se avisa os alunos e abre o envio em sequencia.
  */
 
 export interface ScheduleNoticeRequest {
+  /** Sem isto, mudanca de horario. */
+  kind?: "schedule_change" | "class_canceled";
   classGroupId: Id;
   className: string;
-  /** Horario novo por extenso ("Seg e Qua · 19:00 às 20:00"). */
+  /** Mudanca: horario novo por extenso ("Seg e Qua · 19:00 às 20:00"). Aula cancelada: "hoje, 15:00". */
   slotsText: string;
+  /** Aula cancelada: quem estava na aula sem matricula (avulso, experimental, pacote). */
+  extraStudents?: { studentId: Id; studentName: string }[];
 }
 
 const EVENT = "gestarahub:schedule-notice";

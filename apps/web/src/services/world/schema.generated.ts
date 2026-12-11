@@ -2292,6 +2292,76 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
       }
     }
   },
+  "schedule_exceptions": {
+    "primaryKey": "id",
+    "columns": {
+      "id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "organization_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "unit_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "scope": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "class_group_id": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "instructor_id": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "session_start": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "start_date": {
+        "type": "date",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "end_date": {
+        "type": "date",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "reason": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamptz",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "updated_at": {
+        "type": "timestamptz",
+        "nullable": false,
+        "hasDefault": true
+      }
+    }
+  },
   "student_measurements": {
     "primaryKey": "id",
     "columns": {

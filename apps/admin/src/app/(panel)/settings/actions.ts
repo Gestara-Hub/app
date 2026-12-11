@@ -1,16 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isValidPlatformLink, isValidPlatformText, PLATFORM_LINKS, PLATFORM_TEXTS } from "@gestarahub/contracts";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import {
   findSpaceForPilot,
+  isFlagKey,
   isRolloutKey,
   isRolloutMode,
   isSwitchKey,
+  readFlags,
+  readPlatformLinks,
+  readPlatformTexts,
   readRollout,
   readSwitches,
   recordPilotChange,
+  writeFlag,
+  writePlatformLink,
+  writePlatformText,
   writeRollout,
   writeSwitch,
 } from "@/lib/server/platform-settings";
@@ -78,4 +86,62 @@ export async function removePilotSpaceAction(formData: FormData): Promise<void> 
   await recordAudit({ admin, action: "settings.rollout_pilot_remove", organizationId, target: { feature } });
   await recordPilotChange(organizationId, feature, false).catch((error: unknown) => console.error("[settings] Piloto fora da Auditoria do espaço:", error));
   revalidatePath("/settings");
+}
+
+/**
+ * Link do pagamento na Meta (10/12/2026): o modelo vale para todos os espacos
+ * na proxima consulta da situacao na Meta. Vazio volta ao padrao.
+ */
+export async function setPlatformLinkAction(_prev: SettingsActionResult | null, formData: FormData): Promise<SettingsActionResult> {
+  const { admin } = await requireAdmin("settings:manage");
+  const def = PLATFORM_LINKS.find((l) => l.key === String(formData.get("key") ?? ""));
+  if (!def) return { ok: false, error: "Link desconhecido." };
+  // Vazio volta ao padrao.
+  const value = String(formData.get("url") ?? "").trim() || def.defaultUrl;
+  if (!isValidPlatformLink(value)) {
+    return { ok: false, error: "Use um link https da Meta (facebook.com), sem espaços." };
+  }
+  const before = (await readPlatformLinks()).find((l) => l.def.key === def.key)?.value;
+  if (before === value) return { ok: true };
+  await writePlatformLink(def.key, value);
+  await recordAudit({
+    admin,
+    action: "settings.platform_link",
+    target: { key: def.key },
+    before: { url: before },
+    after: { url: value },
+  });
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
+/** Liga ou desliga uma oferta (ex.: Scale a venda), com confirmacao e Auditoria. */
+export async function setFlagAction(formData: FormData): Promise<void> {
+  const { admin } = await requireAdmin("settings:manage");
+  const key = formData.get("key");
+  if (!isFlagKey(key)) return;
+  const on = formData.get("on") === "1";
+  const before = (await readFlags()).find((f) => f.key === key)?.on;
+  if (before === on) return;
+  await writeFlag(key, on);
+  await recordAudit({ admin, action: "settings.flag", target: { key }, before: { on: before }, after: { on } });
+  revalidatePath("/settings");
+}
+
+/** Grava um texto da plataforma (contato, cota da Meta). Vazio volta ao padrao. */
+export async function setPlatformTextAction(_prev: SettingsActionResult | null, formData: FormData): Promise<SettingsActionResult> {
+  const { admin } = await requireAdmin("settings:manage");
+  const def = PLATFORM_TEXTS.find((t) => t.key === String(formData.get("key") ?? ""));
+  if (!def) return { ok: false, error: "Texto desconhecido." };
+  const value = String(formData.get("value") ?? "").trim() || def.defaultValue;
+  if (!isValidPlatformText(def.key, value)) {
+    const hint = { email: "Informe um e-mail válido.", instagram_url: "Use o link https do perfil no Instagram.", count: "Informe só o número, sem pontos." };
+    return { ok: false, error: hint[def.kind] };
+  }
+  const before = (await readPlatformTexts()).find((t) => t.def.key === def.key)?.value;
+  if (before === value) return { ok: true };
+  await writePlatformText(def.key, value);
+  await recordAudit({ admin, action: "settings.platform_text", target: { key: def.key }, before: { value: before }, after: { value } });
+  revalidatePath("/settings");
+  return { ok: true };
 }

@@ -1,6 +1,6 @@
-import type { MessageLog, MessageLogFilter, PaginatedResult } from "@gestarahub/contracts";
+import type { MessageLog, MessageLogFilter, MessageLogGroupPage, PaginatedResult } from "@gestarahub/contracts";
 import { delegateAll, realAccountInBrowser } from "../world/delegate";
-import { listMessageLogPage } from "./messagesBackend";
+import { getMessageDeliveryStatus, listMessageLogGroupPage, listMessageLogPage } from "./messagesBackend";
 import { connectionService } from "./connectionService";
 import { templatesService } from "./templatesService";
 import { messagesService } from "./messagesService";
@@ -30,4 +30,18 @@ export const communicationService = delegateAll("communication", communicationSe
 export function messageLogsPage(filter?: MessageLogFilter): Promise<PaginatedResult<MessageLog>> {
   if (realAccountInBrowser()) return listMessageLogPage(filter);
   return communicationService.listLogsPaginated(filter);
+}
+
+/**
+ * Situacao atual de uma mensagem "Na fila" (conta real). Espaco local nao tem
+ * fila: a mensagem ja nasce com a situacao final, entao nao ha o que consultar.
+ */
+export function messageDeliveryStatus(logId: string): Promise<{ status: MessageLog["status"]; errorReason?: string }> | null {
+  return realAccountInBrowser() ? getMessageDeliveryStatus(logId) : null;
+}
+
+/** Uma pagina do historico agrupado por aluno; conta real no banco, espaco local em memoria. */
+export function messageLogGroupsPage(filter?: MessageLogFilter): Promise<MessageLogGroupPage> {
+  if (realAccountInBrowser()) return listMessageLogGroupPage(filter);
+  return communicationService.listLogGroupsPaginated(filter);
 }

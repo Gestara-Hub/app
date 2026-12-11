@@ -98,6 +98,8 @@ export interface CourseCertificateInput {
   endDate: DateISO;
   /** Encontros semanais da turma (dia da semana e horario). */
   meetingSlots: readonly CourseMeetingSlot[];
+  /** Aulas canceladas no periodo (doc product/32): saem do total de aulas e da carga horaria. */
+  canceledLessons?: readonly Pick<CourseMeetingSlot, "start" | "end">[];
   presentCount: number;
   absentCount: number;
   instructorName: string;
@@ -107,6 +109,8 @@ export interface CourseCertificateInput {
 
 export function buildCourseCertificate(input: CourseCertificateInput): CourseCertificate {
   const city = input.city?.trim();
+  const canceled = input.canceledLessons ?? [];
+  const canceledMinutes = canceled.reduce((sum, lesson) => sum + slotMinutes(lesson.start, lesson.end), 0);
   return {
     enrollmentId: input.enrollmentId,
     classGroupId: input.classGroupId,
@@ -116,12 +120,18 @@ export function buildCourseCertificate(input: CourseCertificateInput): CourseCer
     ...(input.modalityName ? { modalityName: input.modalityName } : {}),
     startDate: input.startDate,
     endDate: input.endDate,
-    lessonsCount: countCourseLessons(
-      input.startDate,
-      input.endDate,
-      input.meetingSlots.map((slot) => slot.weekday),
+    lessonsCount: Math.max(
+      0,
+      countCourseLessons(
+        input.startDate,
+        input.endDate,
+        input.meetingSlots.map((slot) => slot.weekday),
+      ) - canceled.length,
     ),
-    workloadMinutes: countCourseWorkloadMinutes(input.startDate, input.endDate, input.meetingSlots),
+    workloadMinutes: Math.max(
+      0,
+      countCourseWorkloadMinutes(input.startDate, input.endDate, input.meetingSlots) - canceledMinutes,
+    ),
     attendancePercent: attendancePercent(input.presentCount, input.absentCount),
     instructorName: input.instructorName.trim(),
     ...(city ? { city } : {}),

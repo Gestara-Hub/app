@@ -4,6 +4,7 @@ import { classSessionsService } from "./classSessionsService";
 import { courseCertificateService } from "./courseCertificateService";
 import { enrollmentsService } from "./enrollmentsService";
 import { reservationsService } from "./reservationsService";
+import { scheduleExceptionsService } from "./scheduleExceptionsService";
 import { sessionOverridesService } from "./sessionOverridesService";
 import { waitlistService } from "./waitlistService";
 import { delegateAll } from "../world/delegate";
@@ -16,10 +17,12 @@ export {
   courseCertificateService,
   enrollmentsService,
   reservationsService,
+  scheduleExceptionsService,
   sessionOverridesService,
   waitlistService,
 };
 export { sessionDetailOf, sessionsOfClass } from "./classViews";
+export { calendarSessions, heldSessions, sessionCancellation, type CalendarSession } from "./sessionCalendar";
 export type { ClassSessionListItem } from "./classViews";
 
 // Fachada retrocompativel: quem ja importa turmasService segue igual.
@@ -32,6 +35,7 @@ export const turmasServiceImpl = {
   ...sessionOverridesService,
   ...waitlistService,
   ...reservationsService,
+  ...scheduleExceptionsService,
 };
 
 /** Conta real no navegador: roda no servidor sobre o banco (doc 15, fatia 2). */

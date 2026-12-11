@@ -22,6 +22,7 @@ const NOT_USED_BY_BILLING = new Set([
   "teacherPayRules",
   "waitlist",
   "sessionOverrides",
+  "scheduleExceptions",
 ]);
 
 /** O espaco sem o historico que cobranca nao usa (tambem a base dos lembretes). */

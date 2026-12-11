@@ -158,7 +158,7 @@ export function metaStatusNotice(status: MetaTemplateStatus | undefined): MetaSt
     case "PENDING":
       return {
         text: "Em análise no WhatsApp",
-        hint: "A aprovação é do WhatsApp. Em geral leva minutos ou poucas horas; a mensagem sai sozinha quando aprovar.",
+        hint: "A aprovação é do WhatsApp e leva até 24 horas. A mensagem sai sozinha quando aprovar.",
         tone: "warning",
         needsEdit: false,
       };

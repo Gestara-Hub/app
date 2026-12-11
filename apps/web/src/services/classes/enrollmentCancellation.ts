@@ -125,12 +125,12 @@ export function buildCancelPreview(e: Enrollment, today: string): CancelEnrollme
 }
 
 /** Sai junto com a matricula: "Encerrado" pelo sistema, sem reverter (como antes). */
-function cancelCharge(c: Charge, ts: string): void {
+function cancelCharge(c: Charge, ts: string, note: string): void {
   c.status = "canceled";
   c.canceledBy = "system";
-  c.cancelReason = NOTE;
+  c.cancelReason = note;
   c.updatedAt = ts;
-  cancelOnlinePaymentsForCharge(c.id, NOTE);
+  cancelOnlinePaymentsForCharge(c.id, note);
 }
 
 export interface CancelMoneyOutcome {
@@ -139,21 +139,11 @@ export interface CancelMoneyOutcome {
 }
 
 /**
- * Aplica as escolhas. Sem escolhas, a regra antiga (curso: futuras saem).
- * Com escolhas: so quem cobra (`billing:manage`) e cada pergunta da previa
- * precisa de resposta.
+ * Confere as escolhas sem gravar nada: so quem cobra (`billing:manage`) e cada
+ * pergunta da previa precisa de resposta. Quem cancela varias matriculas de uma
+ * vez (a turma inteira) confere todas antes de mexer na primeira.
  */
-export function applyCancelChoices(e: Enrollment, today: string, choices?: CancelEnrollmentChoices): CancelMoneyOutcome {
-  const ts = nowIso();
-  if (!choices) {
-    let canceledCharges = 0;
-    for (const c of courseCharges(e, today).future) {
-      cancelCharge(c, ts);
-      canceledCharges += 1;
-    }
-    return { planEnded: false, canceledCharges };
-  }
-
+export function assertCancelChoices(e: Enrollment, today: string, choices: CancelEnrollmentChoices) {
   const actor = getCurrentActor();
   if (actor && !can(actor.profile, "billing:manage")) {
     throw forbiddenError("Só quem cuida das cobranças decide o que fazer com elas.");
@@ -165,6 +155,31 @@ export function applyCancelChoices(e: Enrollment, today: string, choices?: Cance
   if (asked.future && !choices.futureCharges) missing.push({ field: "futureCharges", message: "Escolha o que fazer com as cobranças futuras." });
   if (asked.overdue && !choices.overdueCharges) missing.push({ field: "overdueCharges", message: "Escolha o que fazer com as cobranças vencidas." });
   if (missing.length > 0) throw validationError(missing);
+  return { preview, asked };
+}
+
+/**
+ * Aplica as escolhas. Sem escolhas, a regra antiga (curso: futuras saem).
+ * Com escolhas, confere antes (`assertCancelChoices`). `note` e o motivo que
+ * fica na cobranca cancelada ("Matrícula cancelada" ou "Turma cancelada").
+ */
+export function applyCancelChoices(
+  e: Enrollment,
+  today: string,
+  choices?: CancelEnrollmentChoices,
+  note: string = NOTE,
+): CancelMoneyOutcome {
+  const ts = nowIso();
+  if (!choices) {
+    let canceledCharges = 0;
+    for (const c of courseCharges(e, today).future) {
+      cancelCharge(c, ts, note);
+      canceledCharges += 1;
+    }
+    return { planEnded: false, canceledCharges };
+  }
+
+  const { preview, asked } = assertCancelChoices(e, today, choices);
 
   const student = store.clients.find((c) => c.id === e.studentId);
   let planEnded = false;
@@ -181,13 +196,13 @@ export function applyCancelChoices(e: Enrollment, today: string, choices?: Cance
   let canceledCharges = 0;
   if (choices.futureCharges === "cancel") {
     for (const c of [...course.future, ...membership.future]) {
-      cancelCharge(c, ts);
+      cancelCharge(c, ts, note);
       canceledCharges += 1;
     }
   }
   if (choices.overdueCharges === "cancel") {
     for (const c of [...course.overdue, ...membership.overdue]) {
-      cancelCharge(c, ts);
+      cancelCharge(c, ts, note);
       canceledCharges += 1;
     }
   }
