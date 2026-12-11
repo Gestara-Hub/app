@@ -9,9 +9,9 @@ import {
   COMPANY_NAME,
   LEGAL_FORUM,
   LEGAL_UPDATED_AT,
-  SUPPORT_EMAIL,
 } from "@/config/site";
 import { isAnalyticsConfigured, reviewAnalyticsConsent } from "@/lib/analytics";
+import { usePlatformContact } from "@/lib/platform-contact";
 import { LandingLegalPage, LegalSection } from "./landing-legal-page";
 
 /** Historico das versoes dos dois textos (T9 da revisao juridica, doc product/27). */
@@ -54,6 +54,7 @@ function LegalChangelog() {
 }
 
 export function TermsOfUse() {
+  const { supportEmail: SUPPORT_EMAIL } = usePlatformContact();
   return (
     <LandingLegalPage title="Termos de Uso e Condições Gerais">
       <LegalSection title="1. Apresentação, Partes e Objeto">
@@ -398,6 +399,7 @@ export function TermsOfUse() {
 }
 
 export function PrivacyPolicy() {
+  const { supportEmail: SUPPORT_EMAIL } = usePlatformContact();
   return (
     <LandingLegalPage title="Política de Privacidade e Proteção de Dados">
       <LegalSection title="1. Compromisso com a Privacidade">

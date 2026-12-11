@@ -1,4 +1,11 @@
 import {
+  META_BILLING_URL_KEY,
+  PLATFORM_TEXTS,
+  resolvePlatformFlag,
+  resolvePlatformText,
+  type PlatformFlagKey,
+  type PlatformLinkKey,
+  type PlatformTexts,
   isFeatureRolledOut,
   resolvePlatformSwitch,
   type FeatureRollout,
@@ -18,6 +25,10 @@ import { platformPauseMessage } from "@/lib/platform-pause";
 interface Snapshot {
   switches: Record<string, unknown>;
   rollouts: Record<string, FeatureRollout>;
+  /** Links (textos com chave terminada em `_url`). */
+  links: Record<string, unknown>;
+  /** Todos os textos da tabela (migracao 121; antes dela, vazio e vale o padrao). */
+  texts: Record<string, unknown>;
 }
 
 const CACHE_MS = 30_000;
@@ -33,7 +44,7 @@ async function snapshot(): Promise<Snapshot | null> {
     const { data, error } = await createSupabaseAdminClient().rpc("platform_switches");
     if (error) throw error;
     const raw = (data ?? {}) as Partial<Snapshot>;
-    value = { switches: raw.switches ?? {}, rollouts: raw.rollouts ?? {} };
+    value = { switches: raw.switches ?? {}, rollouts: raw.rollouts ?? {}, links: raw.links ?? {}, texts: raw.texts ?? {} };
   } catch (err) {
     logError("[platformSwitches] Configurações da plataforma não lidas:", err);
   }
@@ -52,6 +63,29 @@ export async function platformSwitchOn(key: PlatformSwitchKey): Promise<boolean>
 export async function featureEnabledFor(feature: FeatureRolloutKey, organizationId: string | null | undefined): Promise<boolean> {
   const snap = await snapshot();
   return isFeatureRolledOut(snap?.rollouts[feature], organizationId);
+}
+
+/** Link guardado no painel admin (texto de platform.settings); sem ele, `null` (vale o padrao). */
+export async function platformLinkValue(key: PlatformLinkKey): Promise<string | null> {
+  const value = (await snapshot())?.links[key];
+  return typeof value === "string" ? value : null;
+}
+
+/** Modelo do link do pagamento na Meta (primeiro link, 10/12/2026). */
+export async function metaBillingUrlTemplate(): Promise<string | null> {
+  return platformLinkValue(META_BILLING_URL_KEY);
+}
+
+/** Oferta ligada no painel (ex.: Scale a venda)? Sem ler o banco, o padrao. */
+export async function platformFlagOn(key: PlatformFlagKey): Promise<boolean> {
+  const snap = await snapshot();
+  return resolvePlatformFlag(key, snap ? snap.switches : null);
+}
+
+/** Textos da plataforma (contato, cota da Meta): o do painel ou o padrao. */
+export async function platformTexts(): Promise<PlatformTexts> {
+  const texts = (await snapshot())?.texts ?? {};
+  return Object.fromEntries(PLATFORM_TEXTS.map((t) => [t.key, resolvePlatformText(t.key, texts[t.key])])) as PlatformTexts;
 }
 
 /** Testes: esquece a leitura guardada. */

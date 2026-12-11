@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { instagramHandleOf } from "@gestarahub/contracts";
 import { COMPANY_ADDRESS, COMPANY_CNPJ, COMPANY_NAME, INSTAGRAM_HANDLE, INSTAGRAM_URL, SITE_URL, SUPPORT_EMAIL } from "@/config/site";
 import { logError } from "@/lib/log";
 import {
@@ -622,6 +623,8 @@ export interface SendWelcomeEmailInput {
   toName: string;
   /** Raiz do app; o botao vai ao login, que leva a configuracao inicial ou ao Painel. */
   appUrl: string;
+  /** Instagram do painel admin (10/12/2026); sem ele, o padrao. */
+  instagramUrl?: string;
 }
 
 let cachedInstagramIconBase64: string | null = null;
@@ -649,6 +652,7 @@ export function buildWelcomeEmailHtml({
   appUrl,
   hasInlineIcon,
   hasInstagramIcon,
+  instagramUrl: instagramUrlInput,
 }: SendWelcomeEmailInput & { hasInlineIcon: boolean; hasInstagramIcon: boolean }): string {
   const firstName = escapeHtml(toName.trim().split(/\s+/)[0] || toName.trim());
   const base = appUrl.replace(/\/+$/, "");
@@ -656,8 +660,8 @@ export function buildWelcomeEmailHtml({
   const siteUrl = escapeHtml(base);
   const termsUrl = escapeHtml(`${base}/terms`);
   const privacyUrl = escapeHtml(`${base}/privacy`);
-  const instagramUrl = escapeHtml(INSTAGRAM_URL);
-  const instagramHandle = escapeHtml(INSTAGRAM_HANDLE);
+  const instagramUrl = escapeHtml(instagramUrlInput ?? INSTAGRAM_URL);
+  const instagramHandle = escapeHtml(instagramUrlInput ? instagramHandleOf(instagramUrlInput) : INSTAGRAM_HANDLE);
 
   const hostedInstagram = hostedEmailIconUrl(SITE_URL, "email-instagram.png");
   const instagramIcon = hasInstagramIcon
@@ -717,7 +721,7 @@ export function buildWelcomeEmailHtml({
   });
 }
 
-export function buildWelcomeEmailText({ toName, appUrl, replyTo }: SendWelcomeEmailInput & { replyTo: string }): string {
+export function buildWelcomeEmailText({ toName, appUrl, replyTo, instagramUrl }: SendWelcomeEmailInput & { replyTo: string }): string {
   const firstName = toName.trim().split(/\s+/)[0] || toName.trim();
   const base = appUrl.replace(/\/+$/, "");
   return [
@@ -730,7 +734,7 @@ export function buildWelcomeEmailText({ toName, appUrl, replyTo }: SendWelcomeEm
     "",
     `Continuar configuração: ${base}/login`,
     "",
-    `Acompanhe as novidades no Instagram: ${INSTAGRAM_URL}`,
+    `Acompanhe as novidades no Instagram: ${instagramUrl ?? INSTAGRAM_URL}`,
     "",
     `Dúvidas? Escreva para ${replyTo}.`,
   ].join("\n");

@@ -1,14 +1,19 @@
 "use client";
 
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Clock, Loader2, RefreshCw } from "lucide-react";
-import type { WhatsAppConnectionView, WhatsAppMetaHealth } from "@gestarahub/contracts";
+import { META_SECURITY_CENTER_URL, type WhatsAppConnectionView, type WhatsAppMetaHealth, type WhatsAppMetaIssue } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { formatDateTime } from "@gestarahub/core/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { META_BILLING_URL } from "@/lib/whatsapp/meta-cost";
-import { META_NAME_STATUS_LABEL, META_QUALITY_LABEL, META_SEND_STATE_LABEL } from "@/lib/whatsapp/meta-health";
+import {
+  BUSINESS_VERIFICATION_CODE,
+  META_NAME_STATUS_LABEL,
+  META_QUALITY_LABEL,
+  META_SEND_STATE_LABEL,
+} from "@/lib/whatsapp/meta-health";
 import { useRefreshMetaHealth } from "../hooks/use-communication";
 
 /**
@@ -42,6 +47,55 @@ function dailyLimitLabel(limit: number | null | undefined): string {
   return `${limit.toLocaleString("pt-BR")} conversas por dia`;
 }
 
+/**
+ * Problema apontado pela Meta (10/12/2026): aviso colorido (vermelho se a Meta
+ * bloqueia, amarelo se so limita), com o texto da propria Meta e, na empresa sem
+ * verificacao, o link direto para a verificacao.
+ */
+function IssueAlert({
+  issue,
+  blocked,
+  verificationUrl,
+}: {
+  issue: WhatsAppMetaIssue;
+  blocked: boolean;
+  verificationUrl?: string;
+}) {
+  return (
+    <li
+      className={cn(
+        "flex items-start gap-2.5 rounded-lg border p-3 text-sm",
+        blocked ? "border-destructive/40 bg-destructive/5" : "border-amber-500/30 bg-amber-500/5",
+      )}
+    >
+      <AlertTriangle
+        className={cn("mt-0.5 size-4 shrink-0", blocked ? "text-destructive" : "text-amber-600 dark:text-amber-400")}
+      />
+      <div className="min-w-0 space-y-1">
+        <p className="break-words text-foreground">{issue.text}</p>
+        {issue.metaDescription || issue.metaSolution ? (
+          <p className="break-words text-xs text-muted-foreground">
+            {issue.metaDescription ? <>Detalhe da Meta: {issue.metaDescription}</> : null}
+            {issue.metaDescription && issue.metaSolution ? " " : null}
+            {issue.metaSolution ? <>Sugestão da Meta: {issue.metaSolution}</> : null}
+          </p>
+        ) : null}
+        {issue.code === BUSINESS_VERIFICATION_CODE ? (
+          <a
+            href={verificationUrl ?? META_SECURITY_CENTER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+          >
+            Fazer a verificação na Meta
+            <ArrowUpRight className="size-3.5" />
+          </a>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
 function Summary({ health }: { health: WhatsAppMetaHealth }) {
   if (health.paymentBlocked) {
     return (
@@ -53,7 +107,7 @@ function Summary({ health }: { health: WhatsAppMetaHealth }) {
             Cadastre um cartão na sua conta do WhatsApp na Meta. Depois, toque em Atualizar.
           </p>
           <a
-            href={META_BILLING_URL}
+            href={health.billingUrl ?? META_BILLING_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
@@ -70,6 +124,19 @@ function Summary({ health }: { health: WhatsAppMetaHealth }) {
       <div className="flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
         <p className="break-words text-foreground">A Meta está bloqueando as mensagens automáticas. Veja o motivo abaixo.</p>
+      </div>
+    );
+  }
+  // Limitado (10/12/2026): a Meta ainda deixa enviar, com restricao. Com o motivo
+  // na lista, o aviso do motivo basta (a faixa repetia a mesma coisa).
+  if (health.sendState === "limited" && health.issues.some((i) => !i.payment)) return null;
+  if (health.sendState === "limited") {
+    return (
+      <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p className="break-words text-foreground">
+          As mensagens automáticas saem, mas a Meta limitou a conta. Veja o motivo abaixo.
+        </p>
       </div>
     );
   }
@@ -147,13 +214,16 @@ export function MetaHealthPanel({ connection, canManage }: { connection: WhatsAp
             <Row label="Limite da Meta" value={dailyLimitLabel(health.dailyLimit)} tone="neutral" />
           </div>
           {health.issues.filter((i) => !i.payment).length > 0 ? (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="space-y-2">
               {health.issues
                 .filter((i) => !i.payment)
                 .map((issue) => (
-                  <li key={issue.code} className="break-words">
-                    {issue.text}
-                  </li>
+                  <IssueAlert
+                    key={issue.code}
+                    issue={issue}
+                    blocked={health.sendState === "blocked"}
+                    verificationUrl={health.verificationUrl}
+                  />
                 ))}
             </ul>
           ) : null}

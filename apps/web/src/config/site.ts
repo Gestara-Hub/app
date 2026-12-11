@@ -1,3 +1,4 @@
+import { instagramHandleOf, platformTextDef } from "@gestarahub/contracts";
 /**
  * Dados publicos do site (landing, paginas legais e metadados). A URL vem do
  * ambiente em producao; sem ela, o dev local. O e-mail de contato aparece nas
@@ -22,7 +23,11 @@ export const SITE_KEYWORDS = [
   "sistema para cursos livres",
 ];
 export const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
-export const SUPPORT_EMAIL = "contato@gestarahub.com.br";
+/**
+ * Padroes do contato (10/12/2026): o valor em uso vem do painel admin
+ * (Configuracoes > Textos, `platformTexts()`); estes valem sem ele.
+ */
+export const SUPPORT_EMAIL = platformTextDef("contact.support_email").defaultValue;
 
 /**
  * Empresa titular do produto (identificacao exigida pelo Decreto 7.962/2013 e
@@ -35,9 +40,9 @@ export const COMPANY_ADDRESS = "Rua Bela Cintra, 746, Conjunto 142, Consolação
 /** Foro de eleicao dos Termos: a comarca da sede. */
 export const LEGAL_FORUM = "Comarca de São Paulo, Estado de São Paulo";
 
-/** Instagram do produto (novidades); usado no e-mail de boas-vindas. */
-export const INSTAGRAM_HANDLE = "gestarahub";
-export const INSTAGRAM_URL = "https://www.instagram.com/gestarahub/";
+/** Instagram do produto (novidades): padrao; o valor em uso vem do painel admin. */
+export const INSTAGRAM_URL = platformTextDef("contact.instagram_url").defaultValue;
+export const INSTAGRAM_HANDLE = instagramHandleOf(INSTAGRAM_URL);
 
 /** Data da versao atual dos Termos de uso e da Politica de privacidade. */
 export const LEGAL_UPDATED_AT = "04/12/2026";

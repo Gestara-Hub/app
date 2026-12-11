@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { COMPANY_ADDRESS, COMPANY_CNPJ, COMPANY_NAME, SITE_NAME, SUPPORT_EMAIL } from "@/config/site";
+import { COMPANY_ADDRESS, COMPANY_CNPJ, COMPANY_NAME, SITE_NAME } from "@/config/site";
+import { usePlatformContact } from "@/lib/platform-contact";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,6 +11,8 @@ import { cn } from "@/lib/utils";
  * caminhos para Termos, Privacidade e contato.
  */
 export function PublicLegalFooter({ className }: { className?: string }) {
+  // E-mail do painel admin (provedor no layout das paginas publicas, 10/12/2026).
+  const { supportEmail: SUPPORT_EMAIL } = usePlatformContact();
   return (
     <footer className={cn("space-y-1 text-center text-[11px] leading-relaxed text-muted-foreground", className)}>
       <p>

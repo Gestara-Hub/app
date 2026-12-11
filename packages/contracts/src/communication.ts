@@ -1,6 +1,6 @@
 import type { DateISO, DateTimeISO, Id } from "./common";
 import type { WhatsAppConsentStatus } from "./client";
-import type { PaginationParams } from "./pagination";
+import type { PaginatedResult, PaginationParams } from "./pagination";
 
 /**
  * WhatsApp sempre com o numero do proprio espaco (docs/product/13, secao 5).
@@ -29,6 +29,10 @@ export interface WhatsAppMetaIssue {
   text: string;
   /** Falta ou falha da forma de pagamento da conta do WhatsApp na Meta. */
   payment: boolean;
+  /** Texto da propria Meta (`error_description`, em ingles), para codigos sem documentacao. */
+  metaDescription?: string;
+  /** Solucao sugerida pela Meta (`possible_solution`, em ingles). */
+  metaSolution?: string;
 }
 
 /**
@@ -46,6 +50,14 @@ export interface WhatsAppMetaHealth {
   /** Conversas iniciadas pelo espaco por dia (`messaging_limit_tier`); sem limite = null. */
   dailyLimit?: number | null;
   issues: WhatsAppMetaIssue[];
+  /** Faturamento da conta do WhatsApp na Meta ("Ver faturamento"), link do painel admin + id da conta. */
+  billingHubUrl?: string;
+  /** Modelos da conta no WhatsApp Manager (situacao de cada um na hora), link do painel admin + id da conta. */
+  templatesUrl?: string;
+  /** Onde fazer a verificacao da empresa na Meta (Central de seguranca do portfolio), quando a Meta pede. */
+  verificationUrl?: string;
+  /** Onde cadastrar o cartao da conta do WhatsApp deste espaco (modelo do painel admin + id da conta). */
+  billingUrl?: string;
 }
 
 export interface WhatsAppConnection {
@@ -267,6 +279,31 @@ export interface MessageLogFilter extends PaginationParams {
   kind?: MessageLogKind;
   dateFrom?: DateISO;
   dateTo?: DateISO;
+  /** Mensagens para este telefone sem aluno ligado (um grupo do historico sem aluno). */
+  unlinkedPhone?: string;
+}
+
+/**
+ * Historico agrupado por aluno (10/12/2026, doc product/25): um aluno, ou um
+ * telefone sem aluno ligado, com o resumo das mensagens que passam nos filtros.
+ */
+export interface MessageLogGroup {
+  /** `client:<id>` ou `phone:<digitos>`. */
+  key: string;
+  clientId?: Id;
+  /** Telefone do grupo sem aluno ligado. */
+  unlinkedPhone?: string;
+  recipientName: string;
+  /** Telefone da mensagem mais recente. */
+  recipientPhone: string;
+  messageCount: number;
+  failedCount: number;
+  lastSentAt: DateTimeISO;
+}
+
+export interface MessageLogGroupPage extends PaginatedResult<MessageLogGroup> {
+  /** Mensagens somadas de todos os grupos (todas as paginas). */
+  totalMessages: number;
 }
 
 /** Aluno elegivel no compositor de nova mensagem (dados minimos + autorizacao de WhatsApp). */

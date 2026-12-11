@@ -17,7 +17,8 @@ import {
 import { dateInSpace } from "@gestarahub/core/date";
 import { addPlanCycle } from "@gestarahub/core/subscription-plan";
 import type { Subscription } from "@gestarahub/contracts";
-import { SCALE_PLAN_ON_SALE, SUBSCRIPTION_PRICES } from "@/config/subscription";
+import { SUBSCRIPTION_PRICES } from "@/config/subscription";
+import { platformFlagOn } from "@/services/server/platformSwitches";
 import { brazilNationalDigits } from "@gestarahub/core/phone";
 import { serverPaymentsTestMode } from "@/lib/payments-test-mode";
 import { encodeSubscriptionReference } from "@/lib/subscription";
@@ -211,7 +212,7 @@ export async function createAsaasSubscriptionCheckoutAction(
     const priceConfig = SUBSCRIPTION_PRICES[input.tier][input.interval];
     const config = getAsaasConfig();
 
-    if (input.tier === "scale" && !SCALE_PLAN_ON_SALE) {
+    if (input.tier === "scale" && !(await platformFlagOn("subscription.scale_on_sale"))) {
       return {
         success: false,
         subscriptionId: "",

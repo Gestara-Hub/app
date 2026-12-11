@@ -1,5 +1,5 @@
 import { ArrowUpRight, CheckCircle2, Wallet } from "lucide-react";
-import { META_BILLING_URL, META_COST_POINTS } from "@/lib/whatsapp/meta-cost";
+import { META_BILLING_URL, metaCostPoints } from "@/lib/whatsapp/meta-cost";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,9 +10,17 @@ import { cn } from "@/lib/utils";
 export function MetaCostNotice({
   showLink = true,
   paymentOk,
+  billingUrl,
+  billingHubUrl,
+  freeReplies,
   className,
 }: {
+  /** Cota de respostas gratis da Meta (painel admin); sem ela, o padrao. */
+  freeReplies?: number;
   showLink?: boolean;
+  /** Links da conta do espaco (painel admin + id da conta, 10/12/2026); sem eles, a central da Meta. */
+  billingUrl?: string;
+  billingHubUrl?: string;
   /** Situacao na Meta sem bloqueio por pagamento: versao curta, com os detalhes recolhidos. */
   paymentOk?: boolean;
   className?: string;
@@ -29,7 +37,7 @@ export function MetaCostNotice({
           <details className="group">
             <summary className="cursor-pointer font-medium text-primary hover:underline">Como funciona a cobrança</summary>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">
-              {META_COST_POINTS.map((point) => (
+              {metaCostPoints(freeReplies).map((point) => (
                 <li key={point} className="break-words">
                   {point}
                 </li>
@@ -38,7 +46,7 @@ export function MetaCostNotice({
           </details>
           {showLink ? (
             <a
-              href={META_BILLING_URL}
+              href={billingHubUrl ?? META_BILLING_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
@@ -57,7 +65,7 @@ export function MetaCostNotice({
       <div className="min-w-0 space-y-2">
         <p className="font-semibold text-foreground">Quem paga as mensagens automáticas: você, direto à Meta</p>
         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
-          {META_COST_POINTS.map((point) => (
+          {metaCostPoints(freeReplies).map((point) => (
             <li key={point} className="break-words">
               {point}
             </li>
@@ -65,7 +73,7 @@ export function MetaCostNotice({
         </ul>
         {showLink ? (
           <a
-            href={META_BILLING_URL}
+            href={billingUrl ?? META_BILLING_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"

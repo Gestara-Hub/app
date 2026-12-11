@@ -1,5 +1,6 @@
 "use client";
 
+import { usePlatformContact } from "@/lib/platform-contact";
 import Image from "next/image";
 import Link from "next/link";
 import logoLightImage from "@/assets/logo-light.svg";
@@ -8,10 +9,7 @@ import {
   COMPANY_ADDRESS,
   COMPANY_CNPJ,
   COMPANY_NAME,
-  INSTAGRAM_HANDLE,
-  INSTAGRAM_URL,
   SITE_TAGLINE,
-  SUPPORT_EMAIL,
 } from "@/config/site";
 import { LANDING_NAV_LINKS } from "./landing-header";
 import { SEGMENT_LANDING_PAGES } from "../seo/segment-pages";
@@ -42,6 +40,7 @@ const linkClass = "text-sm text-muted-foreground transition-colors hover:text-fo
  * texto menor. No celular as colunas empilham e a faixa fica centralizada.
  */
 export function LandingFooter() {
+  const { supportEmail: SUPPORT_EMAIL, instagramUrl: INSTAGRAM_URL, instagramHandle: INSTAGRAM_HANDLE } = usePlatformContact();
   const currentYear = new Date().getFullYear();
 
   return (

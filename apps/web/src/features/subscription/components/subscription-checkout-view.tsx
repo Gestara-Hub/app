@@ -44,7 +44,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { AddressFields } from "@/components/form";
-import { SCALE_PLAN_ON_SALE } from "@/config/subscription";
 import { FieldShell, fieldAria } from "@/components/form/field-shell";
 import { useCurrentUser } from "@/features/auth";
 import { useOrganization, useUnit } from "@/features/settings";
@@ -99,14 +98,15 @@ function maskCardExpiry(value: string): string {
   return digits;
 }
 
-export function SubscriptionCheckoutView() {
+/** `scaleOnSale`: oferta do painel admin, lida no servidor pela pagina (10/12/2026). */
+export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?: boolean }) {
   const router = useAppRouter();
   const searchParams = useSearchParams();
 
   // Lê parâmetros da URL (?tier=pro|scale & ?interval=monthly|yearly)
   const paramTier = searchParams.get("tier");
   // Expansao fora da venda: o link ?tier=scale cai no Profissional.
-  const initialTier: "pro" | "scale" = paramTier === "scale" && SCALE_PLAN_ON_SALE ? "scale" : "pro";
+  const initialTier: "pro" | "scale" = paramTier === "scale" && scaleOnSale ? "scale" : "pro";
 
   const paramInterval = searchParams.get("interval");
   const initialInterval: SubscriptionInterval =
@@ -548,7 +548,7 @@ export function SubscriptionCheckoutView() {
                     className="space-y-6"
                   >
                     {/* Plano escolhido: Profissional ou Expansão (so com o Expansão a venda) */}
-                    {SCALE_PLAN_ON_SALE ? (
+                    {scaleOnSale ? (
                     <div className="space-y-2.5">
                       <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Plano escolhido

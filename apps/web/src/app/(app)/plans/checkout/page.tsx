@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubscriptionCheckoutView } from "@/features/subscription";
 import { requirePermission } from "@/features/auth/require-permission";
+import { platformFlagOn } from "@/services/server/platformSwitches";
 
 export const metadata: Metadata = {
   title: "Checkout de Assinatura | GestaraHub",
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function SubscriptionCheckoutPage() {
   await requirePermission("dashboard:view", "/plans");
+  const scaleOnSale = await platformFlagOn("subscription.scale_on_sale");
 
   return (
     <div className="py-2">
@@ -25,7 +27,7 @@ export default async function SubscriptionCheckoutPage() {
           </div>
         }
       >
-        <SubscriptionCheckoutView />
+        <SubscriptionCheckoutView scaleOnSale={scaleOnSale} />
       </Suspense>
     </div>
   );
