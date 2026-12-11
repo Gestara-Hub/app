@@ -2,6 +2,32 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.10 (2026-12-10)
+
+Desde v2026.12.7-5.
+
+### Documentação
+
+- pendências, índice e base da ajuda de 10/12
+- pendencias: cancelar turma feito, conferência de tela e teste instável do log
+- pendencias: revisão de 08/12 conferida no código e em produção
+
+### Novo
+
+- communication: modelos próprios com botões e envio que não trava
+- admin: links da Meta, ofertas e textos de contato no painel
+- classes: dias sem aula (cancelar aula, pausa da turma, ausência, feriado e recesso)
+- classes: cancelar turma encerra as matrículas e inativa numa ação só
+
+### Reorganização
+
+- online-payments: histórico de movimentações mais limpo e regra de extrato no doc 07
+
+### Correções
+
+- documents: tabela do PDF não deixa título nem totais sozinhos na outra página
+- documents: relatórios e PDFs baixam no app instalado (PWA)
+
 ## 2026.12.7-5 (2026-12-07)
 
 Desde v2026.12.7-4.
