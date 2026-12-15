@@ -4,9 +4,10 @@ import { useState, useTransition } from "react";
 import { CalendarX2, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/(auth)/actions";
-import { downloadServerFile } from "@/lib/documents/open-document";
 import { toast } from "@/lib/toast";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cancelSpaceDeletionAction } from "@/services/settings/spaceDeletionActions";
+import { SpaceExportCodeStep, useSpaceExport } from "./space-export-code";
 
 function longDate(iso: string): string {
   try {
@@ -23,13 +24,7 @@ function longDate(iso: string): string {
 export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceName: string; purgeAfter: string }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
-
-  const download = async () => {
-    setDownloading(true);
-    await downloadServerFile("/api/space-export", "dados-do-espaco.json");
-    setDownloading(false);
-  };
+  const spaceExport = useSpaceExport();
 
   const undo = () => {
     setError(null);
@@ -62,18 +57,18 @@ export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceN
           <li>Envios automáticos e links de pagamento estão parados.</li>
           <li>Até a data, dá para desfazer.</li>
         </ul>
-        {error ? (
+        {error || spaceExport.error ? (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {error ?? spaceExport.error}
           </p>
         ) : null}
         <div className="flex flex-col gap-2">
           <Button type="button" disabled={pending} onClick={undo}>
             {pending ? "Desfazendo..." : "Desfazer exclusão"}
           </Button>
-          <Button type="button" variant="outline" disabled={downloading} onClick={() => void download()}>
+          <Button type="button" variant="outline" disabled={spaceExport.busy} onClick={() => void spaceExport.begin()}>
             <Download className="size-4" />
-            {downloading ? "Baixando..." : "Baixar dados"}
+            {spaceExport.busy ? "Pedindo o código..." : "Baixar dados"}
           </Button>
           <form action={signOut}>
             <Button type="submit" variant="ghost" className="w-full">
@@ -83,6 +78,19 @@ export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceN
           </form>
         </div>
       </div>
+      <Sheet open={Boolean(spaceExport.started)} onOpenChange={(open) => (open ? undefined : spaceExport.cancel())}>
+        <SheetContent
+          side="right"
+          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+          onInteractOutside={(event) => event.preventDefault()}
+        >
+          <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
+            <SheetTitle className="text-lg font-semibold text-foreground">Baixar dados</SheetTitle>
+            <SheetDescription className="text-sm text-muted-foreground">Um arquivo com os dados do espaço.</SheetDescription>
+          </SheetHeader>
+          <SpaceExportCodeStep state={spaceExport} />
+        </SheetContent>
+      </Sheet>
     </main>
   );
 }

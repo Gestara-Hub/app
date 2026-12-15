@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "@/features/online-payments";
-import { downloadServerFile } from "@/lib/documents/open-document";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { startMoneyOutCodeAction, type MoneyOutConfirmation } from "@/services/onlinePayments/actions";
@@ -18,6 +17,7 @@ import {
   scheduleSpaceDeletionAction,
   type SpaceDeletionCheck,
 } from "@/services/settings/spaceDeletionActions";
+import { SpaceExportCodeStep, useSpaceExport } from "./space-export-code";
 
 function shortDate(iso?: string): string {
   if (!iso) return "";
@@ -42,7 +42,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
   const [started, setStarted] = useState<MoneyOutCodeStarted | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const spaceExport = useSpaceExport();
   const target = { kind: "space_delete" as const, organizationId };
 
   useEffect(() => {
@@ -54,12 +54,6 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
       alive = false;
     };
   }, [organizationId]);
-
-  const download = async () => {
-    setDownloading(true);
-    await downloadServerFile("/api/space-export", "dados-do-espaco.json");
-    setDownloading(false);
-  };
 
   const send = async (confirmation?: MoneyOutConfirmation) => {
     setBusy(true);
@@ -110,6 +104,8 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
     }
     await send();
   };
+
+  if (spaceExport.started) return <SpaceExportCodeStep state={spaceExport} />;
 
   if (started) {
     return (
@@ -166,10 +162,15 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
               <li>Até {shortDate(check.purgeAfter)}, dá para desfazer.</li>
               <li className="font-medium text-foreground">Depois, os dados do espaço são apagados.</li>
             </ul>
-            <Button type="button" variant="outline" className="w-full" disabled={downloading} onClick={() => void download()}>
+            <Button type="button" variant="outline" className="w-full" disabled={busy || spaceExport.busy} onClick={() => void spaceExport.begin()}>
               <Download className="size-4" />
-              {downloading ? "Baixando..." : "Baixar os dados antes"}
+              {spaceExport.busy ? "Pedindo o código..." : "Baixar os dados antes"}
             </Button>
+            {spaceExport.error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {spaceExport.error}
+              </p>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="space-delete-name">
                 <span>
@@ -199,7 +200,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" variant="destructive" disabled={busy || !check || Boolean(check.blockedReason)}>
+        <Button type="submit" variant="destructive" disabled={busy || spaceExport.busy || !check || Boolean(check.blockedReason)}>
           {busy ? "Conferindo..." : "Excluir espaço"}
         </Button>
       </div>

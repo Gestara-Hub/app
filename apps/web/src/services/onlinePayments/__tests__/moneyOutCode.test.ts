@@ -51,6 +51,12 @@ describe("código para tirar dinheiro", () => {
     expect(await checkMoneyOutCode({ method: "email", code: "123456" })).toMatch(/Muitas tentativas/);
   });
 
+  it("o código do download tem propósito próprio", async () => {
+    verifyEmailCode.mockResolvedValueOnce("ok");
+    expect(await checkMoneyOutCode({ method: "email", code: "123456" }, "space_export")).toBeNull();
+    expect(verifyEmailCode).toHaveBeenCalledWith({}, "u1", "space_export", "123456");
+  });
+
   it("aplicativo confere no fator verificado", async () => {
     challengeAndVerify.mockResolvedValueOnce({ error: null });
     expect(await checkMoneyOutCode({ method: "app", code: "654321" })).toBeNull();

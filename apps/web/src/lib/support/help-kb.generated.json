@@ -1304,7 +1304,7 @@
         {
           "kind": "botão",
           "label": "Baixar os dados antes",
-          "text": "Baixe um arquivo com os dados do espaço."
+          "text": "Baixe um arquivo com os dados do espaço. Pede o código do aplicativo ou do e-mail."
         },
         {
           "kind": "campo",

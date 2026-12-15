@@ -19,12 +19,38 @@ export function openServerDocument(url: string, fallbackFileName: string): void 
   void deliverInApp(url, fallbackFileName);
 }
 
+export type DownloadResult = { ok: true } | { ok: false; message: string };
+
 /**
- * Baixar um arquivo do servidor com aviso na tela se falhar. O link comum com
- * `download` salvava a resposta de erro como se fosse o arquivo (15/12/2026).
+ * Baixar um arquivo do servidor por POST (ex.: com o codigo de confirmacao). O
+ * erro volta para a tela; o link comum com `download` salvava a resposta de erro
+ * como se fosse o arquivo (15/12/2026).
  */
-export function downloadServerFile(url: string, fallbackFileName: string): Promise<void> {
-  return deliverInApp(url, fallbackFileName, { share: isStandaloneApp() });
+export async function downloadServerFile(url: string, body: unknown, fallbackFileName: string): Promise<DownloadResult> {
+  let file: File;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) return { ok: false, message: (await serverMessageOf(response)) ?? DOWNLOAD_ERROR };
+    file = await fileFrom(response, fallbackFileName);
+  } catch (error) {
+    logError("[downloadServerFile] Erro ao baixar o arquivo:", error);
+    return { ok: false, message: DOWNLOAD_ERROR };
+  }
+  if (isStandaloneApp()) await shareOrSave(file);
+  else saveWithLink(file);
+  return { ok: true };
+}
+
+const DOWNLOAD_ERROR = "Não foi possível baixar o arquivo. Tente de novo.";
+
+async function fileFrom(response: Response, fallbackFileName: string): Promise<File> {
+  const blob = await response.blob();
+  return new File([blob], fileNameOf(response, fallbackFileName), { type: blob.type || "application/octet-stream" });
 }
 
 /** Mensagem que o servidor mandou no erro (`{ message }`), se houver. */
@@ -41,27 +67,26 @@ function fileNameOf(response: Response, fallback: string): string {
   return match ? decodeURIComponent(match[1]) : fallback;
 }
 
-async function deliverInApp(url: string, fallbackFileName: string, { share = true }: { share?: boolean } = {}): Promise<void> {
+async function deliverInApp(url: string, fallbackFileName: string): Promise<void> {
   const loading = toast.loading("Preparando o arquivo...");
   let file: File;
-  let serverMessage: string | undefined;
   try {
     const response = await fetch(url, { credentials: "same-origin" });
-    if (!response.ok) {
-      serverMessage = await serverMessageOf(response);
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const blob = await response.blob();
-    file = new File([blob], fileNameOf(response, fallbackFileName), { type: blob.type || "application/octet-stream" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    file = await fileFrom(response, fallbackFileName);
   } catch (error) {
     toast.dismiss(loading);
     logError("[openServerDocument] Erro ao baixar o documento:", error);
-    toast.error(serverMessage ?? "Não foi possível baixar o arquivo. Tente de novo.");
+    toast.error(DOWNLOAD_ERROR);
     return;
   }
   toast.dismiss(loading);
+  await shareOrSave(file);
+}
 
-  const canShare = share && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+/** App instalado: a folha de compartilhar do celular ou, sem ela, o download comum. */
+async function shareOrSave(file: File): Promise<void> {
+  const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
   if (!canShare) {
     saveWithLink(file);
     return;

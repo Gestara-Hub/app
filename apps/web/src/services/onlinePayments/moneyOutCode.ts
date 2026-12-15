@@ -19,8 +19,10 @@ import { discardEmailCode, issueEmailCode, verifyEmailCode } from "../server/two
 /**
  * Zona de perigo (14/12/2026): "account_close" encerra a conta de recebimento e
  * "space_delete" agenda a exclusao do espaco; os dois usam o mesmo codigo.
+ * "space_export" baixa os dados (15/12/2026), com proposito proprio: o codigo do
+ * download nao serve para dinheiro nem para excluir, e o contrario tambem nao.
  */
-export type MoneyOutKind = "transfer" | "refund" | "account_close" | "space_delete";
+export type MoneyOutKind = "transfer" | "refund" | "account_close" | "space_delete" | "space_export";
 export type MoneyOutCodeMethod = "app" | "email";
 
 export interface MoneyOutConfirmation {
@@ -29,6 +31,10 @@ export interface MoneyOutConfirmation {
 }
 
 const CODE_RE = /^\d{6}$/;
+
+function emailPurpose(kind: MoneyOutKind): "money_out" | "space_export" {
+  return kind === "space_export" ? "space_export" : "money_out";
+}
 
 /** Usuario da sessao do Supabase (o mesmo id do `users` do app). */
 async function sessionUser(): Promise<{ supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>; user: User } | null> {
@@ -48,6 +54,7 @@ async function verifiedTotpFactorId(supabase: Awaited<ReturnType<typeof createSu
 export function moneyOutLabel(kind: MoneyOutKind, amountCents: number): string {
   if (kind === "account_close") return "o encerramento da conta de recebimento";
   if (kind === "space_delete") return "a exclusão do espaço";
+  if (kind === "space_export") return "o download dos dados do espaço";
   const value = formatCents(Math.max(0, Math.round(amountCents)));
   return kind === "transfer" ? `o saque de ${value}` : `o estorno de ${value}`;
 }
@@ -65,7 +72,7 @@ export async function sendMoneyOutEmailCode(kind: MoneyOutKind, amountCents: num
   const meta = session.user.user_metadata ?? {};
   const name = String(meta.full_name ?? meta.name ?? "");
   const admin = createSupabaseAdminClient();
-  const issued = await issueEmailCode(admin, session.user.id, "money_out");
+  const issued = await issueEmailCode(admin, session.user.id, emailPurpose(kind));
   if (!issued.ok) {
     if (issued.reason === "wait") {
       return {
@@ -79,7 +86,7 @@ export async function sendMoneyOutEmailCode(kind: MoneyOutKind, amountCents: num
   }
   const sent = await sendTwoFactorCodeEmail({ toEmail: email, toName: name || email, code: issued.code, confirms: moneyOutLabel(kind, amountCents) });
   if (!sent.ok) {
-    await discardEmailCode(admin, session.user.id, "money_out");
+    await discardEmailCode(admin, session.user.id, emailPurpose(kind));
     return { ok: false, message: sent.error };
   }
   return { ok: true, method: "email", maskedEmail: maskEmail(email), resendInSeconds: issued.resendInSeconds };
@@ -95,8 +102,14 @@ export async function startMoneyOutCode(kind: MoneyOutKind, amountCents: number)
   return sendMoneyOutEmailCode(kind, amountCents);
 }
 
-/** Confere o codigo antes de chamar o Asaas. `null`: certo; texto: o erro para a tela. */
-export async function checkMoneyOutCode(confirmation: MoneyOutConfirmation | undefined): Promise<string | null> {
+/**
+ * Confere o codigo antes de chamar o Asaas. `null`: certo; texto: o erro para a
+ * tela. So o download passa o tipo: os outros dividem o mesmo proposito.
+ */
+export async function checkMoneyOutCode(
+  confirmation: MoneyOutConfirmation | undefined,
+  kind: MoneyOutKind = "transfer",
+): Promise<string | null> {
   if (!confirmation) return "Confirme com o código para continuar.";
   const code = String(confirmation.code ?? "").replace(/\s/g, "");
   if (!CODE_RE.test(code)) return confirmation.method === "app" ? "Digite os 6 números do aplicativo." : "Digite os 6 números do e-mail.";
@@ -113,7 +126,7 @@ export async function checkMoneyOutCode(confirmation: MoneyOutConfirmation | und
       const { error } = await session.supabase.auth.mfa.challengeAndVerify({ factorId, code });
       return error ? "Código inválido. Confira o aplicativo e tente de novo." : null;
     }
-    const check = await verifyEmailCode(createSupabaseAdminClient(), session.user.id, "money_out", code);
+    const check = await verifyEmailCode(createSupabaseAdminClient(), session.user.id, emailPurpose(kind), code);
     if (check === "ok") return null;
     if (check === "locked") return "Muitas tentativas com este código. Peça um código novo.";
     if (check === "expired") return "Este código venceu. Peça um código novo.";

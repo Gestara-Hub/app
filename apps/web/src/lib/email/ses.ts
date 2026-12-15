@@ -544,7 +544,7 @@ export interface SendTwoFactorCodeEmailInput {
   toName: string;
   code: string;
   /**
-   * Codigo para confirmar dinheiro saindo (07/12/2026): o que vai ser feito,
+   * Codigo para confirmar uma acao sensivel (07/12/2026): o que vai ser feito,
    * com o valor ("o saque de R$ 150,00"). Sem ele, e o codigo de acesso.
    */
   confirms?: string;
@@ -554,7 +554,7 @@ function twoFactorEmailCopy({ toName, confirms }: SendTwoFactorCodeEmailInput) {
   const firstName = toName.trim().split(/\s+/)[0] || toName.trim();
   return confirms
     ? {
-        subject: "Código para confirmar a saída de dinheiro",
+        subject: `Código para confirmar ${confirms}`,
         heading: `Confirme ${confirms}, ${firstName}`,
         intro: `Use este código para confirmar ${confirms} no GestaraHub.`,
         notice: "Se não foi você, não passe o código e troque sua senha.",
