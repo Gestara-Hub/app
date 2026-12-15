@@ -16,7 +16,11 @@ import { discardEmailCode, issueEmailCode, verifyEmailCode } from "../server/two
  * da conta, sem configurar nada. O "lembrar este aparelho" do login nao vale aqui.
  */
 
-export type MoneyOutKind = "transfer" | "refund";
+/**
+ * Zona de perigo (14/12/2026): "account_close" encerra a conta de recebimento e
+ * "space_delete" agenda a exclusao do espaco; os dois usam o mesmo codigo.
+ */
+export type MoneyOutKind = "transfer" | "refund" | "account_close" | "space_delete";
 export type MoneyOutCodeMethod = "app" | "email";
 
 export interface MoneyOutConfirmation {
@@ -42,6 +46,8 @@ async function verifiedTotpFactorId(supabase: Awaited<ReturnType<typeof createSu
 
 /** O que vai ser confirmado, para o e-mail: "o saque de R$ 150,00". */
 export function moneyOutLabel(kind: MoneyOutKind, amountCents: number): string {
+  if (kind === "account_close") return "o encerramento da conta de recebimento";
+  if (kind === "space_delete") return "a exclusão do espaço";
   const value = formatCents(Math.max(0, Math.round(amountCents)));
   return kind === "transfer" ? `o saque de ${value}` : `o estorno de ${value}`;
 }

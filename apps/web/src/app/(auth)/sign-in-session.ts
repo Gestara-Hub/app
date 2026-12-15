@@ -93,7 +93,12 @@ export async function finishSignIn(
 
   // Espaco inativado pelo painel do GestaraHub (encerramento, LGPD): avisa em vez de voltar mudo ao login.
   const { data: space } = await admin.from("organizations").select("status").eq("id", dbUser.organization_id).maybeSingle();
-  if (space?.status && space.status !== "active") {
+  // Exclusao agendada (Zona de perigo, doc product/24 §8.3): so o proprietario
+  // entra, para desfazer ou baixar os dados; a equipe ve o aviso.
+  if (space?.status === "deletion_scheduled" && dbUser.profile !== "owner") {
+    return { ok: false, message: "Este espaço está com a exclusão agendada. Fale com o responsável pelo espaço." };
+  }
+  if (space?.status && space.status !== "active" && space.status !== "deletion_scheduled") {
     return { ok: false, message: "Este espaço está inativo. Fale com o suporte do GestaraHub para reativar." };
   }
 

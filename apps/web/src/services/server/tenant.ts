@@ -138,3 +138,46 @@ export async function requireSameOrganization(
   if (options.profiles?.length && !options.profiles.includes(ctx.profile)) throw forbiddenError();
   return ctx;
 }
+
+export interface SpaceOwnerContext {
+  organizationId: Id;
+  userId: Id;
+  /** "deletion_scheduled": exclusao agendada (Zona de perigo, doc product/24 §8.3). */
+  organizationStatus: "active" | "deletion_scheduled";
+  deletionPurgeAfter?: string;
+}
+
+/**
+ * O dono do espaco, mesmo com a exclusao agendada (14/12/2026): so para
+ * "Desfazer exclusao" e "Baixar dados". `requireTenant` recusa todo espaco que
+ * nao esta ativo; aqui passa tambem o agendado, e so o proprietario.
+ */
+export async function requireSpaceOwner(): Promise<SpaceOwnerContext> {
+  const client = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await client.auth.getUser();
+  if (!user && authError && isTransientAuthError(authError)) throw authUnavailable();
+  if (!user || isPlatformAdminUser(user)) throw unauthorized();
+  if ((await secondFactorState(client, user)) === "missing") throw missingSecondFactor();
+  const { data: row, error } = await client
+    .from("users")
+    .select("id, auth_user_id, organization_id, profile, organizations(status, deletion_purge_after)")
+    .or(`auth_user_id.eq.${user.id},id.eq.${user.id}`)
+    .eq("status", "active")
+    .eq("profile", "owner")
+    .limit(1)
+    .maybeSingle();
+  if (error || !row || !rowBelongsTo(row, user.id)) throw unauthorized();
+  const organization = (row.organizations ?? null) as { status?: string; deletion_purge_after?: string | null } | null;
+  const status = organization?.status;
+  if (status !== "active" && status !== "deletion_scheduled") throw unauthorized();
+  setErrorScope({ organizationId: String(row.organization_id), userId: String(row.id), profile: "owner", route: await requestRoute() });
+  return {
+    organizationId: String(row.organization_id),
+    userId: String(row.id),
+    organizationStatus: status,
+    deletionPurgeAfter: organization?.deletion_purge_after ?? undefined,
+  };
+}

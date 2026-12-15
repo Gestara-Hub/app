@@ -358,6 +358,18 @@ export interface GatewayAccountFees {
   syncedAt: DateTimeISO;
 }
 
+/**
+ * Encerramento da conta de recebimento (Zona de perigo, 14/12/2026, doc
+ * product/24 §8.1): o dono pede no app, a equipe do GestaraHub encerra no
+ * Asaas e marca "closed" no painel. So o servidor grava.
+ */
+export interface GatewayClosure {
+  status: "requested" | "closed";
+  requestedAt: DateTimeISO;
+  requestedByName?: string;
+  closedAt?: DateTimeISO;
+}
+
 export interface OnlinePaymentSettings {
   enabled: boolean;
   pixKey?: string; // exibida como dado da academia (simulado)
@@ -378,6 +390,8 @@ export interface OnlinePaymentSettings {
   asaasStatus?: AsaasAccountStatus;
   /** Chave de API da subconta (27/11/2026): so o servidor grava (avisos ACCESS_TOKEN_* e rotina diaria). */
   apiKeyStatus?: GatewayApiKeyStatus;
+  /** Encerramento pedido ou feito: a cobranca online nao liga de novo. */
+  closure?: GatewayClosure;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { onlyActiveSpaces } from "../server/spaceStatus";
 import { mapWithConcurrency } from "@/lib/concurrency";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { selectAllRows } from "@/lib/supabase/select-all";
@@ -63,8 +64,10 @@ export async function runAllBillingReminders(
   );
   if (error) throw dbError("lembretes de cobrança: leitura das conexões", error);
   const result = { sent: 0, failures: 0, skipped: 0 };
+  // Espaco inativo ou com a exclusao agendada nao recebe envio automatico.
+  const spaces = await onlyActiveSpaces(admin, connections);
   const run = await mapWithConcurrency(
-    connections,
+    spaces,
     CONCURRENCY,
     async (row) => {
       try {

@@ -1,3 +1,4 @@
+import { spaceOpenForPublic } from "./spaceStatus";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import type {
   Address,
@@ -58,6 +59,8 @@ async function findEventByCode(code: string): Promise<EventRow | null> {
     .select("id, organization_id")
     .eq("public_signup->>code", code)
     .maybeSingle();
+  // Espaco inativo ou com a exclusao agendada: o link nao abre.
+  if (data && !(await spaceOpenForPublic(createSupabaseAdminClient(), String(data.organization_id)))) return null;
   return (data as EventRow | null) ?? null;
 }
 

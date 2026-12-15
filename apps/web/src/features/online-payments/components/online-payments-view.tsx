@@ -288,6 +288,13 @@ export function OnlinePaymentsView() {
           {withdrawalsPaused ? <PlatformPauseNotice switchKey="online_payments.withdrawals_enabled" /> : null}
           {/* Chave da conta sem valer (27/11/2026): o Pix e o link param ate a troca. */}
           {org.settings?.onlinePayments?.apiKeyStatus?.state === "invalid" ? <ApiKeyInvalidCard canManage={canManage} /> : null}
+          {onlineSettings?.closure ? (
+            <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+              {onlineSettings.closure.status === "closed"
+                ? "Conta de recebimento encerrada. O histórico continua aqui."
+                : "Encerramento da conta pedido. A cobrança online está desligada."}
+            </p>
+          ) : null}
           {onboarding && onboarding.status.general !== "APPROVED" ? (
             <AccountReadinessCard
               organizationId={org.id}

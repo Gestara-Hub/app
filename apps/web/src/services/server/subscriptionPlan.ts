@@ -585,6 +585,42 @@ async function closeAfterGrace(
   return next;
 }
 
+/**
+ * Exclusao do espaco (Zona de perigo, doc product/24 §8.3): a renovacao do
+ * plano pago para na hora. Plano em dia: volta ao Gratis no fim do periodo pago
+ * (sem reembolso), como a troca marcada. Renovacao em aberto (ou ja de volta ao
+ * Gratis sem pagar): a assinatura sai do Asaas agora. Devolve o que foi feito.
+ */
+export async function endPlanForDeletion(
+  admin: SupabaseClient,
+  organizationId: string,
+  author: PlanAuthor,
+): Promise<"none" | "scheduled" | "closed"> {
+  const subscription = await readOrganizationSubscription(admin, organizationId);
+  if (!subscription) return "none";
+  if (subscription.tier !== "free" && subscription.status !== "past_due") {
+    if (subscription.scheduledChange?.tier === "free") return "scheduled";
+    await startPlanChange(admin, organizationId, { tier: "free", interval: subscription.interval ?? "monthly" }, author);
+    return "scheduled";
+  }
+  if (!onAsaas(subscription)) return "none";
+  await cancelOnAsaas(subscription.asaasSubscriptionId);
+  const next: Subscription = {
+    tier: "free",
+    asaasCustomerId: subscription.asaasCustomerId,
+    noticesSent: subscription.noticesSent,
+    changedAt: new Date().toISOString(),
+  };
+  await writeOrganizationSubscription(admin, organizationId, next);
+  await recordSubscriptionEvent(admin, organizationId, author, {
+    kind: "canceled",
+    before: subscription,
+    after: next,
+    predicate: "encerrou a assinatura do Plano GestaraHub ao pedir a exclusão do espaço",
+  });
+  return "closed";
+}
+
 async function organizationOfAsaasSubscription(
   admin: SupabaseClient,
   asaasSubscription: Pick<AsaasSubscriptionResponse, "id" | "externalReference">,

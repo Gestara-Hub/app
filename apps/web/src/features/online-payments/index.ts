@@ -14,3 +14,5 @@ export {
   useRequestSubaccountTransfer,
 } from "./hooks/use-online-payments";
 export { ASAAS_LOGIN_URL } from "./components/account-readiness-card";
+export { GatewayClosureDrawer } from "./components/gateway-closure-drawer";
+export { useCancelGatewayClosure } from "./hooks/use-online-payments";

@@ -1,5 +1,6 @@
 "use server";
 
+import { spaceOpenForPublic } from "../server/spaceStatus";
 import { withErrorScope } from "@/lib/log";
 
 import { requireTenant } from "@/services/server/tenant";
@@ -57,7 +58,7 @@ export async function confirmMinorConsentAction(
       .eq("id", input.studentId)
       .maybeSingle();
 
-    if (studentErr || !student) {
+    if (studentErr || !student || !(await spaceOpenForPublic(adminClient, String(student.organization_id)))) {
       return { success: false, error: "Aluno não encontrado." };
     }
     if (student.minor_consent_status === "confirmed_whatsapp" || student.minor_consent_status === "confirmed_paper") {
@@ -274,7 +275,7 @@ export async function getPublicMinorConsentDetailsAction(studentId: string): Pro
       .eq("id", studentId)
       .maybeSingle();
 
-    if (error || !student) {
+    if (error || !student || !(await spaceOpenForPublic(adminClient, String(student.organization_id)))) {
       return { success: false, error: "Aluno não encontrado." };
     }
 

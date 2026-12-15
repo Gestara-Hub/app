@@ -1,5 +1,6 @@
 "use server";
 
+import { spaceOpenForPublic } from "./spaceStatus";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "./platformSwitches";
 import { randomUUID } from "node:crypto";
 import { afterResponse } from "@/lib/after-response";
@@ -174,6 +175,10 @@ export async function createPublicChargePaymentAction(input: {
     }
     if (!loaded) return { ok: false, error: "Cobrança não encontrada." };
     const { charge, org, client } = loaded;
+    // Espaco inativo ou com a exclusao agendada: nada se cobra pelo link.
+    if (!(await spaceOpenForPublic(createSupabaseAdminClient(), String(charge.organization_id)))) {
+      return { ok: false, error: "Cobrança não encontrada." };
+    }
 
     if (charge.status === "paid") return { ok: false, error: "Esta cobrança já foi paga." };
     if (charge.status === "canceled") return { ok: false, error: "Esta cobrança foi cancelada." };

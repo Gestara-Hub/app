@@ -183,7 +183,7 @@ async function mergeGatewayIntoCache(): Promise<void> {
         settings: {
           ...store.organization.settings,
           onlinePayments: {
-            enabled: currentOnline?.enabled ?? Boolean(remoteOnline.enabled) ?? true,
+            enabled: remoteOnline.closure ? false : (currentOnline?.enabled ?? Boolean(remoteOnline.enabled) ?? true),
             defaultExpiresInMinutes: (currentOnline?.defaultExpiresInMinutes ?? Number(remoteOnline.defaultExpiresInMinutes)) || 1440,
             pixKey: currentOnline?.pixKey ?? (remoteOnline.pixKey as string | undefined),
             gatewayProvider: (remote.provider as "asaas" | undefined) ?? (remoteOnline.gatewayProvider as "asaas" | undefined),
@@ -203,6 +203,8 @@ async function mergeGatewayIntoCache(): Promise<void> {
             gatewayFees: remote.gatewayFees ?? currentOnline?.gatewayFees,
             // Chave da subconta (27/11/2026): so o servidor sabe; "Cobrar online" trava se invalida.
             apiKeyStatus: remoteOnline.apiKeyStatus as OnlinePaymentSettings["apiKeyStatus"],
+            // Encerramento da conta (Zona de perigo): so o servidor grava; com ele, desligada.
+            closure: remoteOnline.closure as OnlinePaymentSettings["closure"],
           },
         },
         ...(remote.subscription && typeof remote.subscription === "object" && "tier" in remote.subscription

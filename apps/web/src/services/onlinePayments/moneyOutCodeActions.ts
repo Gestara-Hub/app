@@ -18,11 +18,23 @@ export type MoneyOutCodeResult =
 
 export type MoneyOutCodeTarget =
   | { kind: "transfer"; organizationId: string; amountCents: number }
-  | { kind: "refund"; chargeId: string };
+  | { kind: "refund"; chargeId: string }
+  | { kind: "account_close"; organizationId: string }
+  | { kind: "space_delete"; organizationId: string };
 
 /** O que vai sair, se sair de verdade pelo Asaas. `null`: sem codigo. */
 async function realMoneyOut(target: MoneyOutCodeTarget): Promise<{ kind: MoneyOutKind; amountCents: number } | null> {
   const admin = createSupabaseAdminClient();
+  // Excluir o espaco: sempre pede o codigo (nao depende do Asaas).
+  if (target.kind === "space_delete") {
+    await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
+    return { kind: "space_delete", amountCents: 0 };
+  }
+  if (target.kind === "account_close") {
+    await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
+    const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", target.organizationId).maybeSingle();
+    return realSubaccountKey(org?.gateway_api_key) ? { kind: "account_close", amountCents: 0 } : null;
+  }
   if (target.kind === "transfer") {
     await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
     const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", target.organizationId).maybeSingle();

@@ -466,8 +466,11 @@ export async function updateOrganizationOnlineSettingsAction(
       const currentOnline =
         (currentSettings.onlinePayments as Record<string, unknown>) || {};
       // So o servidor grava a analise da conta e a situacao da chave (avisos do parceiro e rotina).
-      const { asaasStatus: _asaasStatus, apiKeyStatus: _apiKeyStatus, ...safeUpdates } = updates;
-      void [_asaasStatus, _apiKeyStatus];
+      // O encerramento da conta (Zona de perigo) tambem: so closureActions e o painel.
+      const { asaasStatus: _asaasStatus, apiKeyStatus: _apiKeyStatus, closure: _closure, ...safeUpdates } = updates;
+      void [_asaasStatus, _apiKeyStatus, _closure];
+      // Encerramento pedido ou feito: a cobranca online nao liga de novo.
+      if (currentOnline.closure && safeUpdates.enabled === true) return false;
 
       const { error } = await adminClient
         .from("organizations")

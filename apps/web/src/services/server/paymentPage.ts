@@ -1,3 +1,4 @@
+import { spaceOpenForPublic } from "./spaceStatus";
 import type { ChargeKind, OnlinePaymentMethod, OnlinePaymentSettings, StudentGuardian } from "@gestarahub/contracts";
 import { resolveSpaceTimeZone, todayISO } from "@gestarahub/core/date";
 import { whatsappDigits } from "@gestarahub/core/phone";
@@ -103,6 +104,8 @@ export async function loadPaymentPage(code: string, now = new Date()): Promise<P
     .eq("public_code", code)
     .maybeSingle();
   if (!payment) return null;
+  // Espaco inativo ou com a exclusao agendada: o link nao abre.
+  if (!(await spaceOpenForPublic(admin, String(payment.organization_id)))) return null;
 
   const [{ data: org }, { data: charge }, { data: units }] = await Promise.all([
     admin.from("organizations").select("name, settings").eq("id", payment.organization_id).maybeSingle(),
@@ -247,6 +250,7 @@ export async function loadChargeInvoice(
     charge = (chargeRes.data as Record<string, unknown> | null) ?? null;
     existingPaymentRow = (existingRes.data as Record<string, unknown> | null) ?? null;
 
+    if (charge && !(await spaceOpenForPublic(admin, String(charge.organization_id)))) return null;
     if (charge) {
       const registrationId = charge.event_registration_id as string | null | undefined;
       const [orgRes, clientRes, unitsRes, registrationRes] = await Promise.all([
