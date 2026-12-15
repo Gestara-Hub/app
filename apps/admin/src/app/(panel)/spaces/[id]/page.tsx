@@ -20,7 +20,7 @@ import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/server/context";
 import { listErrors, listWebhooks } from "@/lib/server/health";
 import { getSpace, listPlanEvents, listPlatformInvoices, listSpaceNotes } from "@/lib/server/spaces";
-import { listThreads } from "@/lib/server/support";
+import { listMacros, listThreads } from "@/lib/server/support";
 import { sql } from "@/lib/server/db";
 import { brasiliaDay } from "@/lib/sla";
 import { AREA_LABEL, MODEL_LABEL, TIER_LABEL, planName, planSituation } from "@/lib/space-plan";
@@ -29,6 +29,7 @@ import { DataTab } from "./data-tab";
 import { AccessForm } from "../../support-view/access-form";
 import { listGrants } from "@/lib/server/plans";
 import { NoteForm } from "./note-form";
+import { TeamMessageForm } from "./team-message-form";
 import { NoteActions } from "./note-actions";
 
 export const metadata: Metadata = { title: "Espaço" };
@@ -93,7 +94,9 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       {tab === "assinatura" ? <Subscription space={space} today={today} canGrant={can(admin.role, "plans:grant")} /> : null}
       {tab === "saude" ? <Health spaceId={space.id} page={page} href={(p) => `${href("saude")}&page=${p}`} /> : null}
       {tab === "recebimentos" ? <Online space={space} canManage={can(admin.role, "lgpd:manage")} /> : null}
-      {tab === "suporte" ? <SupportTab spaceId={space.id} canAnnotate={can(admin.role, "spaces:annotate")} canAccess={can(admin.role, "support:access")} /> : null}
+      {tab === "suporte" ? (
+        <SupportTab space={space} canAnnotate={can(admin.role, "spaces:annotate")} canAccess={can(admin.role, "support:access")} canReply={can(admin.role, "support:reply")} />
+      ) : null}
       {tab === "auditoria" && can(admin.role, "audit:view") ? <PanelAudit spaceId={space.id} /> : null}
       {tab === "dados" && can(admin.role, "lgpd:manage") ? <DataTab space={space} /> : null}
       {tab === "dados" && !can(admin.role, "lgpd:manage") ? <EmptyState title="Só o proprietário vê dados e LGPD" /> : null}
@@ -431,14 +434,29 @@ function Online({ space, canManage }: { space: Space; canManage: boolean }) {
   );
 }
 
-async function SupportTab({ spaceId, canAnnotate, canAccess }: { spaceId: string; canAnnotate: boolean; canAccess: boolean }) {
-  const [{ rows }, notes] = await Promise.all([listThreads({ filter: "all", organizationId: spaceId, page: 1 }), listSpaceNotes(spaceId)]);
+async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: Space; canAnnotate: boolean; canAccess: boolean; canReply: boolean }) {
+  const spaceId = space.id;
+  // Mensagem da equipe: so com dono ativo e fora da exclusao.
+  const canMessage = canReply && Boolean(space.ownerUserId && space.ownerEmail) && space.status !== "deletion_scheduled" && space.status !== "deleted";
+  const [{ rows }, notes, macros] = await Promise.all([
+    listThreads({ filter: "all", organizationId: spaceId, page: 1 }),
+    listSpaceNotes(spaceId),
+    canMessage ? listMacros() : Promise.resolve([]),
+  ]);
   const mine = rows;
   return (
     <div className="space-y-6">
       {canAccess ? <AccessForm spaceId={spaceId} /> : null}
       <section>
-        <SectionHeading title="Conversas do suporte" />
+        <SectionHeading title="Conversas do suporte">
+          {canMessage ? (
+            <TeamMessageForm
+              spaceId={spaceId}
+              ownerName={space.ownerName ?? space.ownerEmail ?? "o dono"}
+              macros={macros.map((m) => ({ id: m.id, title: m.title, body: m.body }))}
+            />
+          ) : null}
+        </SectionHeading>
         <ListSummaryBar count={mine.length} singularLabel="conversa" pluralLabel="conversas" />
         <ListContainer emptyState={mine.length === 0 ? <EmptyState icon={MessageSquare} title="Nenhuma conversa deste espaço" /> : undefined} className="mt-2">
           {mine.map((thread) => (

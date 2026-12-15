@@ -110,5 +110,9 @@ describe("concluir cadastro com login já existente no Auth", () => {
     expect(row?.profile).toBe("owner");
     expect(row?.email).toBe(email);
     expect(await canSignIn(email, "senha-nova-123")).toBe(true);
+    // O link usado fica "consumed", nao "revoked" junto com os pendentes.
+    const { data: link } = await admin.from("signup_tokens").select("status, consumed_at").ilike("email", email).single();
+    expect(link?.status).toBe("consumed");
+    expect(link?.consumed_at).toBeTruthy();
   });
 });

@@ -2,6 +2,19 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-3 (2026-12-15)
+
+Desde v2026.12.15-2.
+
+### Novo
+
+- admin: mensagem da equipe ao dono do espaço
+
+### Correções
+
+- auth: link de cadastro usado fica como consumido
+- admin: painel lê as colunas da exclusão agendada
+
 ## 2026.12.15-2 (2026-12-15)
 
 Desde v2026.12.15.
