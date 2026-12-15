@@ -10,7 +10,16 @@ import { DrawerBody, DrawerFooter, FormDrawer, useDrawerClose } from "@/componen
 import { ListRow } from "@/components/shared/list";
 import { Button } from "@/components/ui/button";
 import { courtesySchema, forceFreeSchema, graceSchema, reasonOnlySchema, userAccessEmailSchema, userTwoFactorSchema } from "@/lib/form-schemas";
-import { changeUserAccessEmailAction, inactivateSpaceAction, reactivateSpaceAction, resetUserTwoFactorAction } from "./privacy-actions";
+import {
+  cancelGatewayClosureAction,
+  changeUserAccessEmailAction,
+  closeGatewayAccountAction,
+  finishSpacePurgeAction,
+  inactivateSpaceAction,
+  purgeSpaceAction,
+  reactivateSpaceAction,
+  resetUserTwoFactorAction,
+} from "./privacy-actions";
 import { extendGraceAction, forceFreeAction, grantCourtesyAction, revokeCourtesyAction, type PlanFormState } from "./plan-actions";
 
 /**
@@ -257,6 +266,40 @@ export function ReactivateSpaceForm({ spaceId }: { spaceId: string }) {
   );
 }
 
+/** "Excluir de vez" (doc product/24 §8.3): depois dos 30 dias da exclusao agendada pelo dono. */
+export function PurgeSpaceForm({ spaceId, spaceName }: { spaceId: string; spaceName: string }) {
+  return (
+    <ActionRow
+      title="Excluir o espaço de vez"
+      buttonLabel="Excluir de vez"
+      description="Os 30 dias para o dono desfazer passaram. Apaga a operação, os arquivos e os logins sem outro espaço; cobranças, pagamentos, lançamentos e aceites ficam sem nome, pelo prazo da lei."
+      spaceId={spaceId}
+      action={purgeSpaceAction}
+      schema={reasonOnlySchema}
+      confirmText={`Não tem volta. ${spaceName} deixa de existir: alunos, turmas, chamadas, documentos e arquivos são apagados, e os logins sem outro espaço são excluídos.`}
+      submitLabel="Excluir de vez"
+      destructive
+    />
+  );
+}
+
+/** Repete os arquivos e os logins quando algo falhou no "Excluir de vez". */
+export function FinishSpacePurgeForm({ spaceId }: { spaceId: string }) {
+  return (
+    <ActionRow
+      title="Terminar a exclusão"
+      buttonLabel="Terminar"
+      description="O espaço já foi excluído de vez. Apaga de novo os arquivos e os logins que ficaram."
+      spaceId={spaceId}
+      action={finishSpacePurgeAction}
+      schema={reasonOnlySchema}
+      confirmText="Apaga os arquivos que sobraram e os logins sem outro espaço."
+      submitLabel="Terminar a exclusão"
+      destructive
+    />
+  );
+}
+
 /** Reiniciar o 2FA de uma pessoa do espaco: escolhe a pessoa, diz o motivo e confirma. */
 export function ResetUserTwoFactorForm({ spaceId, users }: { spaceId: string; users: { id: string; label: string }[] }) {
   return (
@@ -295,5 +338,37 @@ export function ChangeUserAccessEmailForm({ spaceId, users }: { spaceId: string;
       <SelectField name="userId" label="Pessoa" required options={[["", "Escolha a pessoa..."], ...users.map((u) => [u.id, u.label] as const)]} />
       <InputText name="newEmail" label="Novo e-mail de acesso" type="email" required />
     </ActionRow>
+  );
+}
+
+/** Encerramento pedido pelo dono (Zona de perigo): a equipe encerra no Asaas e marca aqui. */
+export function CloseGatewayAccountForm({ spaceId }: { spaceId: string }) {
+  return (
+    <ActionRow
+      title="Marcar a conta como encerrada"
+      buttonLabel="Marcar encerrada"
+      description="Depois de encerrar a subconta no painel do Asaas. Apaga a chave da subconta e deixa a cobrança online desligada."
+      spaceId={spaceId}
+      action={closeGatewayAccountAction}
+      schema={reasonOnlySchema}
+      confirmText="Confira no Asaas que a subconta já foi encerrada. O espaço não recebe mais online por ela."
+      submitLabel="Marcar encerrada"
+      destructive
+    />
+  );
+}
+
+export function CancelGatewayClosureForm({ spaceId }: { spaceId: string }) {
+  return (
+    <ActionRow
+      title="Cancelar o pedido de encerramento"
+      buttonLabel="Cancelar pedido"
+      description="Quando o dono desistiu pelo suporte ou o pedido foi engano. A cobrança online segue desligada até o dono ligar."
+      spaceId={spaceId}
+      action={cancelGatewayClosureAction}
+      schema={reasonOnlySchema}
+      confirmText="O pedido sai da lista e o dono volta a poder ligar a cobrança online."
+      submitLabel="Cancelar pedido"
+    />
   );
 }

@@ -180,3 +180,37 @@ export async function exportSpace(input: { organizationId: string; reason: strin
     return row.data;
   });
 }
+
+/**
+ * Encerramento da conta de recebimento (Zona de perigo, doc product/24 §8.1):
+ * o dono pede no app; a equipe encerra no painel do Asaas e marca aqui
+ * ("close") ou tira o pedido ("cancel").
+ */
+export async function setGatewayClosure(input: {
+  organizationId: string;
+  action: "close" | "cancel";
+  reason: string;
+  admin: { id: string; name: string };
+}): Promise<void> {
+  const { ip, userAgent } = await requestInfo();
+  await call(
+    () => sql()`select platform.set_gateway_closure(${input.organizationId}, ${input.action}, ${input.reason}, ${input.admin.id}, ${input.admin.name}, ${ip}, ${userAgent})`,
+  );
+}
+
+/** Pedidos de encerramento da conta de recebimento esperando a equipe. */
+/** Exclusoes agendadas pelo dono e quantas ja passaram dos 30 dias (prontas para "Excluir de vez"). */
+export async function spaceDeletionCounts(): Promise<{ scheduled: number; due: number }> {
+  const [row] = await sql()<{ scheduled: number; due: number }[]>`
+    select count(*)::int as scheduled,
+           count(*) filter (where deletion_purge_after <= now())::int as due
+      from public.organizations where status = 'deletion_scheduled'`;
+  return { scheduled: row.scheduled, due: row.due };
+}
+
+export async function gatewayClosureRequests(): Promise<number> {
+  const [row] = await sql()<{ total: number }[]>`
+    select count(*)::int as total from public.organizations
+     where settings #>> '{onlinePayments,closure,status}' = 'requested'`;
+  return row.total;
+}

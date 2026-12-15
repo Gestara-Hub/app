@@ -3,10 +3,12 @@ import { createClient } from "@supabase/supabase-js";
 import { getEnv } from "./env";
 
 /**
- * Unico modulo do painel que usa a chave de servico do Supabase, e so para o
- * Auth: criar o login de quem foi convidado, gerar o link de convite, reiniciar
- * o segundo fator e desfazer um login sem uso. Nunca le nem grava dados de
- * espaco (isso e do papel `platform_app`). Sem a chave, o convite fica desligado.
+ * Unico modulo do painel que usa a chave de servico do Supabase: o Auth (criar
+ * o login de quem foi convidado, gerar o link de convite, reiniciar o segundo
+ * fator, desfazer um login sem uso) e, desde 14/12/2026, apagar os arquivos de
+ * um espaco excluido de vez (Storage, prefixo "<espaco>/"). Nunca le nem grava
+ * dados de espaco no banco (isso e do papel `platform_app`). Sem a chave, o
+ * convite e o "Excluir de vez" ficam desligados.
  */
 export class AuthAdminUnavailable extends Error {
   constructor() {
@@ -64,4 +66,47 @@ export async function resetFactors(authUserId: string): Promise<number> {
     if (result.error) throw new Error(`deleteFactor: ${result.error.message}`);
   }
   return data.factors.length;
+}
+
+const FILES_BUCKET = "attachments";
+const PAGE = 1000;
+
+/**
+ * Apaga todos os arquivos de um espaco no Storage ("<espaco>/<pasta>/<arquivo>",
+ * como o app grava). Devolve quantos saíram. Chamar de novo e seguro.
+ */
+export async function removeSpaceFiles(organizationId: string): Promise<number> {
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(organizationId)) throw new Error("Espaço inválido.");
+  const storage = client().storage.from(FILES_BUCKET);
+  const paths: string[] = [];
+  const listAll = async (prefix: string) => {
+    const found: { name: string; id: string | null }[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await storage.list(prefix, { limit: PAGE, offset });
+      if (error) throw new Error(`storage.list: ${error.message}`);
+      found.push(...(data ?? []).map((item) => ({ name: item.name, id: item.id ?? null })));
+      if (!data || data.length < PAGE) return found;
+    }
+  };
+  for (const entry of await listAll(organizationId)) {
+    if (entry.id) {
+      paths.push(`${organizationId}/${entry.name}`);
+      continue;
+    }
+    // Pasta: os arquivos estao um nivel abaixo.
+    for (const file of await listAll(`${organizationId}/${entry.name}`)) {
+      if (file.id) paths.push(`${organizationId}/${entry.name}/${file.name}`);
+    }
+  }
+  for (let i = 0; i < paths.length; i += PAGE) {
+    const { error } = await storage.remove(paths.slice(i, i + PAGE));
+    if (error) throw new Error(`storage.remove: ${error.message}`);
+  }
+  return paths.length;
+}
+
+/** Login de quem so estava num espaco excluido de vez. Login que ja nao existe conta como feito. */
+export async function deleteSpaceLogin(authUserId: string): Promise<void> {
+  const { error } = await client().auth.admin.deleteUser(authUserId);
+  if (error && error.status !== 404) throw new Error(`deleteUser: ${error.message}`);
 }
