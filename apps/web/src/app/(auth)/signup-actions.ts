@@ -514,16 +514,15 @@ export async function completeSignupWithPassword(input: {
       }
       const { user: userRecord, organization, unit } = created;
 
-      // 3. Marca o token como consumido e revoga eventuais outros tokens do e-mail
+      // 3. Marca o token como consumido e revoga eventuais outros tokens do e-mail.
+      // signup_tokens nao tem user_id: ate 15/12/2026 o update mandava essa coluna,
+      // falhava calado e o link usado acabava "revoked" junto com os pendentes.
       const tokenHash = hashToken(input.token.trim());
-      await admin
+      const { error: consumeErr } = await admin
         .from("signup_tokens")
-        .update({
-          status: "consumed",
-          consumed_at: nowIso,
-          user_id: authUserId,
-        })
+        .update({ status: "consumed", consumed_at: nowIso })
         .eq("token_hash", tokenHash);
+      if (consumeErr) logError("[signup] Erro ao marcar o link de cadastro como usado:", consumeErr);
 
       await admin
         .from("signup_tokens")
