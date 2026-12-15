@@ -24,7 +24,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { text: "Dias sem aula: cancele aula, pause turma ou marque feriado." },
       { text: "Cancelar turma encerra as matrículas numa ação só." },
       { text: "Lembretes do WhatsApp com botões Ver cobrança e Ver pagamento." },
-      { text: "Mensagem sai mesmo com modelo em análise, se o aluno escreveu." },
+      { text: "Mensagem sai mesmo com modelo em análise, se o aluno escreveu nas últimas 24 horas." },
       { text: "Histórico de mensagens agrupado e motivos de falha mais claros." },
       { text: "Relatórios e PDFs baixam no app instalado." },
     ],
