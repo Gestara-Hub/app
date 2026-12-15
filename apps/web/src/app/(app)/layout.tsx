@@ -10,7 +10,8 @@ import { LaunchSplashOverlay } from "@/components/layout/launch-splash";
 import { NewVersionNotice } from "@/features/releases";
 import { AttachmentUploaderProvider } from "@/components/layout/attachment-uploader-provider";
 import { NavigationTracker } from "@/components/layout/navigation-tracker";
-import { getCurrentUser, getSessionGoogleOnly, getSessionTimeZone, hasDatabaseSession } from "@/features/auth/get-current-user";
+import { getCurrentUser, getSessionGoogleOnly, getSessionSpaceDeletion, getSessionTimeZone, hasDatabaseSession } from "@/features/auth/get-current-user";
+import { SpaceDeletionScheduledScreen } from "@/features/settings/components/space-deletion-scheduled-screen";
 import { isSupabaseOrganization } from "@/lib/session";
 import { SessionProvider } from "@/features/auth/session-provider";
 import { SecurityPromptHost } from "@/features/auth/components/security-prompt-host";
@@ -60,6 +61,10 @@ export default async function AppLayout({
   if (isSupabaseOrganization(user.organizationId) && !(await hasDatabaseSession())) {
     redirect(`/session-expired${pathname ? `?from=${encodeURIComponent(pathname)}` : ""}`);
   }
+  // Exclusao do espaco agendada (doc product/24 §8.3): o dono ve so desfazer,
+  // baixar os dados ou sair; nenhuma tela do espaco abre.
+  const deletion = await getSessionSpaceDeletion(user);
+  if (deletion) return <SpaceDeletionScheduledScreen spaceName={deletion.spaceName} purgeAfter={deletion.purgeAfter} />;
   if (pathname && !isRouteInModel(pathname, model)) redirect(firstAllowedRoute(user, model));
   // Tier do plano GestaraHub: o do banco na conta real (achado 80); demonstracao, o cookie espelho.
   const tier = await getOrganizationTier(user);

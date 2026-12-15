@@ -133,3 +133,46 @@ describe("bloqueio de alteração de e-mail de usuário confirmado", () => {
     expect(updated.email).toBe("novo.pendente@academiax.com");
   });
 });
+
+describe("Trocar e-mail de uma conta ativada", () => {
+  beforeEach(() => resetAcademy());
+
+  it("inativa o acesso antigo e convida o e-mail novo com o mesmo perfil e profissional", async () => {
+    const teacher = await createInstructor("Carlos");
+    const old = await usersService.create(
+      { name: "Carlos Lima", email: "carlos@academiax.com", profile: "professional", professionalId: teacher.id, status: "active" },
+      false,
+    );
+    const created = await usersService.replaceEmail(old.id, " Carlos.Novo@Gmail.com ");
+    expect(created).toMatchObject({
+      name: "Carlos Lima",
+      email: "carlos.novo@gmail.com",
+      profile: "professional",
+      professionalId: teacher.id,
+      status: "active",
+      pendingInvite: true,
+      inviteSent: true,
+    });
+    expect(store.users.find((u) => u.id === old.id)?.status).toBe("inactive");
+  });
+
+  it("recusa convite pendente, o próprio usuário, e-mail igual ou já usado", async () => {
+    const pending = await usersService.create({ name: "Bia", email: "bia@academiax.com", profile: "attendant", status: "active" });
+    await expect(usersService.replaceEmail(pending.id, "bia2@academiax.com")).rejects.toMatchObject({
+      fields: [{ field: "email", message: "O convite ainda não foi aceito: troque o e-mail em Editar." }],
+    });
+
+    const active = await usersService.create({ name: "Rui", email: "rui@academiax.com", profile: "attendant", status: "active" }, false);
+    await expect(usersService.replaceEmail(active.id, "RUI@academiax.com")).rejects.toMatchObject({
+      fields: [{ field: "email", message: "Informe um e-mail diferente do atual." }],
+    });
+    await expect(usersService.replaceEmail(active.id, "bia@academiax.com")).rejects.toMatchObject({
+      fields: [{ field: "email", message: "Já existe um usuário com este e-mail." }],
+    });
+
+    setCurrentActor({ userId: active.id, name: "Rui", profile: "attendant" });
+    await expect(usersService.replaceEmail(active.id, "rui2@academiax.com")).rejects.toMatchObject({
+      fields: [{ field: "email", message: "Para trocar o seu e-mail, use E-mail de acesso no menu da sua conta." }],
+    });
+  });
+});

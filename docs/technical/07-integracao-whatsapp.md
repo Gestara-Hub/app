@@ -158,6 +158,7 @@ Mensagem que o espaço inicia (lembrete, parabéns, boas-vindas, falta) só sai 
 - [x] **Rota no backend para receber:** `/api/webhooks/whatsapp` trata o desafio `GET` (`hub.challenge`) e o recebimento `POST` de status (**enviada, entregue, lida, falhou**) e mensagens recebidas.
 - [x] **Conferir a assinatura do aviso:** validação criptográfica via `META_APP_SECRET` e comparação `timingSafeEqual`.
 - [x] **Atualizar o status do `MessageLog`:** `processWhatsAppStatusUpdate` atualiza status, data de leitura (`read_at`) e motivo da falha (`error_reason`) no banco, só no espaço dono do número (seção 1.4).
+  - Aviso de uma mensagem que não está no banco (15/12/2026): é esperado, porque a Meta avisa todos os webhooks da conta, inclusive de mensagens enviadas pelo mesmo número num teste local ou fora do app. O aviso é ignorado sem ir para o registro de erros. Só o aviso recente (até 2 minutos) espera o registro com as novas tentativas; o antigo desiste na hora (`statusIsRecent` em `whatsappWebhook.ts`).
 - [ ] **Resposta do aluno:** registrar e avisar o espaço quando o aluno responder (hoje o webhook contabiliza `messagesReceived`; a conversa continua no app do WhatsApp).
 
 ### 3.5.1 Passo a passo no console da Meta para produção (atualizado em 17/11/2026)

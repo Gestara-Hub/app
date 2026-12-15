@@ -16,7 +16,7 @@ import { auditActionLabel } from "@/lib/audit-labels";
 import { SESSION_MAX_AGE_SECONDS } from "@/lib/session-token";
 import { errorTotals } from "@/lib/server/health";
 import { overdueSpaces } from "@/lib/server/plans";
-import { requestCounts } from "@/lib/server/privacy";
+import { gatewayClosureRequests, spaceDeletionCounts, requestCounts } from "@/lib/server/privacy";
 import { threadCounts } from "@/lib/server/support";
 
 export const metadata: Metadata = { title: "Início" };
@@ -48,6 +48,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (can(admin.role, "lgpd:manage")) {
     const r = await requestCounts();
     attention.push({ href: "/privacy", label: "Pedidos de dados (LGPD)", value: r.pending, detail: r.overdue > 0 ? `${r.overdue} fora do prazo de 15 dias` : "Prazo de 15 dias", tone: r.overdue > 0 ? "danger" : "warning" });
+    const closures = await gatewayClosureRequests();
+    attention.push({ href: "/spaces?situation=closure_requested", label: "Encerramentos de conta pedidos", value: closures, detail: "Encerrar no Asaas e marcar no espaço", tone: "warning" });
+    const deletions = await spaceDeletionCounts();
+    attention.push({
+      href: "/spaces?situation=deletion_scheduled",
+      label: "Exclusões de espaço agendadas",
+      value: deletions.scheduled,
+      detail: deletions.due > 0 ? `${deletions.due} já passaram dos 30 dias` : "O dono pode desfazer em 30 dias",
+      tone: deletions.due > 0 ? "danger" : "warning",
+    });
   }
 
   return (

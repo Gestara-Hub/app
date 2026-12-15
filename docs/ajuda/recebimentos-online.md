@@ -73,3 +73,10 @@ Guia: /online-payments
 + botão "Transferir": Confirme o valor e a chave.
 Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em "Confirmar saque".
 O saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.
+
+## Encerrar a conta de recebimento
+Resumo: Pare de receber pelo Asaas. Só o dono pede.
+Guia: /settings
++ botão "Encerrar conta": Clique aqui para ver o saldo e pedir o encerramento.
++ botão "Pedir encerramento": Confirme. Depois, digite o código do aplicativo ou do e-mail.
+Saque o saldo antes: com saldo, o pedido fica travado. As cobranças online em aberto são canceladas e a cobrança online desliga na hora. A equipe do GestaraHub encerra a conta no Asaas. Até lá, dá para desistir em Configurações. Pagamentos já feitos continuam no histórico.

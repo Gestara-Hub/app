@@ -2,13 +2,37 @@ import { ListContainer, ListRow } from "@/components/shared/list";
 import { SectionHeading } from "@/components/shared/fact-list";
 import { listSpaceUsers } from "@/lib/server/user-two-factor";
 import { ExportDrawer } from "./export-drawer";
-import { ChangeUserAccessEmailForm, InactivateSpaceForm, ReactivateSpaceForm, ResetUserTwoFactorForm } from "./plan-forms";
+import {
+  ChangeUserAccessEmailForm,
+  FinishSpacePurgeForm,
+  InactivateSpaceForm,
+  PurgeSpaceForm,
+  ReactivateSpaceForm,
+  ResetUserTwoFactorForm,
+} from "./plan-forms";
 
 /** Aba "Dados e LGPD": exportar os dados do espaco e inativar/reativar (so o proprietario chega aqui). */
 const PROFILE_LABEL: Record<string, string> = { owner: "Proprietário", manager: "Gerente", attendant: "Atendente", professional: "Profissional" };
 
-export async function DataTab({ space }: { space: { id: string; name: string; status: string } }) {
-  const inactive = space.status === "inactive";
+export async function DataTab({
+  space,
+}: {
+  space: { id: string; name: string; status: string; deletion: { due: boolean } | null };
+}) {
+  // Excluido de vez: so "Terminar a exclusao" (arquivos e logins que ficaram).
+  if (space.status === "deleted") {
+    return (
+      <section>
+        <SectionHeading title="Espaço excluído de vez" description="Os dados foram apagados ou anonimizados. Tudo fica registrado na auditoria do painel." />
+        <ListContainer>
+          <FinishSpacePurgeForm spaceId={space.id} />
+        </ListContainer>
+      </section>
+    );
+  }
+  const purgeDue = Boolean(space.deletion?.due);
+  // Exclusao agendada pelo dono: reativar desfaz o pedido (migracao 123).
+  const inactive = space.status === "inactive" || space.status === "deletion_scheduled";
   const spaceUsers = await listSpaceUsers(space.id);
   // Trocar o e-mail: quem ja tem login (convite aceito).
   const loginUsers = spaceUsers
@@ -42,7 +66,10 @@ export async function DataTab({ space }: { space: { id: string; name: string; st
       </section>
       <section>
         <SectionHeading title="Acesso ao espaço" />
-        <ListContainer>{inactive ? <ReactivateSpaceForm spaceId={space.id} /> : <InactivateSpaceForm spaceId={space.id} />}</ListContainer>
+        <ListContainer>
+          {inactive ? <ReactivateSpaceForm spaceId={space.id} /> : <InactivateSpaceForm spaceId={space.id} />}
+          {purgeDue ? <PurgeSpaceForm spaceId={space.id} spaceName={space.name} /> : null}
+        </ListContainer>
       </section>
     </div>
   );

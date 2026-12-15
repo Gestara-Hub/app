@@ -44,6 +44,8 @@ interface LoginFormProps {
   /** Voltou da troca de senha (`?reset=ok`). */
   passwordReset?: boolean;
   sessionExpired?: boolean;
+  /** Saiu do espaco pelo menu da conta: "account" quando o login foi excluido. */
+  leftSpace?: "space" | "account";
   /** Com o cadastro na mesma tela: "Criar conta grátis" troca a aba em vez de ir para a landing. */
   onCreateAccount?: () => void;
 }
@@ -67,6 +69,7 @@ export function LoginForm({
   googleError,
   passwordReset = false,
   sessionExpired = false,
+  leftSpace,
   onCreateAccount,
 }: LoginFormProps) {
   const router = useAppRouter();
@@ -531,6 +534,16 @@ export function LoginForm({
         </div>
       ) : null}
 
+      {leftSpace ? (
+        <div
+          role="status"
+          data-testid="left-space"
+          className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-foreground"
+        >
+          {leftSpace === "account" ? "Você saiu do espaço e seu login foi excluído." : "Você saiu do espaço."}
+        </div>
+      ) : null}
+
       {sessionExpired && !passwordReset ? (
         <div
           role="status"
@@ -683,6 +696,11 @@ export function LoginForm({
               Criar conta grátis
             </Link>
           )}
+        </p>
+        <p className="text-center text-xs">
+          <Link href="/lost-email" className="text-muted-foreground hover:text-foreground hover:underline">
+            Perdi o acesso ao meu e-mail
+          </Link>
         </p>
       </form>
 

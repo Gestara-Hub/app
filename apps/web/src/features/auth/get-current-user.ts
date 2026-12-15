@@ -115,8 +115,23 @@ export async function getSessionTier(user: Pick<UserView, "id" | "organizationId
   return (await loadSessionSpace(user.id, user.organizationId)).tier;
 }
 
+/**
+ * Exclusao do espaco agendada: a data a partir da qual a equipe exclui de vez.
+ * `null`: espaco normal (ou demonstracao).
+ */
+export async function getSessionSpaceDeletion(
+  user: Pick<UserView, "id" | "organizationId">,
+): Promise<{ purgeAfter: string; spaceName: string } | null> {
+  if (!isSupabaseOrganization(user.organizationId)) return null;
+  const space = await loadSessionSpace(user.id, user.organizationId);
+  return space.deletionPurgeAfter ? { purgeAfter: space.deletionPurgeAfter, spaceName: space.spaceName ?? "" } : null;
+}
+
 interface SessionSpace {
   active: boolean;
+  /** Exclusao agendada (Zona de perigo): so o dono segue logado, ate esta data. */
+  deletionPurgeAfter?: string;
+  spaceName?: string;
   profile?: UserProfile;
   timeZone: SpaceTimeZone;
   tier?: SubscriptionTier;
@@ -127,7 +142,7 @@ const loadSessionSpace = cache(async (userId: string, organizationId: string): P
   try {
     const { data } = await createSupabaseAdminClient()
       .from("users")
-      .select("status, profile, organizations(status, settings, subscription, units(address))")
+      .select("status, profile, organizations(name, status, settings, subscription, deletion_purge_after, units(address))")
       .eq("id", userId)
       .eq("organization_id", organizationId)
       .maybeSingle();
@@ -135,11 +150,21 @@ const loadSessionSpace = cache(async (userId: string, organizationId: string): P
       status?: string;
       settings?: { timeZone?: string } | null;
       subscription?: { tier?: SubscriptionTier } | null;
+      deletion_purge_after?: string | null;
+      name?: string;
       units?: { address?: { state?: string } | string | null }[];
     } | null;
+    // Exclusao agendada (doc product/24 §8.3): so o proprietario segue logado,
+    // para desfazer ou baixar os dados; a equipe sai.
+    const scheduled = organization?.status === "deletion_scheduled";
     return {
       // Espaco inativado pelo painel (LGPD/encerramento): ninguem entra nem segue logado.
-      active: data?.status === "active" && organization?.status === "active",
+      active:
+        data?.status === "active" &&
+        (organization?.status === "active" || (scheduled && data?.profile === "owner")),
+      ...(scheduled
+        ? { deletionPurgeAfter: organization?.deletion_purge_after ?? new Date().toISOString(), spaceName: organization?.name ?? "" }
+        : {}),
       profile: (data?.profile as UserProfile | undefined) ?? undefined,
       timeZone: resolveSpaceTimeZone(organization?.settings, organization?.units?.[0]?.address),
       tier: data ? (organization?.subscription?.tier ?? "free") : undefined,

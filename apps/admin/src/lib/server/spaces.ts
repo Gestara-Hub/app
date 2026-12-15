@@ -23,6 +23,9 @@ export const SPACE_SITUATIONS = [
   "no_access_30d",
   "no_online",
   "errors_24h",
+  "closure_requested",
+  "deletion_scheduled",
+  "deleted",
 ] as const;
 export type SpaceSituation = (typeof SPACE_SITUATIONS)[number];
 
@@ -42,7 +45,7 @@ export interface SpaceRow {
   area: string | null;
   customAreaName: string | null;
   model: string;
-  status: "active" | "inactive";
+  status: "active" | "inactive" | "deletion_scheduled" | "deleted";
   subscription: SubscriptionJson | null;
   createdAt: Date;
   ownerName: string | null;
@@ -60,7 +63,7 @@ type DbRow = {
   class_segment: string | null;
   custom_segment_name: string | null;
   model: string;
-  status: "active" | "inactive";
+  status: "active" | "inactive" | "deletion_scheduled" | "deleted";
   subscription: SubscriptionJson | null;
   created_at: Date;
   owner_name: string | null;
@@ -105,6 +108,7 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
     select *, count(*) over()::int as total from (
       select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at,
              w.owner_name, s.students_active, s.classes_active, s.users_active, a.last_sign_in_at, o.gateway_status,
+             o.settings #>> '{onlinePayments,closure,status}' as closure_status,
              (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h
         from public.organizations o
         left join platform.space_owners w on w.organization_id = o.id
@@ -128,6 +132,9 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
         or (${situation} = 'no_access_30d' and (t.last_sign_in_at is null or t.last_sign_in_at < now() - interval '30 days'))
         or (${situation} = 'no_online' and coalesce(t.gateway_status, '') <> 'approved')
         or (${situation} = 'errors_24h' and t.errors_24h > 0)
+        or (${situation} = 'closure_requested' and t.closure_status = 'requested')
+        or (${situation} = 'deletion_scheduled' and t.status = 'deletion_scheduled')
+        or (${situation} = 'deleted' and t.status = 'deleted')
       )
     order by case when ${sort} = 'name' then t.name end asc,
              case when ${sort} = 'activity' then t.last_sign_in_at end desc nulls last,
@@ -170,6 +177,8 @@ export interface SpaceDetail extends SpaceRow {
   lastAttendanceAt: Date | null;
   gatewayProvider: string | null;
   gatewayFeesSyncedAt: Date | null;
+  /** Exclusao agendada pelo dono (Zona de perigo, doc product/24 §8.3). */
+  deletion: { requestedAt: Date | null; purgeAfter: Date | null; requestedByName: string | null; due: boolean } | null;
   online: { paidCount: number; paidCents: number; awaitingCount: number; lostCount: number; platformFeeCents: number };
 }
 
@@ -188,6 +197,9 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
       last_attendance_at: Date | null;
       gateway_provider: string | null;
       gateway_fees_synced_at: Date | null;
+      deletion_requested_at: Date | null;
+      deletion_purge_after: Date | null;
+      deletion_requested_by: { name?: string } | null;
       paid_count: number | null;
       paid_cents: string | null;
       awaiting_count: number | null;
@@ -197,6 +209,7 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
   >`
     select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at, o.segment, o.settings,
            o.gateway_provider, o.gateway_status, o.gateway_fees_synced_at,
+           o.deletion_requested_at, o.deletion_purge_after, o.deletion_requested_by,
            w.owner_name, w.owner_email, w.terms_accepted_at, w.terms_version,
            s.students_active, s.students_total, s.classes_active, s.teachers_active, s.users_active, s.charges_open, s.charges_open_cents, s.last_attendance_at,
            a.last_sign_in_at,
@@ -223,6 +236,16 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
     lastAttendanceAt: row.last_attendance_at,
     gatewayProvider: row.gateway_provider,
     gatewayFeesSyncedAt: row.gateway_fees_synced_at,
+    deletion:
+      row.status === "deletion_scheduled"
+        ? {
+            requestedAt: row.deletion_requested_at,
+            purgeAfter: row.deletion_purge_after,
+            requestedByName: row.deletion_requested_by?.name ?? null,
+            // Os 30 dias passaram: "Excluir de vez" aparece em Dados e LGPD.
+            due: Boolean(row.deletion_purge_after && row.deletion_purge_after.getTime() <= Date.now()),
+          }
+        : null,
     online: {
       paidCount: row.paid_count ?? 0,
       paidCents: Number(row.paid_cents ?? 0),

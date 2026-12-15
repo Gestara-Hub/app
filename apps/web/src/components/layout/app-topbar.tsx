@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import { toast } from "@/lib/toast";
 import type { UserProfile } from "@gestarahub/contracts";
-import { AtSign, Building2, Check, CircleHelp, FileText, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
+import { AtSign, Building2, Check, CircleHelp, DoorOpen, FileText, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import { resetAnalytics } from "@/lib/analytics";
 import { startNavigationProgress } from "@/lib/unsaved-changes";
 import { userInitials } from "@/lib/session";
 import { userProfileLabel } from "@/lib/labels";
-import { AccessEmailDialog, TwoFactorDialog, useCurrentUser, useGoogleOnlyAccount } from "@/features/auth";
+import { AccessEmailDialog, LeaveSpaceDialog, TwoFactorDialog, useCurrentUser, useGoogleOnlyAccount } from "@/features/auth";
 import { useOrganization, useUnit } from "@/features/settings";
 import { DEMO_USERS, isDemoOrganization, isDemoSpace } from "@/lib/demo";
 import { settingsService } from "@/services/settings/settingsService";
@@ -69,6 +69,7 @@ export function AppTopbar() {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [accessEmailOpen, setAccessEmailOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
   // Novidades ainda nao vistas: ponto discreto no avatar e no item (doc technical/27).
   const { hasUnseen: unseenRelease, markSeen: markReleaseSeen } = useUnseenRelease();
@@ -159,6 +160,13 @@ export function AppTopbar() {
               <AtSign className="size-4" />
               <span>E-mail de acesso</span>
             </DropdownMenuItem>
+            {/* Zona de perigo etapa 2 (doc product/24 §8.2): fora da demonstracao. */}
+            {isDemoSpace(user.organizationId) ? null : (
+              <DropdownMenuItem onSelect={() => setLeaveOpen(true)} className="cursor-pointer">
+                <DoorOpen className="size-4" />
+                <span>Sair deste espaço</span>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             {/* Ajuda e o Fale com a gente num item so: o painel de Ajuda termina
                 com falar com a gente, relatar problema e sugerir melhoria. */}
@@ -241,6 +249,7 @@ export function AppTopbar() {
     <UserPreferencesDialog open={preferencesOpen} onOpenChange={setPreferencesOpen} />
     {googleOnly ? null : <TwoFactorDialog open={securityOpen} onOpenChange={setSecurityOpen} />}
     <AccessEmailDialog open={accessEmailOpen} onOpenChange={setAccessEmailOpen} />
+    <LeaveSpaceDialog open={leaveOpen} onOpenChange={setLeaveOpen} />
     <ReleaseNotesSheet open={releaseNotesOpen} onOpenChange={setReleaseNotesOpen} onSeen={markReleaseSeen} />
     </>
   );

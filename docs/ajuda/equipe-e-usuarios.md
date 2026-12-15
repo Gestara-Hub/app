@@ -53,6 +53,15 @@ Guia: /users
 + item "Reenviar convite": Clique aqui para mandar o e-mail de novo.
 A pessoa recebe um e-mail para criar a senha. Dá para reenviar o convite em Usuários. Quem é convidado entra só no espaço que convidou.
 
+## Trocar o e-mail de quem perdeu o acesso
+Resumo: Inative o acesso antigo e convide o e-mail novo.
+Guia: /users
++ botão "Ações de": Abra o menu do usuário.
++ item "Trocar e-mail": Clique aqui quando a pessoa perdeu o e-mail.
++ campo "E-mail novo": Escreva o e-mail novo. Confirme com a pessoa antes.
++ botão "Trocar e-mail": Clique aqui para inativar o antigo e enviar o convite.
+O acesso antigo é inativado e o e-mail novo recebe um convite com o mesmo perfil. Turmas e aulas de quem dá aula seguem iguais. Se o convite ainda não foi aceito, troque o e-mail em Editar. O próprio e-mail você troca no menu da sua conta.
+
 ## Auditoria
 Resumo: Proprietário e gerente veem quem fez o quê, e quando.
 Em Auditoria o proprietário e o gerente veem quem fez o quê, e quando.

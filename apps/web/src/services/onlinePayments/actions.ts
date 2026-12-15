@@ -43,6 +43,12 @@ export type {
   SubaccountHistoryEntry,
 } from "./receiptsActions";
 export { refundOnlinePaymentAction } from "./refundActions";
+export {
+  cancelGatewayClosureAction,
+  getGatewayClosureCheckAction,
+  requestGatewayClosureAction,
+} from "./closureActions";
+export type { GatewayClosureCheck, GatewayClosureResult } from "./closureActions";
 export { sendMoneyOutEmailCodeAction, startMoneyOutCodeAction } from "./moneyOutCodeActions";
 export type { MoneyOutCodeResult, MoneyOutCodeTarget } from "./moneyOutCodeActions";
 export type { MoneyOutCodeMethod, MoneyOutConfirmation } from "./moneyOutCode";

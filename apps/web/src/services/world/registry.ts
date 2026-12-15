@@ -250,6 +250,10 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
       "requestRecurring",
       "simulateAuthorize",
       "revokeRecurring",
+      // Zona de perigo: as actions de encerramento conferem o dono no servidor.
+      "closureCheck",
+      "requestClosure",
+      "cancelClosure",
     ],
   },
   settings: {

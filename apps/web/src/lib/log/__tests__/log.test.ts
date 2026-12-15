@@ -49,6 +49,12 @@ describe("agrupamento", () => {
     expect(a).toBe(b);
     expect(fingerprintOf("finance", "cobrança x não encontrada")).not.toBe(a);
   });
+
+  it("chave mascarada com '=' do base64 no fim agrupa na mesma linha", () => {
+    const a = fingerprintOf("webhook", "Aviso sem a mensagem wamid.[token]== no banco");
+    expect(fingerprintOf("webhook", "Aviso sem a mensagem wamid.[token]= no banco")).toBe(a);
+    expect(fingerprintOf("webhook", "Aviso sem a mensagem wamid.[token] no banco")).toBe(a);
+  });
 });
 
 describe("porta única", () => {

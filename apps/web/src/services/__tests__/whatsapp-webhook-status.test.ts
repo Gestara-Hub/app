@@ -55,10 +55,13 @@ function fakeAdmin(rows: Row[], onSelect?: () => void): SupabaseClient {
   return { from } as unknown as SupabaseClient;
 }
 
+/** Horario da Meta em segundos: agora (aviso recente espera o registro). */
+const NOW = String(Math.floor(Date.now() / 1000));
+
 const FAILED = {
   id: "wamid.ABC",
   status: "failed" as const,
-  timestamp: "1796415885",
+  timestamp: NOW,
   recipient_id: "559292280320",
   errors: [{ code: 131047, title: "Re-engagement message" }],
 };
@@ -97,5 +100,18 @@ describe("webhook de status do WhatsApp", () => {
     );
     expect(checks).toBe(1);
     expect(rows[0].status).toBe("read");
+  });
+
+  it("aviso antigo de mensagem de fora do banco (outro ambiente) desiste sem esperar", async () => {
+    const rows: Row[] = [{ id: "outro", organization_id: "org-1", status: "sent" }];
+    let checks = 0;
+    await processWhatsAppStatusUpdate(
+      { ...FAILED, timestamp: String(Math.floor(Date.now() / 1000) - 3600) },
+      "org-1",
+      fakeAdmin(rows, () => (checks += 1)),
+      [0, 0],
+    );
+    expect(checks).toBe(1);
+    expect(rows[0].status).toBe("sent");
   });
 });

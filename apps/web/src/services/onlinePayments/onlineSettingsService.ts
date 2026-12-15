@@ -1,10 +1,19 @@
-import type { AuditChange, OnlinePaymentSettings } from "@gestarahub/contracts";
-import { readOp, writeOp, persistLocal } from "@/services/world/ops";
+import type { AuditChange, GatewayClosure, OnlinePaymentSettings } from "@gestarahub/contracts";
+import { readOp, writeOp, persistLocal, validationError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
+import { getCurrentActor } from "@/services/world/actor";
 import { auditLogService } from "../audit/auditLogService";
 import { assertFeature } from "../subscription/subscriptionService";
 import { realAccountInBrowser } from "../world/delegate";
-import { updateOrganizationOnlineSettingsAction } from "./actions";
+import {
+  cancelGatewayClosureAction,
+  getGatewayClosureCheckAction,
+  requestGatewayClosureAction,
+  updateOrganizationOnlineSettingsAction,
+  type GatewayClosureCheck,
+  type GatewayClosureResult,
+  type MoneyOutConfirmation,
+} from "./actions";
 import { clone, currentSettings, validateSettings } from "./onlinePaymentRules";
 import type { UpdateOnlinePaymentSettings } from "./onlinePaymentRules";
 import { logError } from "@/lib/log";
@@ -66,6 +75,11 @@ export const onlineSettingsService = {
     return writeOp(async () => {
       assertFeature("online_payments");
       const before = currentSettings();
+      if (before.closure && payload.enabled === true) {
+        throw validationError([
+          { field: "enabled", message: "A conta de recebimento está em encerramento. A cobrança online não liga de novo." },
+        ]);
+      }
       const pixKey =
         payload.pixKey !== undefined
           ? payload.pixKey.trim() || undefined
@@ -95,7 +109,8 @@ export const onlineSettingsService = {
       validateSettings(next);
       store.organization = {
         ...store.organization,
-        settings: { ...store.organization.settings, onlinePayments: next },
+        // Mantem a conta do parceiro (ids e situacao), que `currentSettings` nao traz.
+        settings: { ...store.organization.settings, onlinePayments: { ...store.organization.settings?.onlinePayments, ...next } },
       };
 
       if (realAccountInBrowser()) {
@@ -137,4 +152,92 @@ export const onlineSettingsService = {
       return clone(currentSettings());
     });
   },
+
+  // --- Encerrar a conta de recebimento (Zona de perigo, doc product/24 §8.1) ----
+  /** Saldo, a liberar, cobrancas abertas e o que trava o pedido. */
+  closureCheck(): Promise<GatewayClosureCheck> {
+    return readOp(async () => {
+      if (realAccountInBrowser()) return getGatewayClosureCheckAction(store.organization.id);
+      const settings = { ...store.organization.settings?.onlinePayments, ...currentSettings() };
+      const hasAccount = Boolean(settings.gatewayAccountId);
+      const openOnlineCount = store.onlinePayments.filter((p) => p.status === "awaiting").length;
+      return {
+        hasAccount,
+        closure: settings.closure,
+        balanceCents: 0,
+        awaitingReleaseCents: 0,
+        openOnlineCount,
+        openDisputes: 0,
+        blockedReason: !hasAccount
+          ? "Este espaço não tem conta de recebimento aberta."
+          : settings.closure
+            ? "O encerramento já foi pedido."
+            : undefined,
+      };
+    });
+  },
+  /** Pede o encerramento. Codigo errado volta com `codeError` (nada foi feito). */
+  requestClosure(confirmation?: MoneyOutConfirmation): Promise<GatewayClosureResult> {
+    return writeOp(async () => {
+      let closure: GatewayClosure;
+      let canceledCount = 0;
+      if (realAccountInBrowser()) {
+        const res = await requestGatewayClosureAction(store.organization.id, confirmation);
+        if (!res.success || !res.closure) return res;
+        closure = res.closure;
+        canceledCount = res.canceledCount ?? 0;
+      } else {
+        const settings = { ...store.organization.settings?.onlinePayments, ...currentSettings() };
+        if (!settings.gatewayAccountId || settings.closure) {
+          throw validationError([{ field: "closure", message: "Este espaço não tem conta de recebimento para encerrar." }]);
+        }
+        closure = { status: "requested", requestedAt: new Date().toISOString(), requestedByName: getCurrentActor()?.name };
+        for (const p of store.onlinePayments) {
+          if (p.status === "awaiting") {
+            p.status = "canceled";
+            canceledCount += 1;
+          }
+        }
+        auditLogService.record({
+          action: "updated",
+          target: { type: "settings", label: "Conta de recebimento" },
+          predicate: "pediu o encerramento da conta de recebimento",
+          security: true,
+        });
+      }
+      setClosure(closure);
+      return { success: true, closure, canceledCount };
+    });
+  },
+  /** Desiste do pedido enquanto a equipe nao encerrou. */
+  cancelClosure(): Promise<GatewayClosureResult> {
+    return writeOp(async () => {
+      if (realAccountInBrowser()) {
+        const res = await cancelGatewayClosureAction(store.organization.id);
+        if (!res.success) return res;
+      } else {
+        auditLogService.record({
+          action: "updated",
+          target: { type: "settings", label: "Conta de recebimento" },
+          predicate: "desistiu do encerramento da conta de recebimento",
+          security: true,
+        });
+      }
+      setClosure(undefined);
+      return { success: true };
+    });
+  },
 };
+
+/** Grava o encerramento no store da tela (o servidor ja gravou no banco). */
+function setClosure(closure: GatewayClosure | undefined): void {
+  const current = store.organization.settings?.onlinePayments ?? { enabled: false };
+  store.organization = {
+    ...store.organization,
+    settings: {
+      ...store.organization.settings,
+      onlinePayments: { ...current, enabled: closure ? false : current.enabled, closure },
+    },
+  };
+  persistLocal();
+}

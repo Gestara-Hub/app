@@ -7,6 +7,7 @@ import { Building2, CalendarDays, Clock, Sparkles } from "lucide-react";
 import { PageTabs } from "@/components/shared/page-tabs";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { useModel } from "@/features/auth";
+import { DangerZoneCard } from "./danger-zone-card";
 import { OrganizationSettingsForm } from "./organization-settings-card";
 import { BusinessHoursForm } from "./business-hours-card";
 import { BILLING_RULES_ANCHOR, BillingRulesCard, hashTargets } from "./billing-rules-card";
@@ -171,6 +172,7 @@ export function SettingsTabs({
           >
             {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
             {t.value === "geral" ? <OrganizationSettingsForm onDirtyChange={onDirty.geral} /> : null}
+            {t.value === "geral" ? <DangerZoneCard /> : null}
             {t.value === "horarios" ? <BusinessHoursForm onDirtyChange={onDirty.horarios} /> : null}
             {t.value === "horarios" && isClasses ? daysOff : null}
             {t.value === "cobranca" ? <BillingRulesCard onDirtyChange={onDirty.cobranca} /> : null}

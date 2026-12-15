@@ -908,6 +908,36 @@ export function sendPlanNoticeEmail(
   });
 }
 
+/**
+ * Aviso ao dono sobre o espaco (14/12/2026: alguem saiu do espaco), no mesmo
+ * modelo do aviso do plano: titulo, uma frase e um botao.
+ */
+export function sendSpaceNoticeEmail(
+  input: SendPlanNoticeEmailInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const firstName = input.toName.trim().split(/\s+/)[0] || input.toName.trim();
+  return deliverEmail({
+    toEmail: input.toEmail,
+    toName: input.toName,
+    subject: input.title,
+    html: ({ hasInlineIcon }) =>
+      renderEmailLayout({
+        title: escapeHtml(input.title),
+        preheader: escapeHtml(input.text),
+        heading: escapeHtml(input.title),
+        intro: `${escapeHtml(firstName)}, ${escapeHtml(input.text.charAt(0).toLowerCase() + input.text.slice(1))}`,
+        body: `${emailButton(input.actionUrl, input.actionLabel)}${emailFallbackLink(input.actionUrl)}`,
+        footer: `<span style="color:#64748b;">GestaraHub · E-mail automático.</span>`,
+        hasInlineIcon,
+      }),
+    text: [input.title, "", input.text, "", `${input.actionLabel}: ${input.actionUrl}`, `Dúvidas? Escreva para ${replyToEmail()}.`].join("\n"),
+    devText: input.actionUrl,
+    what: `Aviso do espaço para ${input.toEmail}`,
+    context: "aviso do espaço",
+    prodErrorMessage: "Não foi possível enviar o aviso.",
+  });
+}
+
 // --- Ingresso do evento pelo link (12/11/2026) -------------------------------------
 
 export interface SendEventTicketEmailInput {

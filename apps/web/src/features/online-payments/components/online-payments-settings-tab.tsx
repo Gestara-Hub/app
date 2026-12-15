@@ -156,8 +156,14 @@ export function OnlinePaymentsSettingsTab({
             <SwitchField<Values>
               name="enabled"
               label="Habilitar cobranças online"
-              hint="Permite que as cobranças ganhem o botão 'Cobrar online' para gerar Pix ou link de cartão."
-              disabled={disabled}
+              hint={
+                settings?.closure
+                  ? settings.closure.status === "closed"
+                    ? "Conta de recebimento encerrada. Para voltar a receber, fale com o suporte."
+                    : "Encerramento da conta pedido. Para ligar de novo, desista em Configurações."
+                  : "Permite que as cobranças ganhem o botão 'Cobrar online' para gerar Pix ou link de cartão."
+              }
+              disabled={disabled || Boolean(settings?.closure)}
             />
 
             {/* Campos Principais sem poluição */}

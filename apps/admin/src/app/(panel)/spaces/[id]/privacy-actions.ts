@@ -5,7 +5,8 @@ import { z } from "zod";
 import { validationFailure } from "@/lib/action-errors";
 import { requireAdmin } from "@/lib/server/context";
 import { AuthAdminUnavailable } from "@/lib/server/auth-admin";
-import { PrivacyError, setSpaceStatus } from "@/lib/server/privacy";
+import { finishSpacePurge, purgeSpace, type SpacePurgeResult } from "@/lib/server/space-purge";
+import { PrivacyError, setGatewayClosure, setSpaceStatus } from "@/lib/server/privacy";
 import { UserTwoFactorError, resetUserTwoFactor } from "@/lib/server/user-two-factor";
 import { UserAccessEmailError, changeUserAccessEmail } from "@/lib/server/user-access-email";
 import { userAccessEmailSchema } from "@/lib/form-schemas";
@@ -85,4 +86,88 @@ export async function changeUserAccessEmailAction(_prev: PlanFormState, formData
     if (error instanceof UserAccessEmailError) return { error: error.message };
     throw error;
   }
+}
+
+async function gatewayClosure(formData: FormData, action: "close" | "cancel"): Promise<PlanFormState> {
+  const { admin } = await requireAdmin("lgpd:manage");
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
+  if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
+  try {
+    await setGatewayClosure({ organizationId: parsed.data.spaceId, action, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
+  } catch (error) {
+    if (error instanceof PrivacyError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/spaces/${parsed.data.spaceId}`);
+  revalidatePath("/spaces");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: action === "close" ? "Conta marcada como encerrada. A cobrança online do espaço fica desligada." : "Pedido de encerramento cancelado.",
+  };
+}
+
+/** Marca a conta de recebimento como encerrada (depois de encerrar no painel do Asaas). So o proprietario. */
+export async function closeGatewayAccountAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  return gatewayClosure(formData, "close");
+}
+
+/** Tira o pedido de encerramento (o dono desistiu pelo suporte ou foi engano). */
+export async function cancelGatewayClosureAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  return gatewayClosure(formData, "cancel");
+}
+
+function purgeSummary(result: SpacePurgeResult): string {
+  const parts = [
+    `${result.filesRemoved} ${result.filesRemoved === 1 ? "arquivo apagado" : "arquivos apagados"}`,
+    `${result.loginsDeleted} ${result.loginsDeleted === 1 ? "login excluído" : "logins excluídos"}`,
+  ];
+  if (result.loginsDetached > 0) parts.push(`${result.loginsDetached} ${result.loginsDetached === 1 ? "login segue" : "logins seguem"} em outro espaço`);
+  return parts.join(", ");
+}
+
+/**
+ * "Excluir de vez" (Zona de perigo etapa 4, doc product/24 §8.3): so o
+ * proprietario do painel, so espaco com a exclusao agendada ha mais de 30 dias.
+ */
+export async function purgeSpaceAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  const { admin } = await requireAdmin("lgpd:manage");
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
+  if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
+  let result: SpacePurgeResult;
+  try {
+    result = await purgeSpace({ organizationId: parsed.data.spaceId, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
+  } catch (error) {
+    if (error instanceof PrivacyError || error instanceof AuthAdminUnavailable) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/spaces/${parsed.data.spaceId}`);
+  revalidatePath("/spaces");
+  revalidatePath("/");
+  if (result.failures.length > 0) {
+    return { error: `Dados excluídos, mas faltou apagar ${result.failures.join(" e ")}. Use "Terminar a exclusão".` };
+  }
+  return { ok: true, message: `Espaço excluído de vez: ${purgeSummary(result)}.` };
+}
+
+/** Repete os arquivos e os logins de um espaco ja excluido de vez. */
+export async function finishSpacePurgeAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  await requireAdmin("lgpd:manage");
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
+  const space = await getSpace(parsed.data.spaceId);
+  if (!space) return { error: "Espaço não encontrado." };
+  if (space.status !== "deleted") return { error: "Este espaço não foi excluído de vez." };
+  let result: SpacePurgeResult;
+  try {
+    result = await finishSpacePurge(parsed.data.spaceId);
+  } catch (error) {
+    if (error instanceof AuthAdminUnavailable) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/spaces/${parsed.data.spaceId}`);
+  if (result.failures.length > 0) return { error: `Ainda faltou apagar ${result.failures.join(" e ")}. Tente de novo mais tarde.` };
+  return { ok: true, message: `Exclusão terminada: ${purgeSummary(result)}.` };
 }

@@ -24,6 +24,13 @@ Com a verificação ligada, a janela Segurança mostra os códigos de recuperaç
 ## Esqueci a senha
 Na tela de entrada, use "Esqueci minha senha" e siga o e-mail.
 
+## Sair deste espaço
+Resumo: Tire o seu acesso a um espaço. Sem outro espaço, o login é excluído.
++ botão "Menu do usuário": Abra o menu da sua conta.
++ item "Sair deste espaço": Clique aqui para ver o que acontece.
++ campo "Digite SAIR para confirmar": Escreva SAIR e confirme.
+O que você registrou continua no espaço e o responsável recebe um aviso. Se o seu login não entra em outro espaço, ele é excluído. Para voltar, só com um convite novo. O único proprietário não sai por aqui.
+
 ## Aceite dos termos
 No primeiro acesso, o proprietário aceita os Termos de uso e a Política de privacidade. Quem aceita fica registrado.
 

@@ -1,3 +1,4 @@
+import { spaceOpenForPublic } from "./spaceStatus";
 import type { Id, PublicTicketView } from "@gestarahub/contracts";
 import { can } from "@/lib/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +26,7 @@ async function findTicket(code: string): Promise<{ id: string; organizationId: s
     .select("id, organization_id, event_id")
     .eq("ticket_code", normalized)
     .maybeSingle();
+  if (data && !(await spaceOpenForPublic(createSupabaseAdminClient(), String(data.organization_id)))) return null;
   return data ? { id: String(data.id), organizationId: String(data.organization_id), eventId: String(data.event_id) } : null;
 }
 

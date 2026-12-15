@@ -128,6 +128,8 @@ export function currentSettings(): OnlinePaymentSettings & {
     passFeeChoice: s?.passFeeChoice,
     acceptedMethods: s?.acceptedMethods,
     gatewayFees: s?.gatewayFees,
+    // Encerramento da conta (Zona de perigo): a tela trava "Habilitar" com ele.
+    closure: s?.closure,
   };
 }
 

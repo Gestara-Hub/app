@@ -12,6 +12,7 @@ import { useResendInviteUser, useUpdateUser } from "../hooks/use-users";
 import { UsersList } from "./users-list";
 import { UserFormDrawer } from "./user-form-drawer";
 import { InactivateUserDialog } from "./inactivate-user-dialog";
+import { ChangeUserEmailDrawer } from "./change-user-email-drawer";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 
 export function UsersView() {
@@ -20,6 +21,7 @@ export function UsersView() {
     user?: UserView;
   }>({ open: false });
   const [inactivating, setInactivating] = useState<UserView | null>(null);
+  const [changingEmail, setChangingEmail] = useState<UserView | null>(null);
   const [resendingUserIds, setResendingUserIds] = useState<Set<string>>(() => new Set());
 
   const updateMut = useUpdateUser();
@@ -98,6 +100,7 @@ export function UsersView() {
         onInactivate={setInactivating}
         onReactivate={reactivate}
         onResendInvite={handleResendInvite}
+        onChangeEmail={setChangingEmail}
         resendingUserIds={resendingUserIds}
       />
 
@@ -107,6 +110,13 @@ export function UsersView() {
           if (!open) setFormState((state) => ({ ...state, open: false }));
         }}
         user={formState.user}
+      />
+
+      <ChangeUserEmailDrawer
+        user={changingEmail}
+        onOpenChange={(open) => {
+          if (!open) setChangingEmail(null);
+        }}
       />
 
       <InactivateUserDialog

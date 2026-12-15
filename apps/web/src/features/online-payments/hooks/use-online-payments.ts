@@ -158,3 +158,43 @@ export function useReplaceSubaccountKey() {
     },
   });
 }
+
+/** Encerrar a conta de recebimento (Zona de perigo, doc product/24 §8.1): o que a tela confere antes. */
+export function useGatewayClosureCheck(enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.onlinePayments.all, "closure-check"] as const,
+    queryFn: () => onlinePaymentsService.closureCheck(),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+function useInvalidateClosure() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: queryKeys.organization.detail });
+    qc.invalidateQueries({ queryKey: queryKeys.onlinePayments.all });
+    qc.invalidateQueries({ queryKey: queryKeys.billing.all });
+    qc.invalidateQueries({ queryKey: queryKeys.audit.all });
+  };
+}
+
+export function useRequestGatewayClosure() {
+  const invalidate = useInvalidateClosure();
+  return useMutation({
+    mutationFn: (confirmation?: MoneyOutConfirmation) => onlinePaymentsService.requestClosure(confirmation),
+    onSuccess: (res) => {
+      if (res.success) invalidate();
+    },
+  });
+}
+
+export function useCancelGatewayClosure() {
+  const invalidate = useInvalidateClosure();
+  return useMutation({
+    mutationFn: () => onlinePaymentsService.cancelClosure(),
+    onSuccess: (res) => {
+      if (res.success) invalidate();
+    },
+  });
+}

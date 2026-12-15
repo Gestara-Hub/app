@@ -1287,6 +1287,39 @@
     "summary": "Onde ficam o modelo de certificado e o plano do GestaraHub."
   },
   {
+    "id": "configuracoes#excluir-o-espaco",
+    "article": "Configurações do espaço",
+    "title": "Excluir o espaço",
+    "route": "/settings",
+    "text": "Encerre antes a conta de recebimento, se tiver. Na hora, a equipe perde o acesso, envios automáticos e links de pagamento param e o plano pago deixa de renovar (vale até o fim do período, sem reembolso). Por 30 dias, ao entrar, você vê \"Desfazer exclusão\" e \"Baixar dados\". Depois, a equipe do GestaraHub apaga o espaço de vez: alunos, turmas, documentos e arquivos saem. Cobranças e pagamentos ficam sem nome, pelo prazo da lei.",
+    "summary": "Apague o espaço. Você tem 30 dias para desfazer. Só o dono pede.",
+    "guide": {
+      "route": "/settings",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Excluir espaço",
+          "text": "Clique aqui para ver o que acontece."
+        },
+        {
+          "kind": "botão",
+          "label": "Baixar os dados antes",
+          "text": "Baixe um arquivo com os dados do espaço."
+        },
+        {
+          "kind": "campo",
+          "label": "Digite o nome do espaço",
+          "text": "Escreva o nome como aparece acima."
+        },
+        {
+          "kind": "botão",
+          "label": "Excluir espaço",
+          "text": "Confirme. Depois, digite o código do aplicativo ou do e-mail."
+        }
+      ]
+    }
+  },
+  {
     "id": "equipe-e-usuarios#equipe-quem-da-aula",
     "article": "Equipe, usuários e permissões",
     "title": "Equipe (quem dá aula)",
@@ -1389,6 +1422,39 @@
           "kind": "item",
           "label": "Reenviar convite",
           "text": "Clique aqui para mandar o e-mail de novo."
+        }
+      ]
+    }
+  },
+  {
+    "id": "equipe-e-usuarios#trocar-o-e-mail-de-quem-perdeu-o-acesso",
+    "article": "Equipe, usuários e permissões",
+    "title": "Trocar o e-mail de quem perdeu o acesso",
+    "route": "/team",
+    "text": "O acesso antigo é inativado e o e-mail novo recebe um convite com o mesmo perfil. Turmas e aulas de quem dá aula seguem iguais. Se o convite ainda não foi aceito, troque o e-mail em Editar. O próprio e-mail você troca no menu da sua conta.",
+    "summary": "Inative o acesso antigo e convide o e-mail novo.",
+    "guide": {
+      "route": "/users",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Ações de",
+          "text": "Abra o menu do usuário."
+        },
+        {
+          "kind": "item",
+          "label": "Trocar e-mail",
+          "text": "Clique aqui quando a pessoa perdeu o e-mail."
+        },
+        {
+          "kind": "campo",
+          "label": "E-mail novo",
+          "text": "Escreva o e-mail novo. Confirme com a pessoa antes."
+        },
+        {
+          "kind": "botão",
+          "label": "Trocar e-mail",
+          "text": "Clique aqui para inativar o antigo e enviar o convite."
         }
       ]
     }
@@ -2863,6 +2929,29 @@
     }
   },
   {
+    "id": "recebimentos-online#encerrar-a-conta-de-recebimento",
+    "article": "Recebimentos online (Pix e cartão)",
+    "title": "Encerrar a conta de recebimento",
+    "route": "/online-payments",
+    "text": "Saque o saldo antes: com saldo, o pedido fica travado. As cobranças online em aberto são canceladas e a cobrança online desliga na hora. A equipe do GestaraHub encerra a conta no Asaas. Até lá, dá para desistir em Configurações. Pagamentos já feitos continuam no histórico.",
+    "summary": "Pare de receber pelo Asaas. Só o dono pede.",
+    "guide": {
+      "route": "/settings",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Encerrar conta",
+          "text": "Clique aqui para ver o saldo e pedir o encerramento."
+        },
+        {
+          "kind": "botão",
+          "label": "Pedir encerramento",
+          "text": "Confirme. Depois, digite o código do aplicativo ou do e-mail."
+        }
+      ]
+    }
+  },
+  {
     "id": "relatorios#relatorios-disponiveis",
     "article": "Relatórios e documentos",
     "title": "Relatórios disponíveis",
@@ -2998,6 +3087,14 @@
     "title": "Esqueci a senha",
     "route": "/settings",
     "text": "Na tela de entrada, use \"Esqueci minha senha\" e siga o e-mail."
+  },
+  {
+    "id": "seguranca-e-conta#sair-deste-espaco",
+    "article": "Conta, senha e segurança",
+    "title": "Sair deste espaço",
+    "route": "/settings",
+    "text": "+ botão \"Menu do usuário\": Abra o menu da sua conta.\n+ item \"Sair deste espaço\": Clique aqui para ver o que acontece.\n+ campo \"Digite SAIR para confirmar\": Escreva SAIR e confirme.\nO que você registrou continua no espaço e o responsável recebe um aviso. Se o seu login não entra em outro espaço, ele é excluído. Para voltar, só com um convite novo. O único proprietário não sai por aqui.",
+    "summary": "Tire o seu acesso a um espaço. Sem outro espaço, o login é excluído."
   },
   {
     "id": "seguranca-e-conta#aceite-dos-termos",

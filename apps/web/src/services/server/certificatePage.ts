@@ -1,3 +1,4 @@
+import { spaceOpenForPublic } from "./spaceStatus";
 import type { CertificateVerification, CourseCertificate, GraduationCertificate } from "@gestarahub/contracts";
 import { normalizeCertificateCode } from "@gestarahub/core/certificate";
 import { maskPersonName } from "@gestarahub/core/privacy";
@@ -17,10 +18,11 @@ export async function loadCertificatePage(input: string): Promise<CertificateVer
     const admin = createSupabaseAdminClient();
     const { data } = await admin
       .from("issued_certificates")
-      .select("code, status, kind, snapshot")
+      .select("code, status, kind, snapshot, organization_id")
       .eq("code", code)
       .maybeSingle();
     if (!data) return null;
+    if (!(await spaceOpenForPublic(admin, String(data.organization_id)))) return null;
     const status = data.status === "canceled" ? "canceled" : "valid";
     if (data.kind === "graduation") {
       const snapshot = data.snapshot as GraduationCertificate;

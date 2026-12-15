@@ -24,7 +24,7 @@ import { listThreads } from "@/lib/server/support";
 import { sql } from "@/lib/server/db";
 import { brasiliaDay } from "@/lib/sla";
 import { AREA_LABEL, MODEL_LABEL, TIER_LABEL, planName, planSituation } from "@/lib/space-plan";
-import { CourtesyForm, ForceFreeForm, GraceForm, RevokeCourtesyForm } from "./plan-forms";
+import { CancelGatewayClosureForm, CloseGatewayAccountForm, CourtesyForm, ForceFreeForm, GraceForm, RevokeCourtesyForm } from "./plan-forms";
 import { DataTab } from "./data-tab";
 import { AccessForm } from "../../support-view/access-form";
 import { listGrants } from "@/lib/server/plans";
@@ -81,6 +81,8 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       <PageHeader title={space.name} description={`${space.customAreaName || AREA_LABEL[space.area ?? ""] || "Sem área"} · ${MODEL_LABEL[space.model] ?? space.model}`}>
         <PlanBadge subscription={space.subscription} today={today} />
         {space.status === "inactive" ? <Badge variant="destructive">Inativo</Badge> : null}
+        {space.status === "deletion_scheduled" ? <Badge variant="destructive">Exclusão agendada</Badge> : null}
+        {space.status === "deleted" ? <Badge variant="outline">Excluído de vez</Badge> : null}
       </PageHeader>
       <div className="-mt-4 mb-5">
         <CopyCode value={space.id} label="Código" />
@@ -90,7 +92,7 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       {tab === "resumo" ? <Summary space={space} /> : null}
       {tab === "assinatura" ? <Subscription space={space} today={today} canGrant={can(admin.role, "plans:grant")} /> : null}
       {tab === "saude" ? <Health spaceId={space.id} page={page} href={(p) => `${href("saude")}&page=${p}`} /> : null}
-      {tab === "recebimentos" ? <Online space={space} /> : null}
+      {tab === "recebimentos" ? <Online space={space} canManage={can(admin.role, "lgpd:manage")} /> : null}
       {tab === "suporte" ? <SupportTab spaceId={space.id} canAnnotate={can(admin.role, "spaces:annotate")} canAccess={can(admin.role, "support:access")} /> : null}
       {tab === "auditoria" && can(admin.role, "audit:view") ? <PanelAudit spaceId={space.id} /> : null}
       {tab === "dados" && can(admin.role, "lgpd:manage") ? <DataTab space={space} /> : null}
@@ -106,6 +108,16 @@ function Summary({ space }: { space: Space }) {
   const timeZone = (space.settings as { timeZone?: string } | null)?.timeZone;
   return (
     <div className="space-y-4">
+      {space.deletion ? (
+        <FactCard
+          title="Exclusão agendada pelo dono"
+          description="A equipe do espaço não entra, envios e links estão parados e o plano não renova. O dono pode desfazer até a data. Para desfazer a pedido dele, use Reativar em Dados e LGPD; passada a data, Excluir de vez fica lá também."
+        >
+          <Fact label="Pedido por" value={space.deletion.requestedByName ?? "—"} />
+          <Fact label="Pedido" value={<RelativeTime date={space.deletion.requestedAt} />} />
+          <Fact label="Excluir de vez a partir de" value={<RelativeTime date={space.deletion.purgeAfter} />} />
+        </FactCard>
+      ) : null}
       <StatGrid>
         <StatCard label="Alunos ativos" value={space.studentsActive} sub={`de ${space.studentsTotal} no total`} />
         <StatCard label="Turmas ativas" value={space.classesActive} sub={`${space.teachersActive} ${space.teachersActive === 1 ? "professor ativo" : "professores ativos"}`} />
@@ -372,9 +384,35 @@ function apiKeyLabel(settings: Record<string, unknown> | null): React.ReactNode 
   );
 }
 
-function Online({ space }: { space: Space }) {
+function Online({ space, canManage }: { space: Space; canManage: boolean }) {
+  // Encerramento pedido pelo dono na Zona de perigo (doc product/24 §8.1).
+  const closure = (space.settings as { onlinePayments?: { closure?: { status: string; requestedAt?: string; requestedByName?: string; closedAt?: string } } } | null)
+    ?.onlinePayments?.closure;
   return (
     <div className="space-y-4">
+      {closure ? (
+        <section>
+          <SectionHeading
+            title={closure.status === "closed" ? "Conta de recebimento encerrada" : "Encerramento pedido pelo dono"}
+            description={
+              closure.status === "closed"
+                ? "A cobrança online do espaço fica desligada. Para reabrir, só com uma conta nova."
+                : "Saldo zerado e cobranças abertas canceladas no pedido. Encerre a subconta no painel do Asaas e marque aqui."
+            }
+          />
+          <FactCard title="Pedido">
+            <Fact label="Pedido por" value={closure.requestedByName ?? "—"} />
+            <Fact label="Pedido em" value={<RelativeTime date={closure.requestedAt ? new Date(closure.requestedAt) : null} />} />
+            {closure.closedAt ? <Fact label="Encerrada em" value={<RelativeTime date={new Date(closure.closedAt)} />} /> : null}
+          </FactCard>
+          {closure.status === "requested" && canManage ? (
+            <ListContainer className="mt-3">
+              <CloseGatewayAccountForm spaceId={space.id} />
+              <CancelGatewayClosureForm spaceId={space.id} />
+            </ListContainer>
+          ) : null}
+        </section>
+      ) : null}
       <p className="text-sm text-muted-foreground">Últimos 30 dias. Só contagem e valor, sem nome de aluno.</p>
       <StatGrid>
         <StatCard label="Pagamentos recebidos" value={space.online.paidCount} sub={brl(space.online.paidCents)} tone={space.online.paidCount > 0 ? "success" : "default"} />

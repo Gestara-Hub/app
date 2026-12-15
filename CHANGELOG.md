@@ -2,6 +2,25 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15 (2026-12-15)
+
+Desde v2026.12.10.
+
+### Correções
+
+- communication: ignorar avisos do WhatsApp de mensagens de outro ambiente
+
+### Documentação
+
+- zona de perigo, pendências e base da ajuda de 14/12
+
+### Novo
+
+- admin: pedidos da zona de perigo e excluir o espaço de vez
+- settings: zona de perigo para encerrar a conta de recebimento e excluir o espaço
+- auth: sair deste espaço pelo menu da conta
+- users: trocar e-mail de conta ativada e página de e-mail perdido
+
 ## 2026.12.10 (2026-12-10)
 
 Desde v2026.12.7-5.

@@ -32,6 +32,9 @@ const SITUATION_LABEL: Record<SpaceSituation, string> = {
   no_access_30d: "Sem acesso há 30 dias",
   no_online: "Sem recebimento online",
   errors_24h: "Com erro nas últimas 24 h",
+  closure_requested: "Encerramento de conta pedido",
+  deletion_scheduled: "Exclusão agendada",
+  deleted: "Excluídos de vez",
 };
 const SORT_LABEL: Record<SpaceSort, string> = { recent: "Mais novos", name: "Nome", activity: "Último acesso" };
 
@@ -120,6 +123,14 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
                     {row.status === "inactive" ? (
                       <Badge variant="destructive" className="font-normal">
                         Inativo
+                      </Badge>
+                    ) : row.status === "deletion_scheduled" ? (
+                      <Badge variant="destructive" className="font-normal">
+                        Exclusão agendada
+                      </Badge>
+                    ) : row.status === "deleted" ? (
+                      <Badge variant="outline" className="font-normal">
+                        Excluído
                       </Badge>
                     ) : null}
                     {row.errors24h > 0 ? (
