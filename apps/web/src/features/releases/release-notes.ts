@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.15",
+    date: "2026-12-15",
+    items: [
+      { text: "Trocar o e-mail de um usuário em Usuários." },
+      { text: "Login com ajuda para quem perdeu o e-mail." },
+      { text: "Sair de um espaço pelo menu da conta." },
+      { text: "Zona de perigo: encerrar a conta de recebimento." },
+      { text: "Excluir o espaço com 30 dias para desfazer." },
+    ],
+  },
+  {
     version: "2026.12.10",
     date: "2026-12-10",
     items: [
