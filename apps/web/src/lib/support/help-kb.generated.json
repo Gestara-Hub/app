@@ -1304,7 +1304,7 @@
         {
           "kind": "botão",
           "label": "Baixar os dados antes",
-          "text": "Baixe um arquivo com os dados do espaço."
+          "text": "Baixe um arquivo com os dados do espaço. Pede o código do aplicativo ou do e-mail."
         },
         {
           "kind": "campo",
@@ -3089,12 +3089,37 @@
     "text": "Na tela de entrada, use \"Esqueci minha senha\" e siga o e-mail."
   },
   {
-    "id": "seguranca-e-conta#sair-deste-espaco",
+    "id": "seguranca-e-conta#remover-meu-acesso",
     "article": "Conta, senha e segurança",
-    "title": "Sair deste espaço",
+    "title": "Remover meu acesso",
     "route": "/settings",
-    "text": "+ botão \"Menu do usuário\": Abra o menu da sua conta.\n+ item \"Sair deste espaço\": Clique aqui para ver o que acontece.\n+ campo \"Digite SAIR para confirmar\": Escreva SAIR e confirme.\nO que você registrou continua no espaço e o responsável recebe um aviso. Se o seu login não entra em outro espaço, ele é excluído. Para voltar, só com um convite novo. O único proprietário não sai por aqui.",
-    "summary": "Tire o seu acesso a um espaço. Sem outro espaço, o login é excluído."
+    "text": "O que você registrou continua no espaço e o responsável recebe um aviso. Se o seu login não entra em outro espaço, ele é excluído. Para voltar, só com um convite novo. O único proprietário não vê esta opção: ele pode passar a propriedade a outra pessoa ou excluir o espaço em Configurações.",
+    "summary": "Tire o seu acesso a um espaço. Sem outro espaço, o login é excluído.",
+    "guide": {
+      "route": "/dashboard",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Menu do usuário",
+          "text": "Clique na bolinha com suas iniciais, no topo."
+        },
+        {
+          "kind": "item",
+          "label": "Segurança",
+          "text": "Abra a segurança da conta."
+        },
+        {
+          "kind": "botão",
+          "label": "Remover acesso",
+          "text": "Fica no fim. Clique para ver o que acontece."
+        },
+        {
+          "kind": "campo",
+          "label": "Digite REMOVER para confirmar",
+          "text": "Escreva REMOVER e confirme."
+        }
+      ]
+    }
   },
   {
     "id": "seguranca-e-conta#aceite-dos-termos",

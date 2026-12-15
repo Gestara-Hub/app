@@ -86,7 +86,7 @@ O modelo do certificado está em [Certificados](/certificates), no menu lateral,
 Resumo: Apague o espaço. Você tem 30 dias para desfazer. Só o dono pede.
 Guia: /settings
 + botão "Excluir espaço": Clique aqui para ver o que acontece.
-+ botão "Baixar os dados antes": Baixe um arquivo com os dados do espaço.
++ botão "Baixar os dados antes": Baixe um arquivo com os dados do espaço. Pede o código do aplicativo ou do e-mail.
 + campo "Digite o nome do espaço": Escreva o nome como aparece acima.
 + botão "Excluir espaço": Confirme. Depois, digite o código do aplicativo ou do e-mail.
 Encerre antes a conta de recebimento, se tiver. Na hora, a equipe perde o acesso, envios automáticos e links de pagamento param e o plano pago deixa de renovar (vale até o fim do período, sem reembolso). Por 30 dias, ao entrar, você vê "Desfazer exclusão" e "Baixar dados". Depois, a equipe do GestaraHub apaga o espaço de vez: alunos, turmas, documentos e arquivos saem. Cobranças e pagamentos ficam sem nome, pelo prazo da lei.

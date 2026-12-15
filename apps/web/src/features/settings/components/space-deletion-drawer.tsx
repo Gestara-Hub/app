@@ -17,6 +17,7 @@ import {
   scheduleSpaceDeletionAction,
   type SpaceDeletionCheck,
 } from "@/services/settings/spaceDeletionActions";
+import { SpaceExportCodeStep, useSpaceExport } from "./space-export-code";
 
 function shortDate(iso?: string): string {
   if (!iso) return "";
@@ -41,6 +42,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
   const [started, setStarted] = useState<MoneyOutCodeStarted | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const spaceExport = useSpaceExport();
   const target = { kind: "space_delete" as const, organizationId };
 
   useEffect(() => {
@@ -103,6 +105,8 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
     await send();
   };
 
+  if (spaceExport.started) return <SpaceExportCodeStep state={spaceExport} />;
+
   if (started) {
     return (
       <MoneyOutCodeStep
@@ -158,12 +162,15 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
               <li>Até {shortDate(check.purgeAfter)}, dá para desfazer.</li>
               <li className="font-medium text-foreground">Depois, os dados do espaço são apagados.</li>
             </ul>
-            <Button type="button" variant="outline" asChild className="w-full">
-              <a href="/api/space-export" download>
-                <Download className="size-4" />
-                Baixar os dados antes
-              </a>
+            <Button type="button" variant="outline" className="w-full" disabled={busy || spaceExport.busy} onClick={() => void spaceExport.begin()}>
+              <Download className="size-4" />
+              {spaceExport.busy ? "Pedindo o código..." : "Baixar os dados antes"}
             </Button>
+            {spaceExport.error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {spaceExport.error}
+              </p>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="space-delete-name">
                 <span>
@@ -193,7 +200,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" variant="destructive" disabled={busy || !check || Boolean(check.blockedReason)}>
+        <Button type="submit" variant="destructive" disabled={busy || spaceExport.busy || !check || Boolean(check.blockedReason)}>
           {busy ? "Conferindo..." : "Excluir espaço"}
         </Button>
       </div>

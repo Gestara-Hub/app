@@ -32,6 +32,7 @@ import {
   type TrustedDeviceItem,
 } from "@/app/(auth)/two-factor-actions";
 import { focusFirstInvalid } from "@/lib/form-errors";
+import { useCanLeaveSpace } from "../hooks/use-leave-space-info";
 
 type Status = { app: boolean; email: boolean; maskedEmail: string; recoveryLeft: number };
 
@@ -178,9 +179,20 @@ function MethodRow({
  * lembrados, remove um metodo (com os dois ligados) e desliga tudo. Conta so
  * do Google nao usa: a verificacao fica na
  * conta Google. Desligada, abre na escolha dos dois metodos (tambem pelo aviso
- * de seguranca).
+ * de seguranca). No fim, "Remover meu acesso" (doc product/24 §8.2), menos para
+ * o unico proprietario.
  */
-export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function TwoFactorDialog({
+  open,
+  onOpenChange,
+  onLeaveSpace,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Abre "Remover meu acesso". Sem ele (aviso de seguranca, demonstracao), a opcao nao aparece. */
+  onLeaveSpace?: () => void;
+}) {
+  const canLeave = useCanLeaveSpace(open && Boolean(onLeaveSpace));
   const [view, setView] = useState<View>({ kind: "loading" });
   const [status, setStatus] = useState<Status>({ app: false, email: false, maskedEmail: "", recoveryLeft: 0 });
   const [devices, setDevices] = useState<TrustedDeviceItem[]>([]);
@@ -374,7 +386,7 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
       >
         <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
           <SheetTitle className="text-lg font-semibold text-foreground">Segurança</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Verificação em duas etapas no login.</SheetDescription>
+          <SheetDescription className="text-sm text-muted-foreground">Login e acesso da sua conta.</SheetDescription>
         </SheetHeader>
 
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -504,6 +516,24 @@ export function TwoFactorDialog({ open, onOpenChange }: { open: boolean; onOpenC
                     )}
                   </div>
                 ) : null}
+              </div>
+            ) : null}
+
+            {onLeaveSpace && canLeave && (view.kind === "overview" || view.kind === "google") ? (
+              <div className="flex flex-col gap-2.5 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">Remover meu acesso</p>
+                  <p className="text-xs text-muted-foreground">Você deixa de entrar neste espaço.</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0 self-start text-destructive hover:text-destructive sm:self-center"
+                  onClick={onLeaveSpace}
+                  disabled={pending}
+                >
+                  Remover acesso
+                </Button>
               </div>
             ) : null}
 

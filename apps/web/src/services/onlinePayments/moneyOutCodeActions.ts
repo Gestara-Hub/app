@@ -2,7 +2,7 @@
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { logError, withErrorScope } from "@/lib/log";
-import { requireSameOrganization, requireTenant } from "../server/tenant";
+import { requireSameOrganization, requireSpaceOwner, requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
 import { type MoneyOutKind, sendMoneyOutEmailCode, startMoneyOutCode } from "./moneyOutCode";
 
@@ -20,7 +20,8 @@ export type MoneyOutCodeTarget =
   | { kind: "transfer"; organizationId: string; amountCents: number }
   | { kind: "refund"; chargeId: string }
   | { kind: "account_close"; organizationId: string }
-  | { kind: "space_delete"; organizationId: string };
+  | { kind: "space_delete"; organizationId: string }
+  | { kind: "space_export" };
 
 /** O que vai sair, se sair de verdade pelo Asaas. `null`: sem codigo. */
 async function realMoneyOut(target: MoneyOutCodeTarget): Promise<{ kind: MoneyOutKind; amountCents: number } | null> {
@@ -29,6 +30,11 @@ async function realMoneyOut(target: MoneyOutCodeTarget): Promise<{ kind: MoneyOu
   if (target.kind === "space_delete") {
     await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
     return { kind: "space_delete", amountCents: 0 };
+  }
+  // Baixar os dados: tambem com a exclusao agendada, que `requireTenant` recusa.
+  if (target.kind === "space_export") {
+    await requireSpaceOwner();
+    return { kind: "space_export", amountCents: 0 };
   }
   if (target.kind === "account_close") {
     await requireSameOrganization(target.organizationId, { profiles: ["owner"] });

@@ -4,6 +4,7 @@ import { isAuthApiError, isAuthRetryableFetchError } from "@supabase/supabase-js
 import { apiError, forbiddenError } from "@gestarahub/core/api-error";
 import { resolveSpaceTimeZone, type SpaceTimeZone } from "@gestarahub/core/date";
 import { can } from "@/lib/permissions";
+import { logError } from "@/lib/log";
 import { setErrorScope } from "@/lib/log/server-sink";
 import { isPlatformAdminUser } from "@/lib/security/platform-admin";
 import { secondFactorState } from "@/lib/security/second-factor";
@@ -144,7 +145,6 @@ export interface SpaceOwnerContext {
   userId: Id;
   /** "deletion_scheduled": exclusao agendada (Zona de perigo, doc product/24 §8.3). */
   organizationStatus: "active" | "deletion_scheduled";
-  deletionPurgeAfter?: string;
 }
 
 /**
@@ -163,14 +163,21 @@ export async function requireSpaceOwner(): Promise<SpaceOwnerContext> {
   if ((await secondFactorState(client, user)) === "missing") throw missingSecondFactor();
   const { data: row, error } = await client
     .from("users")
-    .select("id, auth_user_id, organization_id, profile, organizations(status, deletion_purge_after)")
+    // So colunas que o usuario logado pode ler: `organizations` tem permissao por
+    // coluna e as `deletion_*` sao so do servidor (15/12/2026, a leitura inteira falhava).
+    .select("id, auth_user_id, organization_id, profile, organizations(status)")
     .or(`auth_user_id.eq.${user.id},id.eq.${user.id}`)
     .eq("status", "active")
     .eq("profile", "owner")
     .limit(1)
     .maybeSingle();
-  if (error || !row || !rowBelongsTo(row, user.id)) throw unauthorized();
-  const organization = (row.organizations ?? null) as { status?: string; deletion_purge_after?: string | null } | null;
+  if (error) {
+    // Falha da consulta nao e sessao vencida: registra e pede para tentar de novo.
+    logError("[requireSpaceOwner] Leitura do dono falhou:", error);
+    throw authUnavailable();
+  }
+  if (!row || !rowBelongsTo(row, user.id)) throw unauthorized();
+  const organization = (row.organizations ?? null) as { status?: string } | null;
   const status = organization?.status;
   if (status !== "active" && status !== "deletion_scheduled") throw unauthorized();
   setErrorScope({ organizationId: String(row.organization_id), userId: String(row.id), profile: "owner", route: await requestRoute() });
@@ -178,6 +185,5 @@ export async function requireSpaceOwner(): Promise<SpaceOwnerContext> {
     organizationId: String(row.organization_id),
     userId: String(row.id),
     organizationStatus: status,
-    deletionPurgeAfter: organization?.deletion_purge_after ?? undefined,
   };
 }

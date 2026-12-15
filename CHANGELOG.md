@@ -2,6 +2,25 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-4 (2026-12-15)
+
+Desde v2026.12.15-3.
+
+### Novo
+
+- settings: baixar os dados do espaço pede o código
+- auth: "Remover meu acesso" em Segurança, no lugar de "Sair deste espaço"
+- admin: tela de textos prontos com padrões travados
+
+### Correções
+
+- settings: baixar dados e desfazer exclusão do espaço voltam a funcionar
+- admin: trocar de aba não empilha histórico
+
+### Documentação
+
+- proposta dos e-mails automáticos de ativação e CI em pendências
+
 ## 2026.12.15-3 (2026-12-15)
 
 Desde v2026.12.15-2.

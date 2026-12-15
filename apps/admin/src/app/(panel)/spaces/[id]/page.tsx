@@ -441,7 +441,7 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
   const [{ rows }, notes, macros] = await Promise.all([
     listThreads({ filter: "all", organizationId: spaceId, page: 1 }),
     listSpaceNotes(spaceId),
-    canMessage ? listMacros() : Promise.resolve([]),
+    canMessage ? listMacros("team_message") : Promise.resolve([]),
   ]);
   const mine = rows;
   return (
@@ -453,7 +453,7 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
             <TeamMessageForm
               spaceId={spaceId}
               ownerName={space.ownerName ?? space.ownerEmail ?? "o dono"}
-              macros={macros.map((m) => ({ id: m.id, title: m.title, body: m.body }))}
+              macros={macros.map((m) => ({ id: m.id, title: m.title, subject: m.subject, body: m.body }))}
             />
           ) : null}
         </SectionHeading>

@@ -13,7 +13,6 @@ import { BugStatusBadge, KindBadge, ProtocolTag, RegressionBadge, SlaBadge, Stat
 import { Button } from "@/components/ui/button";
 import { normalizeSearch, pickOption } from "@/lib/filter-input";
 import { pageInfo, parsePage, rangeLabel } from "@/lib/pagination";
-import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/server/context";
 import { THREAD_PERIODS, listThreads, threadCounts, type ThreadOrder, type ThreadPeriod } from "@/lib/server/support";
 import { FILTERS, KIND_FILTERS, isThreadFilter, isThreadKind } from "@/lib/support-types";
@@ -24,7 +23,7 @@ const KIND_OPTIONS = KIND_FILTERS.filter((item) => item.value !== "all").map((it
 
 /** Caixa de entrada do "Fale com a gente": quem espera resposta nossa vem primeiro (urgentes e mais antigos). */
 export default async function SupportPage({ searchParams }: { searchParams: Promise<{ filter?: string; kind?: string; q?: string; page?: string; urgent?: string; period?: string; order?: string }> }) {
-  const { admin } = await requireAdmin("support:view");
+  await requireAdmin("support:view");
   const params = await searchParams;
   const filter = isThreadFilter(params.filter) ? params.filter : "attention";
   const kind = isThreadKind(params.kind) ? params.kind : undefined;
@@ -54,11 +53,6 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
         <Button asChild variant="outline">
           <Link href="/support/help">Uso da ajuda</Link>
         </Button>
-        {can(admin.role, "support:reply") ? (
-          <Button asChild variant="outline">
-            <Link href="/support/macros">Respostas prontas</Link>
-          </Button>
-        ) : null}
       </PageHeader>
 
       <StatGrid>

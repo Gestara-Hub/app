@@ -14,7 +14,7 @@ import { requireTenant } from "../server/tenant";
 import { resolveAppBaseUrl } from "./userActionsShared";
 
 /**
- * "Sair deste espaço" (Zona de perigo etapa 2, 14/12/2026, doc product/24
+ * "Remover meu acesso" (Zona de perigo etapa 2, 14/12/2026, doc product/24
  * §8.2): a propria pessoa tira o acesso dela ao espaco. O usuario fica inativo
  * (o historico e da Auditoria continuam com o nome), os donos sao avisados por
  * e-mail e, se o login nao entra em nenhum outro espaco, o login e excluido
@@ -22,7 +22,7 @@ import { resolveAppBaseUrl } from "./userActionsShared";
  */
 
 /** Palavra que a pessoa digita para confirmar (a tela mostra a mesma). */
-const LEAVE_CONFIRM_WORD = "SAIR";
+const LEAVE_CONFIRM_WORD = "REMOVER";
 
 export interface LeaveSpaceInfo {
   spaceName: string;
@@ -56,7 +56,7 @@ async function loadState(admin: Admin, organizationId: string, userId: string, p
     hasOtherSpaces: (others.count ?? 0) > 0,
     blockedReason:
       profile === "owner" && (owners.count ?? 0) === 0
-        ? "Você é o único proprietário. Para sair, passe a propriedade a outra pessoa ou exclua o espaço."
+        ? "Você é o único proprietário. Para remover o seu acesso, passe a propriedade a outra pessoa ou exclua o espaço."
         : undefined,
   };
 }
@@ -93,7 +93,7 @@ export async function leaveSpaceAction(confirmWord: string): Promise<LeaveSpaceR
       const { error } = await admin.from("users").update({ status: "inactive" }).eq("id", ctx.userId).eq("organization_id", ctx.organizationId);
       if (error) {
         logError("[leaveSpace] Acesso não inativado:", error);
-        return { ok: false, message: "Não foi possível sair agora. Tente de novo." };
+        return { ok: false, message: "Não foi possível remover o acesso agora. Tente de novo." };
       }
 
       // Sem outro espaco, o login e excluido (a equipe do GestaraHub nem entra
@@ -129,7 +129,7 @@ export async function leaveSpaceAction(confirmWord: string): Promise<LeaveSpaceR
       return { ok: true, loginDeleted };
     } catch (err) {
       logError("[leaveSpace] Erro ao sair do espaço:", err);
-      return { ok: false, message: "Não foi possível sair agora. Tente de novo." };
+      return { ok: false, message: "Não foi possível remover o acesso agora. Tente de novo." };
     }
   });
 }

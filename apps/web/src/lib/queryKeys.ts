@@ -64,6 +64,9 @@ export const queryKeys = {
     list: (filter?: UserFilter) => ["users", "list", filter] as const,
     detail: (id: Id) => ["users", "detail", id] as const,
   },
+  leaveSpace: {
+    info: (userId: string) => ["leave-space", userId] as const,
+  },
   legalConsent: {
     all: ["legalConsent"] as const,
     check: (userId?: Id, consentType?: string, version?: string) =>

@@ -254,20 +254,33 @@ describe("responder e administrar uma conversa", () => {
     expect(thread.status).toBe("waiting_us");
   });
 
-  it("respostas prontas: criar, editar e excluir", async () => {
+  it("textos prontos: criar, editar, duplicar e excluir; padrão só duplica", async () => {
     const admin = await createAdminUser("platform_owner");
     admins.push(admin);
     await signInAdmin(admin);
-    const { saveMacroAction, deleteMacroAction } = await import("./actions");
+    const { saveReadyTextAction, deleteReadyTextAction, duplicateReadyTextAction } = await import("../ready-texts/actions");
     const { listMacros } = await import("@/lib/server/support");
-    expect(await saveMacroAction({}, form({ title: "Teste Boas-vindas", body: "Oi! Como posso ajudar?" }))).toEqual({ ok: true });
-    const macro = (await listMacros()).find((m) => m.title === "Teste Boas-vindas")!;
+    expect(await saveReadyTextAction({}, form({ kind: "support_reply", title: "Teste Boas-vindas", body: "Oi! Como posso ajudar?" }))).toEqual({ ok: true });
+    const macro = (await listMacros("support_reply")).find((m) => m.title === "Teste Boas-vindas")!;
     expect(macro.body).toBe("Oi! Como posso ajudar?");
-    await saveMacroAction({}, form({ id: macro.id, title: "Teste Boas-vindas", body: "Oi de novo!" }));
+    expect(macro.isDefault).toBe(false);
+    await saveReadyTextAction({}, form({ id: macro.id, kind: "support_reply", title: "Teste Boas-vindas", body: "Oi de novo!" }));
     expect((await listMacros()).find((m) => m.id === macro.id)!.body).toBe("Oi de novo!");
-    expect((await saveMacroAction({}, form({ title: "x", body: "texto" }))).error).toMatch(/título/i);
-    await deleteMacroAction(form({ id: macro.id }));
+    expect((await saveReadyTextAction({}, form({ kind: "support_reply", title: "", body: "texto" }))).error).toBeTruthy();
+    expect((await saveReadyTextAction({}, form({ kind: "team_message", title: "Sem assunto", body: "texto" }))).field).toBe("subject");
+    await deleteReadyTextAction(form({ id: macro.id }));
     expect((await listMacros()).some((m) => m.id === macro.id)).toBe(false);
+
+    // Padrão (migração 127): não edita nem exclui; duplicar cria uma cópia da equipe.
+    const standard = (await listMacros("team_message")).find((m) => m.isDefault)!;
+    expect((await saveReadyTextAction({}, form({ id: standard.id, kind: "team_message", title: "Mudei", subject: "x", body: "y" }))).error).toMatch(/padrão/i);
+    await deleteReadyTextAction(form({ id: standard.id }));
+    expect((await listMacros()).some((m) => m.id === standard.id)).toBe(true);
+    await duplicateReadyTextAction(form({ id: standard.id }));
+    const copy = (await listMacros("team_message")).find((m) => m.title === `${standard.title} (cópia)`)!;
+    expect(copy.isDefault).toBe(false);
+    expect(copy.subject).toBe(standard.subject);
+    await deleteReadyTextAction(form({ id: copy.id }));
   });
 });
 

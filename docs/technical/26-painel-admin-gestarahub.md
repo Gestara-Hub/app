@@ -177,7 +177,7 @@ Para entender um problema real, o suporte às vezes precisa ver a tela do client
 
 - **Caixa de entrada** com filtros (abertas, aguardando cliente, aguardando nós, resolvidas), busca (assunto, espaço, usuário), ordenação por tempo parado, marcação de **urgente** (o bot marca quando a pessoa não consegue entrar, cobrar ou receber) e contador desde a última mensagem do cliente.
 - **Conversa:** histórico com o que o bot já respondeu e o resumo dele no topo, dados do espaço ao lado (plano, área, erros recentes do mesmo código, último acesso), notas internas, mudar status, ligar a um erro (`error_logs`).
-- **Respostas prontas** (tabela `platform.support_macros`) com variáveis `{nome}` e `{espaco}`, e botão "sugerir resposta": o mesmo bot prepara um rascunho que você revisa e envia (nunca sai sozinho).
+- **Respostas prontas** (tabela `platform.support_macros`, desde 15/12/2026 na tela Textos prontos, §24) com variáveis `{nome}` e `{espaco}`, e botão "sugerir resposta": o mesmo bot prepara um rascunho que você revisa e envia (nunca sai sozinho).
 - **Você sozinho no suporte:** o aviso de chamado urgente e o resumo diário (abaixo); sem horário de atendimento por enquanto.
 - **Avaliação:** ao resolver, o cliente responde "Ajudou?" e a média aparece no Início.
 - **Notificação para você:** e-mail (e depois WhatsApp) para chamado urgente e um **resumo diário** dos demais, em vez de um aviso por mensagem; assim o suporte não interrompe o seu outro trabalho.
@@ -530,10 +530,22 @@ Tela **Configurações** no grupo Plataforma do menu (`/settings`, permissão `s
 A equipe passa a **começar** uma conversa com o dono de um espaço (antes só respondia quando o cliente escrevia). Uso: agradecer, oferecer ajuda na configuração inicial, avisar algo pessoalmente.
 
 - **Onde:** botão "Mensagem ao dono" na aba "Suporte e notas" do espaço, para quem tem `support:reply`. Some sem dono ativo e com o espaço em exclusão.
-- **Formulário:** assunto e mensagem, com seletor "Usar um texto pronto" (textos fixos em `lib/team-message-templates.ts`, hoje "Boas-vindas a quem ainda não começou", mais as respostas prontas do Suporte). `{nome}` vira o primeiro nome do dono e `{espaço}` (ou `{espaco}`) o nome do espaço no envio.
+- **Formulário:** assunto e mensagem, com seletor "Usar um texto pronto" (os textos da aba "Mensagem ao dono" de Textos prontos, §24). `{nome}` vira o primeiro nome do dono e `{espaço}` (ou `{espaco}`) o nome do espaço no envio.
 - **O que acontece:** abre uma conversa do suporte (dúvida, já "aguardando o cliente", tela de origem `team_message`, mostrada como "Aberta pela equipe") com a mensagem como primeira resposta nossa. O dono vê a conversa não lida em "Fale com a gente" e responde por lá; as respostas seguintes saem pela tela da conversa, como qualquer outra.
 - **E-mail:** família 4 de `@gestarahub/core/email-layouts` (`renderTeamMessageEmail`): carta com a barra e a marca, texto corrido (linha em branco separa parágrafos), assinatura de quem escreveu com "Equipe GestaraHub", como responder e o protocolo no rodapé. Remetente "Nome · GestaraHub" com o e-mail de suporte das Configurações (`contact.support_email`), que também é o endereço de resposta. Se o SES recusar, a conversa fica aberta e o painel avisa que o e-mail não saiu.
 - **Auditoria:** `support.team_message` ("Enviou uma mensagem da equipe ao dono"), com a conversa e se o e-mail saiu.
 - **Banco (migração 126):** `platform.space_owners` ganha `owner_user_id` (o `public.users.id` do dono, o mesmo do "Fale com a gente") e `platform_app` passa a usar a sequência do protocolo das conversas.
 - **Limite:** comunicação de serviço, uma pessoa por vez. Não é disparo em massa nem marketing (isso é Comunicados, §6.9).
 - **Testes:** layout e variáveis em `packages/core/test/email-layouts.test.ts`; gravação com o papel `platform_app` e leitura pelo `support_list_threads` conferidas no banco local. A tela não foi aberta (pede o segundo fator) e os testes de banco do painel não rodaram (mandam e-mail de verdade).
+
+## 24. Textos prontos (15/12/2026)
+
+Tela própria no menu, em Operação ("Textos prontos", `/ready-texts`, para quem tem `support:reply`), no lugar de "Respostas prontas" dentro do Suporte (`/support/macros` leva para a aba nova).
+
+- **Duas abas:** "Mensagem ao dono" (título, assunto e texto; aparecem no "Usar um texto pronto" da §23) e "Respostas do suporte" (título e texto; aparecem no "Inserir resposta pronta" de cada conversa).
+- **Padrões travados:** a migração 127 cria 5 textos de Mensagem ao dono (boas-vindas a quem não começou, primeiros passos depois da primeira turma, sentimos sua falta, ajuda com o pagamento online, pedido de opinião) e 3 respostas (recebemos e estamos vendo, resolvido, precisamos de mais detalhes). Têm o selo "Padrão", só se veem e duplicam. O banco recusa editar, excluir ou criar padrão pelo `platform_app` (gatilho `guard_default_ready_texts`); só migração muda um padrão.
+- **Textos da equipe:** criar, editar, duplicar e excluir (com confirmação), na Auditoria como `support.macro_create/update/duplicate/delete`. "Duplicar" cria "Título (cópia)", editável, também a partir de um padrão.
+- **Prévia:** o formulário mostra ao lado o e-mail como sai (família 4 para a Mensagem ao dono, família 2 para a resposta), com dados de exemplo.
+- **Variáveis:** `{nome}` e `{espaço}` (ou `{espaco}`) valem nos dois tipos. A resposta do suporte passou a trocá-las no envio; antes a documentação dizia que trocava, mas o texto saía com as chaves.
+- **Banco (migração 127):** `platform.support_macros` ganha `kind` (`support_reply` ou `team_message`), `subject`, `is_default` e `default_key` (único, para a migração não duplicar padrões).
+- **Testes:** o teste de banco do Suporte cobre criar, editar, duplicar, excluir e a trava dos padrões, mas não rodou (os testes de banco do painel mandam e-mail de verdade); as mesmas consultas foram conferidas no banco local com o papel `platform_app`. A tela não foi aberta (pede o segundo fator).

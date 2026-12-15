@@ -11,12 +11,12 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { getLeaveSpaceInfoAction, leaveSpaceAction, type LeaveSpaceInfo } from "@/services/users/leaveSpaceActions";
 
-const CONFIRM_WORD = "SAIR";
+const CONFIRM_WORD = "REMOVER";
 
 /**
- * "Sair deste espaço" no menu da conta (Zona de perigo etapa 2, 14/12/2026,
- * doc product/24 §8.2): a pessoa tira o proprio acesso. Sem outro espaco, o
- * login e excluido. O unico dono nao sai por aqui.
+ * "Remover meu acesso", no fim de Seguranca (Zona de perigo etapa 2,
+ * 14/12/2026, doc product/24 §8.2): a pessoa tira o proprio acesso. Sem outro
+ * espaco, o login e excluido. O unico dono nao ve a opcao (15/12/2026).
  */
 function LeaveSpaceForm({ onClose }: { onClose: () => void }) {
   const [info, setInfo] = useState<LeaveSpaceInfo | null>(null);
@@ -88,7 +88,7 @@ function LeaveSpaceForm({ onClose }: { onClose: () => void }) {
             <div className="space-y-1.5">
               <Label htmlFor="leave-confirm">
                 <span>
-                  Digite {CONFIRM_WORD} para confirmar
+                  Digite REMOVER para confirmar
                   <RequiredMark />
                 </span>
               </Label>
@@ -116,7 +116,7 @@ function LeaveSpaceForm({ onClose }: { onClose: () => void }) {
           Cancelar
         </Button>
         <Button type="submit" variant="destructive" disabled={pending || !info || Boolean(info.blockedReason)}>
-          {pending ? "Saindo..." : "Sair do espaço"}
+          {pending ? "Removendo..." : "Remover acesso"}
         </Button>
       </div>
     </form>
@@ -133,8 +133,8 @@ export function LeaveSpaceDialog({ open, onOpenChange }: { open: boolean; onOpen
         onInteractOutside={(event) => event.preventDefault()}
       >
         <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Sair deste espaço</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Tira o seu acesso a este espaço.</SheetDescription>
+          <SheetTitle className="text-lg font-semibold text-foreground">Remover meu acesso</SheetTitle>
+          <SheetDescription className="text-sm text-muted-foreground">Você deixa de entrar neste espaço.</SheetDescription>
         </SheetHeader>
         {present ? <LeaveSpaceForm onClose={() => onOpenChange(false)} /> : null}
       </SheetContent>
