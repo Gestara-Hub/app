@@ -62,6 +62,14 @@ export const MISSING_LOG_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 3000]
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Aviso de ate 2 minutos atras (sem horario, conta como recente). */
+const RECENT_STATUS_MS = 2 * 60 * 1000;
+function statusIsRecent(timestamp: string | undefined, now = Date.now()): boolean {
+  const seconds = Number(timestamp);
+  if (!timestamp || !Number.isFinite(seconds)) return true;
+  return now - seconds * 1000 <= RECENT_STATUS_MS;
+}
+
 /**
  * Atualiza a entrega e a leitura de uma mensagem enviada. Com o espaco
  * conhecido, so a mensagem dele (o id da Meta nao se repete, mas o filtro
@@ -119,11 +127,13 @@ export async function processWhatsAppStatusUpdate(
       if ((ADVANCES_FROM[mappedStatus] ?? []).includes(String(found.status)) && attempt <= retryDelaysMs.length) continue;
       return;
     }
-    const delay = retryDelaysMs[attempt];
-    if (delay === undefined) {
-      logWarn(`[WhatsApp Webhook] Aviso "${mappedStatus}" sem a mensagem ${wamid} no banco; aviso ignorado.`);
-      return;
-    }
+    // Mensagem que nao e deste banco: enviada por outro ambiente com o mesmo
+    // numero (teste local, homologacao) ou fora do app. A Meta avisa todos os
+    // webhooks da conta, entao e esperado: ignora sem registrar erro (antes
+    // enchia o registro de erros de producao, 15/12/2026). Aviso antigo nao
+    // espera: a corrida com o envio so acontece nos primeiros segundos.
+    const delay = statusIsRecent(status.timestamp) ? retryDelaysMs[attempt] : undefined;
+    if (delay === undefined) return;
     await sleep(delay);
   }
 

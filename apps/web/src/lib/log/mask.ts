@@ -87,6 +87,8 @@ export function maskValue(value: unknown, depth = 0): unknown {
 export function fingerprintOf(event: string, message: string, stack?: string): string {
   const normalized = message
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
+    // Chave mascarada com o "=" do base64 no fim ("wamid.[token]=="): o mesmo erro.
+    .replace(/\[token\]=*/g, "[token]")
     .replace(/\d+/g, "<n>")
     .slice(0, 300);
   const frame = stack
