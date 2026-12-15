@@ -29,11 +29,21 @@ export async function register(): Promise<void> {
  */
 export async function onRequestError(
   error: unknown,
-  request: { path: string; method: string },
+  request: { path: string; method: string; headers?: Record<string, string | string[] | undefined> },
   context: { routerKind: string; routePath: string; routeType: string },
 ): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { reportError } = await import("./lib/log");
+  // Conteudo de acao montado a mao por robo, sem login: o React recusou, nao e
+  // defeito nosso. Vira um aviso numa linha so, com o contador de tentativas.
+  const payload = await import("./lib/log/rejected-action-payload");
+  if (payload.isRejectedActionPayload(error, request, context.routeType)) {
+    await reportError(payload.REJECTED_ACTION_PAYLOAD_EVENT, payload.REJECTED_ACTION_PAYLOAD_MESSAGE, {
+      level: "warn",
+      context: payload.rejectedActionPayloadContext(error, request),
+    });
+    return;
+  }
   await reportError(`next.${context.routeType}`, error, {
     context: { path: request.path, method: request.method, route: context.routePath, router: context.routerKind },
   });

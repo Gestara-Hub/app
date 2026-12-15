@@ -40,6 +40,8 @@ const code = await reportError("cron.daily.mensalidades", err, { source: "cron",
 
 **Avisos do navegador ignorados:** "ResizeObserver loop…" (o navegador adiando uma medida, benigno) e "Script error." (erro sem detalhes de script de outro domínio) chegam como erro da página e não são defeito; o ouvinte de erros sem tratamento não os registra (os e2e pegaram: eles falham com qualquer erro no console).
 
+**Conteúdo de ação montado por robô vira aviso (15/12/2026):** robôs copiam o id da ação do cadastro do código público da página inicial e mandam o conteúdo de teste da falha "React2Shell" (partes fora de ordem). O React, já corrigido, recusa antes de rodar o nosso código ("Invalid forward reference.", "Invalid reference."). Sem o cookie da sessão, o `onRequestError` grava um **aviso numa linha só** (evento `security.action_payload`, "Pedido de ação montado à mão recusado (sem login).", sem pilha), com a tela, o navegador e a mensagem do React no contexto, sem IP (`lib/log/rejected-action-payload.ts`). O contador de vezes mostra um pico de tentativas; aviso não dispara o alerta imediato, só entra no resumo diário. Com sessão, o mesmo erro pode ser defeito de verdade e continua como erro. Um visitante de verdade não gera esse envio em `/`: o cadastro manda só nome e e-mail, em texto simples.
+
 **Escopo da requisição:** `runAction` abre um escopo e `requireTenant` anota nele o espaço e o usuário. Qualquer `logError` dentro da ação grava com o espaço certo, sem passar contexto de mão em mão (`lib/log/server-sink.ts`, `AsyncLocalStorage`). Ligado no `instrumentation.ts`.
 
 ## 4. A tabela `error_logs`
