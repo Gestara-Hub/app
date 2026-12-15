@@ -232,26 +232,74 @@ export async function setThreadUrgent(threadId: string, urgent: boolean): Promis
   await sql()`update platform.support_threads set urgent = ${urgent} where id = ${threadId}`;
 }
 
+/**
+ * Textos prontos (15/12/2026): resposta numa conversa (`support_reply`) ou
+ * carta da "Mensagem ao dono" (`team_message`, com assunto). Os padrao vem da
+ * migracao 127 e o banco recusa editar ou excluir (so duplicar).
+ */
+export type MacroKind = "support_reply" | "team_message";
+export const MACRO_KINDS: readonly MacroKind[] = ["team_message", "support_reply"];
+
 export interface Macro {
   id: string;
+  kind: MacroKind;
   title: string;
+  subject: string | null;
   body: string;
+  isDefault: boolean;
 }
 
-export async function listMacros(): Promise<Macro[]> {
-  return sql()<Macro[]>`select id, title, body from platform.support_macros order by title`;
+/** Colunas do texto pronto ja no formato do `Macro`. */
+export const macroColumns = () => sql()`id, kind, title, subject, body, is_default as "isDefault"`;
+
+export async function listMacros(kind?: MacroKind): Promise<Macro[]> {
+  return sql()<Macro[]>`
+    select ${macroColumns()} from platform.support_macros
+     where ${kind ?? null}::text is null or kind = ${kind ?? null}::text
+     order by is_default desc, title`;
 }
 
-export async function saveMacro(input: { id?: string; title: string; body: string; adminId: string }): Promise<void> {
+export async function getMacro(id: string): Promise<Macro | null> {
+  const [row] = await sql()<Macro[]>`select ${macroColumns()} from platform.support_macros where id = ${id}`;
+  return row ?? null;
+}
+
+/** Cria ou edita um texto da equipe. Padrao nao muda: devolve false. */
+export async function saveMacro(input: {
+  id?: string;
+  kind?: MacroKind;
+  title: string;
+  subject?: string | null;
+  body: string;
+  adminId: string;
+}): Promise<boolean> {
+  const kind = input.kind ?? "support_reply";
+  const subject = kind === "team_message" ? (input.subject ?? null) : null;
   if (input.id) {
-    await sql()`update platform.support_macros set title = ${input.title}, body = ${input.body}, updated_at = now() where id = ${input.id}`;
-  } else {
-    await sql()`insert into platform.support_macros (title, body, created_by) values (${input.title}, ${input.body}, ${input.adminId})`;
+    const rows = await sql()`
+      update platform.support_macros set title = ${input.title}, subject = ${subject}, body = ${input.body}, updated_at = now()
+       where id = ${input.id} and not is_default returning id`;
+    return rows.length > 0;
   }
+  await sql()`insert into platform.support_macros (kind, title, subject, body, created_by)
+              values (${kind}, ${input.title}, ${subject}, ${input.body}, ${input.adminId})`;
+  return true;
 }
 
-export async function deleteMacro(id: string): Promise<void> {
-  await sql()`delete from platform.support_macros where id = ${id}`;
+/** Copia um texto (padrao ou nao) como texto da equipe, editavel. */
+export async function duplicateMacro(id: string, adminId: string): Promise<Macro | null> {
+  const [row] = await sql()<Macro[]>`
+    insert into platform.support_macros (kind, title, subject, body, created_by)
+    select kind, left(title || ' (cópia)', 80), subject, body, ${adminId} from platform.support_macros where id = ${id}
+    returning ${macroColumns()}`;
+  return row ?? null;
+}
+
+/** Exclui um texto da equipe. Padrao nao sai: devolve null. */
+export async function deleteMacro(id: string): Promise<{ title: string; kind: MacroKind } | null> {
+  const [row] = await sql()<{ title: string; kind: MacroKind }[]>`
+    delete from platform.support_macros where id = ${id} and not is_default returning title, kind`;
+  return row ?? null;
 }
 
 export async function supportNotifyEmail(): Promise<string | null> {

@@ -39,7 +39,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const thread = await getThread(id);
   if (!thread) notFound();
   const canReply = can(admin.role, "support:reply");
-  const macros = canReply ? await listMacros() : [];
+  const macros = canReply ? await listMacros("support_reply") : [];
   // Conversa aberta a partir de um erro: o registro técnico (sem dado pessoal) já aparece aqui.
   const canSeeHealth = can(admin.role, "health:view");
   const [techError, occurrence, nearby] = canSeeHealth

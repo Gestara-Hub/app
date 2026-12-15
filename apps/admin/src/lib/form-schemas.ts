@@ -50,11 +50,15 @@ export const teamMessageSchema = z.object({
   body: z.string().trim().min(1, "Escreva a mensagem.").max(4000, "Use no máximo 4000 caracteres."),
 });
 export const replySchema = z.object({ threadId: z.string(), body: z.string().trim().min(1, "Escreva a mensagem.").max(4000, "Use no máximo 4000 caracteres.") });
-export const macroSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().trim().min(1, "Informe o título.").max(80, "Use no máximo 80 caracteres."),
-  body: z.string().trim().min(1, "Escreva o texto da resposta.").max(4000, "Use no máximo 4000 caracteres."),
-});
+export const macroSchema = z
+  .object({
+    id: z.string().optional(),
+    kind: z.enum(["support_reply", "team_message"]),
+    title: z.string().trim().min(1, "Informe o título.").max(80, "Use no máximo 80 caracteres."),
+    subject: z.string().trim().max(120, "Use no máximo 120 caracteres.").optional(),
+    body: z.string().trim().min(1, "Escreva o texto.").max(4000, "Use no máximo 4000 caracteres."),
+  })
+  .refine((value) => value.kind !== "team_message" || Boolean(value.subject), { path: ["subject"], message: "Informe o assunto." });
 
 export const userTwoFactorSchema = z.object({ spaceId: z.string(), userId: z.string().min(1, "Escolha a pessoa."), reason: reasonField });
 export const userAccessEmailSchema = z.object({

@@ -5,16 +5,14 @@ import { z } from "zod";
 import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
-import { renderSupportConversationEmail } from "@gestarahub/core/email-layouts";
+import { fillTeamMessagePlaceholders, renderSupportConversationEmail } from "@gestarahub/core/email-layouts";
 import { formatProtocol } from "@gestarahub/core/support-protocol";
 import { sendEmail } from "@/lib/server/email";
 import { getEnv } from "@/lib/server/env";
 import {
   addInternalNote,
   addStaffReply,
-  deleteMacro,
   getThread,
-  saveMacro,
   setBugStatus,
   setThreadStatus,
   setThreadUrgent,
@@ -39,9 +37,11 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
   const thread = await getThread(parsed.data.threadId);
   if (!thread) return { error: "Conversa não encontrada." };
 
-  await addStaffReply({ threadId: thread.id, adminId: admin.id, adminName: admin.name, body: parsed.data.body });
-  const protocol = formatProtocol(thread.number);
   const firstName = thread.userName.split(" ")[0] || thread.userName;
+  // Texto pronto: {nome} e {espaço} viram os dados da conversa (15/12/2026).
+  const replyBody = fillTeamMessagePlaceholders(parsed.data.body, { firstName, spaceName: thread.organizationName });
+  await addStaffReply({ threadId: thread.id, adminId: admin.id, adminName: admin.name, body: replyBody });
+  const protocol = formatProtocol(thread.number);
   const appUrl = getEnv().WEB_APP_URL;
   const emailed = await sendEmail({
     to: { email: thread.userEmail, name: thread.userName },
@@ -51,7 +51,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
         firstName,
         protocol,
         threadSubject: thread.subject,
-        replyBody: parsed.data.body,
+        replyBody,
         appUrl,
         icon,
       }),
@@ -60,7 +60,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
       "",
       `O suporte do GestaraHub respondeu à sua conversa (protocolo ${protocol}):`,
       "",
-      parsed.data.body,
+      replyBody,
       "",
       `Para continuar, abra o GestaraHub (${appUrl}) e use "Fale com a gente" no menu do seu usuário.`,
     ].join("\n"),
@@ -114,35 +114,6 @@ export async function urgentAction(formData: FormData): Promise<void> {
   await recordAudit({ admin, action: urgent ? "support.mark_urgent" : "support.unmark_urgent", organizationId: thread.organizationId, target: { threadId: thread.id } });
   revalidatePath("/support");
   revalidatePath(`/support/${thread.id}`);
-}
-
-const macroSchema = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(2, "Dê um título.").max(80, "Título de até 80 caracteres."),
-  body,
-});
-
-export async function saveMacroAction(_prev: SupportFormState, formData: FormData): Promise<SupportFormState> {
-  const { admin } = await requireAdmin("support:reply");
-  const parsed = macroSchema.safeParse({
-    id: formData.get("id") || undefined,
-    title: formData.get("title"),
-    body: formData.get("body"),
-  });
-  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
-  await saveMacro({ ...parsed.data, adminId: admin.id });
-  await recordAudit({ admin, action: parsed.data.id ? "support.macro_update" : "support.macro_create", target: { title: parsed.data.title } });
-  revalidatePath("/support/macros");
-  return { ok: true };
-}
-
-export async function deleteMacroAction(formData: FormData): Promise<void> {
-  const { admin } = await requireAdmin("support:reply");
-  const macroId = id.safeParse(formData.get("id"));
-  if (!macroId.success) return;
-  await deleteMacro(macroId.data);
-  await recordAudit({ admin, action: "support.macro_delete", target: { id: macroId.data } });
-  revalidatePath("/support/macros");
 }
 
 /** Andamento do bug (novo, investigando, corrigido, não reproduzi) e, ao corrigir, em que versão. */

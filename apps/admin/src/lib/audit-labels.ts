@@ -47,9 +47,10 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "support.mark_urgent": "Marcou uma conversa como urgente",
   "support.bug_status": "Mudou o andamento de um problema relatado",
   "support.unmark_urgent": "Tirou a marca de urgente de uma conversa",
-  "support.macro_create": "Criou uma resposta pronta",
-  "support.macro_update": "Editou uma resposta pronta",
-  "support.macro_delete": "Excluiu uma resposta pronta",
+  "support.macro_create": "Criou um texto pronto",
+  "support.macro_update": "Editou um texto pronto",
+  "support.macro_duplicate": "Duplicou um texto pronto",
+  "support.macro_delete": "Excluiu um texto pronto",
 };
 
 export function auditActionLabel(action: string): string {
