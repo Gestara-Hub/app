@@ -19,6 +19,21 @@ export function openServerDocument(url: string, fallbackFileName: string): void 
   void deliverInApp(url, fallbackFileName);
 }
 
+/**
+ * Baixar um arquivo do servidor com aviso na tela se falhar. O link comum com
+ * `download` salvava a resposta de erro como se fosse o arquivo (15/12/2026).
+ */
+export function downloadServerFile(url: string, fallbackFileName: string): Promise<void> {
+  return deliverInApp(url, fallbackFileName, { share: isStandaloneApp() });
+}
+
+/** Mensagem que o servidor mandou no erro (`{ message }`), se houver. */
+async function serverMessageOf(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.json().catch(() => null);
+  const message = (body as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message ? message : undefined;
+}
+
 /** Nome do arquivo no `Content-Disposition` do servidor, ou o nome reserva. */
 function fileNameOf(response: Response, fallback: string): string {
   const header = response.headers.get("content-disposition") ?? "";
@@ -26,23 +41,27 @@ function fileNameOf(response: Response, fallback: string): string {
   return match ? decodeURIComponent(match[1]) : fallback;
 }
 
-async function deliverInApp(url: string, fallbackFileName: string): Promise<void> {
+async function deliverInApp(url: string, fallbackFileName: string, { share = true }: { share?: boolean } = {}): Promise<void> {
   const loading = toast.loading("Preparando o arquivo...");
   let file: File;
+  let serverMessage: string | undefined;
   try {
     const response = await fetch(url, { credentials: "same-origin" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      serverMessage = await serverMessageOf(response);
+      throw new Error(`HTTP ${response.status}`);
+    }
     const blob = await response.blob();
     file = new File([blob], fileNameOf(response, fallbackFileName), { type: blob.type || "application/octet-stream" });
   } catch (error) {
     toast.dismiss(loading);
     logError("[openServerDocument] Erro ao baixar o documento:", error);
-    toast.error("Não foi possível baixar o arquivo. Tente de novo.");
+    toast.error(serverMessage ?? "Não foi possível baixar o arquivo. Tente de novo.");
     return;
   }
   toast.dismiss(loading);
 
-  const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  const canShare = share && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
   if (!canShare) {
     saveWithLink(file);
     return;

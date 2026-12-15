@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "@/features/online-payments";
+import { downloadServerFile } from "@/lib/documents/open-document";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { startMoneyOutCodeAction, type MoneyOutConfirmation } from "@/services/onlinePayments/actions";
@@ -41,6 +42,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
   const [started, setStarted] = useState<MoneyOutCodeStarted | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const target = { kind: "space_delete" as const, organizationId };
 
   useEffect(() => {
@@ -52,6 +54,12 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
       alive = false;
     };
   }, [organizationId]);
+
+  const download = async () => {
+    setDownloading(true);
+    await downloadServerFile("/api/space-export", "dados-do-espaco.json");
+    setDownloading(false);
+  };
 
   const send = async (confirmation?: MoneyOutConfirmation) => {
     setBusy(true);
@@ -158,11 +166,9 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
               <li>Até {shortDate(check.purgeAfter)}, dá para desfazer.</li>
               <li className="font-medium text-foreground">Depois, os dados do espaço são apagados.</li>
             </ul>
-            <Button type="button" variant="outline" asChild className="w-full">
-              <a href="/api/space-export" download>
-                <Download className="size-4" />
-                Baixar os dados antes
-              </a>
+            <Button type="button" variant="outline" className="w-full" disabled={downloading} onClick={() => void download()}>
+              <Download className="size-4" />
+              {downloading ? "Baixando..." : "Baixar os dados antes"}
             </Button>
             <div className="space-y-1.5">
               <Label htmlFor="space-delete-name">

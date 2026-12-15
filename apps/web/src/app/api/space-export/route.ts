@@ -19,7 +19,7 @@ export async function GET() {
     const { data, error } = await admin.rpc("space_data_export", { p_org: owner.organizationId });
     if (error) {
       logError("[spaceExport] Exportação falhou:", error);
-      return Response.json({ error: "Não foi possível gerar o arquivo agora. Tente de novo." }, { status: 500 });
+      return Response.json({ message: "Não foi possível gerar o arquivo agora. Tente de novo." }, { status: 500 });
     }
     const actor = await userActor(admin, { organizationId: owner.organizationId, userId: owner.userId, profile: "owner" });
     await recordServerAudit(admin, {

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { CalendarX2, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/(auth)/actions";
+import { downloadServerFile } from "@/lib/documents/open-document";
 import { toast } from "@/lib/toast";
 import { cancelSpaceDeletionAction } from "@/services/settings/spaceDeletionActions";
 
@@ -22,6 +23,13 @@ function longDate(iso: string): string {
 export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceName: string; purgeAfter: string }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const download = async () => {
+    setDownloading(true);
+    await downloadServerFile("/api/space-export", "dados-do-espaco.json");
+    setDownloading(false);
+  };
 
   const undo = () => {
     setError(null);
@@ -63,11 +71,9 @@ export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceN
           <Button type="button" disabled={pending} onClick={undo}>
             {pending ? "Desfazendo..." : "Desfazer exclusão"}
           </Button>
-          <Button type="button" variant="outline" asChild>
-            <a href="/api/space-export" download>
-              <Download className="size-4" />
-              Baixar dados
-            </a>
+          <Button type="button" variant="outline" disabled={downloading} onClick={() => void download()}>
+            <Download className="size-4" />
+            {downloading ? "Baixando..." : "Baixar dados"}
           </Button>
           <form action={signOut}>
             <Button type="submit" variant="ghost" className="w-full">
