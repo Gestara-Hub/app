@@ -2,6 +2,18 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-4 (2026-12-15)
+
+Desde v2026.12.15-3.
+
+### Novo
+
+- admin: tela de textos prontos com padrões travados
+
+### Correções
+
+- admin: trocar de aba não empilha histórico
+
 ## 2026.12.15-3 (2026-12-15)
 
 Desde v2026.12.15-2.
