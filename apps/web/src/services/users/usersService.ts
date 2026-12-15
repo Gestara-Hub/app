@@ -20,11 +20,13 @@ import {
   validationError,
 } from "@/services/world/ops";
 import { realAccountInBrowser } from "../world/delegate";
+import { getCurrentActor } from "@/services/world/actor";
 import { auditLogService } from "../audit/auditLogService";
 import {
   createUserAndInviteAction,
   inactivateUserInDb,
   listUsersFromDb,
+  replaceUserEmailAction,
   resendInvitationAction,
   updateUserInDb,
 } from "./actions";
@@ -34,6 +36,7 @@ import {
   ensureEmailUnique,
   ensureNotLastOwner,
   ensureNotSelfPrivilegeChange,
+  EMAIL_RE,
   ensureProfessionalFree,
   toView,
   toViewWith,
@@ -317,6 +320,85 @@ export const usersService = {
         return resendInvitationAction(store.organization.id, id);
       }
       return { success: true };
+    });
+  },
+
+  /**
+   * "Trocar e-mail" de uma conta ja ativada (replaceUserEmailAction): inativa o
+   * acesso antigo e convida o e-mail novo com o mesmo nome, perfil e
+   * profissional. Devolve o usuario novo (com convite pendente).
+   */
+  replaceEmail(
+    id: Id,
+    newEmail: string,
+  ): Promise<UserView & { inviteSent: boolean; inviteError?: string }> {
+    return writeOp(async () => {
+      const email = newEmail.trim().toLowerCase();
+      if (!email) throw validationError([{ field: "email", message: "Informe o e-mail novo." }]);
+      if (!EMAIL_RE.test(email)) throw validationError([{ field: "email", message: "Informe um e-mail válido." }]);
+
+      if (realAccountInBrowser()) {
+        const res = await replaceUserEmailAction(store.organization.id, id, email);
+        if (!res.success || !res.user) {
+          throw validationError([{ field: "email", message: res.error || "Não foi possível trocar o e-mail." }]);
+        }
+        const old = store.users.find((u) => u.id === id);
+        if (old) old.status = "inactive";
+        store.users = [...store.users.filter((u) => u.id !== res.user!.id), res.user];
+        return { ...clone(res.user), inviteSent: Boolean(res.inviteSent), inviteError: res.inviteError };
+      }
+
+      const idx = store.users.findIndex((u) => u.id === id);
+      if (idx === -1) throw notFoundError(NOT_FOUND);
+      const current = store.users[idx];
+      if (getCurrentActor()?.userId === id) {
+        throw validationError([
+          { field: "email", message: "Para trocar o seu e-mail, use E-mail de acesso no menu da sua conta." },
+        ]);
+      }
+      if (current.status !== "active") {
+        throw validationError([{ field: "email", message: "Só dá para trocar o e-mail de um usuário ativo." }]);
+      }
+      if (mockPendingInviteUserIds.has(id)) {
+        throw validationError([
+          { field: "email", message: "O convite ainda não foi aceito: troque o e-mail em Editar." },
+        ]);
+      }
+      if (current.email.toLowerCase() === email) {
+        throw validationError([{ field: "email", message: "Informe um e-mail diferente do atual." }]);
+      }
+      ensureEmailUnique(email);
+      const ts = nowIso();
+      store.users[idx] = { ...current, status: "inactive", updatedAt: ts };
+      const created: User = {
+        id: newId(),
+        organizationId: current.organizationId,
+        name: current.name,
+        email,
+        profile: current.profile,
+        professionalId: current.professionalId,
+        status: "active",
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      store.users.push(created);
+      mockPendingInviteUserIds.add(created.id);
+      const changes: AuditChange[] = [{ field: "email", label: "E-mail de acesso", before: current.email, after: email }];
+      auditLogService.record({
+        action: "inactivated",
+        target: { type: "user", id: current.id, label: current.name, profile: current.profile },
+        predicate: `trocou o e-mail de acesso de ${current.name}: inativou o acesso antigo e convidou o e-mail novo`,
+        changes,
+        security: true,
+      });
+      auditLogService.record({
+        action: "created",
+        target: { type: "user", id: created.id, label: created.name, profile: created.profile },
+        predicate: `criou o acesso novo de ${created.name} (${userProfileLabel(created.profile)}) com convite por e-mail, na troca de e-mail`,
+        changes,
+        security: true,
+      });
+      return { ...clone({ ...toView(created), pendingInvite: true }), inviteSent: true };
     });
   },
 };

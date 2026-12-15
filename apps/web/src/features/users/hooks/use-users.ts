@@ -60,3 +60,12 @@ export function useResendInviteUser() {
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.users.all }),
   });
 }
+
+export function useReplaceUserEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, email }: { id: Id; email: string }) => usersService.replaceEmail(id, email),
+    meta: { highlight: true },
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.users.all }),
+  });
+}

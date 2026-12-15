@@ -684,6 +684,11 @@ export function LoginForm({
             </Link>
           )}
         </p>
+        <p className="text-center text-xs">
+          <Link href="/lost-email" className="text-muted-foreground hover:text-foreground hover:underline">
+            Perdi o acesso ao meu e-mail
+          </Link>
+        </p>
       </form>
 
       {demoAvailable ? (

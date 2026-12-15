@@ -4,6 +4,7 @@ import { useTeamWords } from "@/features/settings";
 import { useState, type ReactNode } from "react";
 import {
   AlertTriangle,
+  AtSign,
   Clock,
   Contact,
   Loader2,
@@ -53,6 +54,7 @@ interface UsersListProps {
   onInactivate: (user: UserView) => void;
   onReactivate: (user: UserView) => void;
   onResendInvite?: (user: UserView) => void;
+  onChangeEmail?: (user: UserView) => void;
   resendingUserIds?: ReadonlySet<string>;
 }
 
@@ -65,10 +67,11 @@ interface UserItemProps {
   onInactivate: (u: UserView) => void;
   onReactivate: (u: UserView) => void;
   onResendInvite?: (u: UserView) => void;
+  onChangeEmail?: (u: UserView) => void;
 }
 
 /** Acoes do usuario (menu ⋮ e botao direito), iguais na linha e no cartao. */
-function userActions({ user, canManage, isSelf, isResending, onEdit, onInactivate, onReactivate, onResendInvite }: UserItemProps): ListItemAction[] {
+function userActions({ user, canManage, isSelf, isResending, onEdit, onInactivate, onReactivate, onResendInvite, onChangeEmail }: UserItemProps): ListItemAction[] {
   const isActive = user.status === "active";
   return canManage
     ? [
@@ -89,6 +92,17 @@ function userActions({ user, canManage, isSelf, isResending, onEdit, onInactivat
           icon: <Pencil className="size-4" />,
           onSelect: () => onEdit(user),
         },
+        // Conta ja ativada: o e-mail nao muda na edicao; troca inativando e convidando de novo.
+        ...(isActive && !user.pendingInvite && !isSelf && onChangeEmail
+          ? [
+              {
+                key: "change-email",
+                label: "Trocar e-mail",
+                icon: <AtSign className="size-4" />,
+                onSelect: () => onChangeEmail(user),
+              },
+            ]
+          : []),
         isActive
           ? {
               key: "inactivate",
@@ -300,6 +314,7 @@ export function UsersList({
   onInactivate,
   onReactivate,
   onResendInvite,
+  onChangeEmail,
   resendingUserIds,
 }: UsersListProps) {
   const team = useTeamWords();
@@ -390,6 +405,7 @@ export function UsersList({
         onInactivate={onInactivate}
         onReactivate={onReactivate}
         onResendInvite={onResendInvite}
+        onChangeEmail={onChangeEmail}
       />
     ));
   }
@@ -461,6 +477,7 @@ export function UsersList({
               onInactivate={onInactivate}
               onReactivate={onReactivate}
               onResendInvite={onResendInvite}
+              onChangeEmail={onChangeEmail}
             />
           ))}
         </div>

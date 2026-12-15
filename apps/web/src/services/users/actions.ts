@@ -6,6 +6,7 @@ export {
 } from "./userRecordsActions";
 export {
   createUserAndInviteAction,
+  replaceUserEmailAction,
   resendInvitationAction,
 } from "./inviteActions";
 export {

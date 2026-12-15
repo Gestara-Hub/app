@@ -10,10 +10,62 @@ import type { CreateUser, UserProfile, UserView } from "@gestarahub/contracts";
 import { SEVEN_DAYS_MS, guard, hashToken, resolveAppBaseUrl } from "./userActionsShared";
 import { logError, withErrorScope } from "@/lib/log";
 import { auditUserAction } from "./usersAudit";
+import { requireTenant } from "../server/tenant";
 
 /**
  * Convite de usuario: criar com convite e reenviar.
  */
+
+/**
+ * Gera o convite de 7 dias e envia o e-mail. Se o e-mail nao sai, o convite e
+ * revogado (nao vale) e `error` diz o motivo; o usuario fica criado e
+ * "Reenviar convite" na lista tenta de novo.
+ */
+async function issueInvitation(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  input: {
+    organizationId: string;
+    organizationName: string;
+    userId: string;
+    email: string;
+    name: string;
+    profile: UserProfile;
+    professionalId: string | null;
+  },
+): Promise<{ sent: boolean; error?: string }> {
+  const rawToken = randomBytes(32).toString("hex");
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
+
+  const { error: inviteInsertErr } = await admin.from("organization_invitations").insert({
+    organization_id: input.organizationId,
+    user_id: input.userId,
+    email: input.email,
+    name: input.name,
+    profile: input.profile,
+    professional_id: input.professionalId,
+    token_hash: tokenHash,
+    status: "pending",
+    expires_at: expiresAt,
+  });
+  if (inviteInsertErr) {
+    logError("[usersBackend] Erro ao criar convite:", inviteInsertErr);
+    return { sent: false, error: "Não foi possível gerar o convite." };
+  }
+
+  const baseUrl = await resolveAppBaseUrl();
+  const emailRes = await sendOrganizationInvitationEmail({
+    toEmail: input.email,
+    toName: input.name,
+    organizationName: input.organizationName,
+    profileLabel: userProfileLabel(input.profile),
+    inviteUrl: `${baseUrl}/accept-invite?token=${rawToken}`,
+    expiresInDays: 7,
+  });
+  if (emailRes.ok) return { sent: true };
+  await admin.from("organization_invitations").update({ status: "revoked" }).eq("token_hash", tokenHash);
+  return { sent: false, error: emailRes.error };
+}
 
 /**
  * Cria um usuário no Supabase e opcionalmente gera o token e envia o e-mail de convite.
@@ -108,47 +160,17 @@ export async function createUserAndInviteAction(
 
       // 4. Se solicitado, gera convite e envia e-mail
       if (sendInvite) {
-        const rawToken = randomBytes(32).toString("hex");
-        const tokenHash = hashToken(rawToken);
-        const expiresAt = new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
-
-        const { error: inviteInsertErr } = await admin.from("organization_invitations").insert({
-          organization_id: organizationId,
-          user_id: userId,
+        const res = await issueInvitation(admin, {
+          organizationId,
+          organizationName,
+          userId,
           email: normalizedEmail,
           name: payload.name.trim(),
           profile: payload.profile,
-          professional_id: payload.professionalId || null,
-          token_hash: tokenHash,
-          status: "pending",
-          expires_at: expiresAt,
+          professionalId: payload.professionalId || null,
         });
-
-        if (inviteInsertErr) {
-          logError("[usersBackend] Erro ao criar convite:", inviteInsertErr);
-          inviteError = "Não foi possível gerar o convite.";
-        } else {
-          const baseUrl = await resolveAppBaseUrl();
-          const inviteUrl = `${baseUrl}/accept-invite?token=${rawToken}`;
-
-          const emailRes = await sendOrganizationInvitationEmail({
-            toEmail: normalizedEmail,
-            toName: payload.name.trim(),
-            organizationName,
-            profileLabel: userProfileLabel(payload.profile),
-            inviteUrl,
-            expiresInDays: 7,
-          });
-
-          if (emailRes.ok) {
-            inviteSent = true;
-          } else {
-            // O e-mail nao saiu: o convite nao vale. O usuario fica criado e
-            // "Reenviar convite" na lista tenta de novo.
-            await admin.from("organization_invitations").update({ status: "revoked" }).eq("token_hash", tokenHash);
-            inviteError = emailRes.error;
-          }
-        }
+        inviteSent = res.sent;
+        inviteError = res.error;
         hasPendingInvite = true;
       }
 
@@ -282,6 +304,170 @@ export async function resendInvitationAction(
     } catch (err) {
       logError("[usersBackend] Erro ao reenviar convite:", err);
       return { success: false, error: "Não foi possível reenviar o convite." };
+    }
+  });
+}
+
+/**
+ * "Trocar e-mail" (12/12/2026, doc technical/17 §"Perdi o acesso ao meu e-mail"):
+ * a pessoa perdeu o e-mail de uma conta ja ativada. O e-mail de acesso nao muda
+ * (regra de seguranca), entao o dono ou o gerente inativa o acesso antigo e
+ * convida o e-mail novo com o mesmo nome, perfil e profissional. Turmas, aulas
+ * e dados do profissional ficam no profissional e seguem iguais; a Auditoria do
+ * login antigo fica com o usuario inativo. Convite pendente nao passa por aqui
+ * (o e-mail muda na edicao) e ninguem troca o proprio e-mail por aqui (menu da
+ * conta, com codigo no e-mail atual).
+ */
+export async function replaceUserEmailAction(
+  organizationId: string,
+  userId: string,
+  newEmail: string,
+): Promise<{
+  success: boolean;
+  user?: UserView;
+  error?: string;
+  inviteSent?: boolean;
+  inviteError?: string;
+}> {
+  return withErrorScope(async () => {
+    const denied = await guard(organizationId, { manage: true, targetUserId: userId, targetProfile: "attendant" });
+    if (denied) return { success: false, error: denied };
+    try {
+      const ctx = await requireTenant();
+      if (ctx.userId === userId) {
+        return { success: false, error: "Para trocar o seu e-mail, use E-mail de acesso no menu da sua conta." };
+      }
+      const admin = createSupabaseAdminClient();
+      const normalizedEmail = newEmail.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return { success: false, error: "Informe um e-mail válido." };
+      }
+
+      const [currentRes, duplicateRes, orgRes] = await Promise.all([
+        admin
+          .from("users")
+          .select("id, name, email, profile, professional_id, status, auth_user_id")
+          .eq("id", userId)
+          .eq("organization_id", organizationId)
+          .maybeSingle(),
+        admin
+          .from("users")
+          .select("id")
+          .eq("organization_id", organizationId)
+          .ilike("email", likeExact(normalizedEmail))
+          .limit(1),
+        admin.from("organizations").select("name").eq("id", organizationId).single(),
+      ]);
+      const current = currentRes.data;
+      if (!current) return { success: false, error: "Usuário não encontrado." };
+      if (current.status !== "active") return { success: false, error: "Só dá para trocar o e-mail de um usuário ativo." };
+      if (!current.auth_user_id) {
+        return { success: false, error: "O convite ainda não foi aceito: troque o e-mail em Editar." };
+      }
+      if (String(current.email).toLowerCase() === normalizedEmail) {
+        return { success: false, error: "Informe um e-mail diferente do atual." };
+      }
+      if (duplicateRes.data?.length) return { success: false, error: "Já existe um usuário com este e-mail." };
+
+      // 1. Inativa o acesso antigo (libera o profissional: um usuario ativo por profissional).
+      await admin
+        .from("organization_invitations")
+        .update({ status: "revoked" })
+        .eq("organization_id", organizationId)
+        .eq("user_id", userId)
+        .eq("status", "pending");
+      const { error: inactivateErr } = await admin
+        .from("users")
+        .update({ status: "inactive" })
+        .eq("id", userId)
+        .eq("organization_id", organizationId);
+      if (inactivateErr) {
+        logError("[usersBackend] Erro ao inativar o acesso antigo:", inactivateErr);
+        return { success: false, error: "Não foi possível trocar o e-mail." };
+      }
+
+      // 2. Cria o acesso novo com o mesmo nome, perfil e profissional.
+      const newUserId = randomUUID();
+      const profile = current.profile as UserProfile;
+      const name = String(current.name);
+      const professionalId = (current.professional_id as string | null) ?? null;
+      const { data: inserted, error: insertErr } = await admin
+        .from("users")
+        .insert({
+          id: newUserId,
+          organization_id: organizationId,
+          name,
+          email: normalizedEmail,
+          profile,
+          professional_id: professionalId,
+          status: "active",
+        })
+        .select()
+        .single();
+      if (insertErr || !inserted) {
+        // Desfaz: o acesso antigo volta como estava.
+        await admin.from("users").update({ status: "active" }).eq("id", userId).eq("organization_id", organizationId);
+        logError("[usersBackend] Erro ao criar o acesso novo:", insertErr);
+        return { success: false, error: "Não foi possível trocar o e-mail." };
+      }
+
+      // 3. Convite para o e-mail novo. Se o e-mail nao sai, o usuario novo fica
+      // com "Convite pendente" e "Reenviar convite" tenta de novo.
+      const invite = await issueInvitation(admin, {
+        organizationId,
+        organizationName: orgRes.data?.name || "Sua Organização",
+        userId: newUserId,
+        email: normalizedEmail,
+        name,
+        profile,
+        professionalId,
+      });
+
+      const change = [{ field: "email", label: "E-mail de acesso", before: String(current.email), after: normalizedEmail }];
+      await auditUserAction({
+        action: "inactivated",
+        user: { id: userId, name, profile },
+        predicate: `trocou o e-mail de acesso de ${name}: inativou o acesso antigo e convidou o e-mail novo`,
+        changes: change,
+      });
+      await auditUserAction({
+        action: "created",
+        user: { id: newUserId, name, profile },
+        predicate: `criou o acesso novo de ${name} (${userProfileLabel(profile)}) com convite por e-mail, na troca de e-mail`,
+        changes: change,
+      });
+
+      let professional: UserView["professional"];
+      if (professionalId) {
+        const { data: prof } = await admin
+          .from("professionals")
+          .select("id, name, status")
+          .eq("id", professionalId)
+          .maybeSingle();
+        if (prof) professional = { id: prof.id, name: prof.name, status: prof.status };
+      }
+
+      return {
+        success: true,
+        inviteSent: invite.sent,
+        inviteError: invite.error,
+        user: {
+          id: inserted.id,
+          organizationId: inserted.organization_id,
+          name: inserted.name,
+          email: inserted.email,
+          profile,
+          professionalId: professionalId ?? undefined,
+          professional,
+          status: inserted.status,
+          pendingInvite: true,
+          createdAt: inserted.created_at,
+          updatedAt: inserted.updated_at,
+        },
+      };
+    } catch (err) {
+      logError("[usersBackend] Erro inesperado em replaceUserEmailAction:", err);
+      return { success: false, error: "Não foi possível trocar o e-mail." };
     }
   });
 }

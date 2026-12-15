@@ -187,7 +187,7 @@ export function UserForm({ user, onSuccess, onCancel, formId }: UserFormProps) {
           disabled={pending || isEmailReadOnly}
           hint={
             isEmailReadOnly
-              ? "O e-mail de acesso não pode ser alterado após a ativação da conta."
+              ? "Conta ativada: para trocar, use Trocar e-mail no menu do usuário."
               : isEdit
                 ? "Caso altere o e-mail antes da ativação, um novo convite será gerado."
                 : undefined
