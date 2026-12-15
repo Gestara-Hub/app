@@ -8,6 +8,7 @@ Desde v2026.12.15-3.
 
 ### Novo
 
+- auth: "Remover meu acesso" em Segurança, no lugar de "Sair deste espaço"
 - admin: tela de textos prontos com padrões travados
 
 ### Correções

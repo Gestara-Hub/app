@@ -20,7 +20,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
     version: "2026.12.15-4",
     date: "2026-12-15",
-    items: [{ text: "Corrigido: baixar os dados e desfazer a exclusão do espaço." }],
+    items: [
+      { text: "Remover meu acesso agora fica em Segurança." },
+      { text: "Corrigido: baixar os dados e desfazer a exclusão do espaço." },
+    ],
   },
   {
     version: "2026.12.15-3",
