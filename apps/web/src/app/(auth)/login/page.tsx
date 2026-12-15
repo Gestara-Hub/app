@@ -19,6 +19,7 @@ export default async function LoginPage({
     reset?: string;
     modo?: string;
     expired?: string;
+    saiu?: string;
   }>;
 }) {
   const {
@@ -29,6 +30,7 @@ export default async function LoginPage({
     reset,
     modo,
     expired,
+    saiu,
   } = await searchParams;
 
   // Se o usuario clicou num link de cadastro (?signup_token=...), valida o token
@@ -90,6 +92,7 @@ export default async function LoginPage({
         googleError={googleError}
         passwordReset={reset === "ok"}
         sessionExpired={expired === "1"}
+        leftSpace={saiu === "conta" ? "account" : saiu === "espaco" ? "space" : undefined}
       />
     </PublicAuthShell>
   );

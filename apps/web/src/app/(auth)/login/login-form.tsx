@@ -44,6 +44,8 @@ interface LoginFormProps {
   /** Voltou da troca de senha (`?reset=ok`). */
   passwordReset?: boolean;
   sessionExpired?: boolean;
+  /** Saiu do espaco pelo menu da conta: "account" quando o login foi excluido. */
+  leftSpace?: "space" | "account";
   /** Com o cadastro na mesma tela: "Criar conta grátis" troca a aba em vez de ir para a landing. */
   onCreateAccount?: () => void;
 }
@@ -67,6 +69,7 @@ export function LoginForm({
   googleError,
   passwordReset = false,
   sessionExpired = false,
+  leftSpace,
   onCreateAccount,
 }: LoginFormProps) {
   const router = useAppRouter();
@@ -528,6 +531,16 @@ export function LoginForm({
           <Link href="/#cadastro" className="font-semibold underline underline-offset-4">
             Solicitar novo link na página inicial
           </Link>
+        </div>
+      ) : null}
+
+      {leftSpace ? (
+        <div
+          role="status"
+          data-testid="left-space"
+          className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-foreground"
+        >
+          {leftSpace === "account" ? "Você saiu do espaço e seu login foi excluído." : "Você saiu do espaço."}
         </div>
       ) : null}
 
