@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-2 (2026-12-15)
+
+Desde v2026.12.15.
+
+### Correções
+
+- log: pedido de ação montado por robô vira aviso numa linha só
+
 ## 2026.12.15 (2026-12-15)
 
 Desde v2026.12.10.
