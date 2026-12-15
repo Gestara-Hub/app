@@ -34,7 +34,7 @@ export function AuthPanel({
   passwordReset?: boolean;
   /** Veio da saida automatica: a sessao venceu (25/11/2026). */
   sessionExpired?: boolean;
-  /** Saiu do espaco pelo menu da conta (`?saiu=`): "account" quando o login foi excluido. */
+  /** Removeu o proprio acesso em Seguranca (`?saiu=`): "account" quando o login foi excluido. */
   leftSpace?: "space" | "account";
   /** Titulo e subtitulo dentro do painel (a variacao pode mostrar fora). */
   showTitle?: boolean;

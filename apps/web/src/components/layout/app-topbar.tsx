@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import { toast } from "@/lib/toast";
 import type { UserProfile } from "@gestarahub/contracts";
-import { AtSign, Building2, Check, CircleHelp, DoorOpen, FileText, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
+import { AtSign, Building2, Check, CircleHelp, FileText, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import { resetAnalytics } from "@/lib/analytics";
 import { startNavigationProgress } from "@/lib/unsaved-changes";
 import { userInitials } from "@/lib/session";
 import { userProfileLabel } from "@/lib/labels";
-import { AccessEmailDialog, LeaveSpaceDialog, TwoFactorDialog, useCurrentUser, useGoogleOnlyAccount } from "@/features/auth";
+import { AccessEmailDialog, LeaveSpaceDialog, TwoFactorDialog, useCanLeaveSpace, useCurrentUser, useGoogleOnlyAccount } from "@/features/auth";
 import { useOrganization, useUnit } from "@/features/settings";
 import { DEMO_USERS, isDemoOrganization, isDemoSpace } from "@/lib/demo";
 import { settingsService } from "@/services/settings/settingsService";
@@ -39,8 +39,13 @@ import { onOpenReleaseNotes, ReleaseNotesSheet, useUnseenRelease } from "@/featu
 export function AppTopbar() {
   const team = useTeamWords();
   const user = useCurrentUser();
-  // Conta so do Google: senha e duas etapas ficam no Google, sem Seguranca aqui.
+  // Conta so do Google: senha e duas etapas ficam no Google. Seguranca aparece
+  // so para quem pode remover o proprio acesso, que fica no fim dela; a consulta
+  // roda quando o menu abre.
   const googleOnly = useGoogleOnlyAccount();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const canLeave = useCanLeaveSpace(googleOnly && menuOpen && !isDemoSpace(user.organizationId));
+  const showSecurity = !googleOnly || canLeave;
   const { data: unit } = useUnit();
   const { data: organization, isError: orgError } = useOrganization();
   const router = useAppRouter();
@@ -101,7 +106,7 @@ export function AppTopbar() {
         </Button>
         */}
         <RemindersBell />
-        <DropdownMenu>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -149,24 +154,17 @@ export function AppTopbar() {
               <SlidersHorizontal className="size-4" />
               <span>Preferências</span>
             </DropdownMenuItem>
-            {googleOnly ? null : (
+            {showSecurity ? (
               <DropdownMenuItem onSelect={() => setSecurityOpen(true)} className="cursor-pointer">
                 <ShieldCheck className="size-4" />
                 <span>Segurança</span>
               </DropdownMenuItem>
-            )}
+            ) : null}
             {/* Tambem para quem entra pelo Google: confirma com um codigo no Gmail. */}
             <DropdownMenuItem onSelect={() => setAccessEmailOpen(true)} className="cursor-pointer">
               <AtSign className="size-4" />
               <span>E-mail de acesso</span>
             </DropdownMenuItem>
-            {/* Zona de perigo etapa 2 (doc product/24 §8.2): fora da demonstracao. */}
-            {isDemoSpace(user.organizationId) ? null : (
-              <DropdownMenuItem onSelect={() => setLeaveOpen(true)} className="cursor-pointer">
-                <DoorOpen className="size-4" />
-                <span>Sair deste espaço</span>
-              </DropdownMenuItem>
-            )}
             <DropdownMenuSeparator />
             {/* Ajuda e o Fale com a gente num item so: o painel de Ajuda termina
                 com falar com a gente, relatar problema e sugerir melhoria. */}
@@ -247,7 +245,19 @@ export function AppTopbar() {
       </div>
     </header>
     <UserPreferencesDialog open={preferencesOpen} onOpenChange={setPreferencesOpen} />
-    {googleOnly ? null : <TwoFactorDialog open={securityOpen} onOpenChange={setSecurityOpen} />}
+    <TwoFactorDialog
+      open={securityOpen}
+      onOpenChange={setSecurityOpen}
+      // "Remover meu acesso" (doc product/24 §8.2): fora da demonstracao.
+      onLeaveSpace={
+        isDemoSpace(user.organizationId)
+          ? undefined
+          : () => {
+              setSecurityOpen(false);
+              setLeaveOpen(true);
+            }
+      }
+    />
     <AccessEmailDialog open={accessEmailOpen} onOpenChange={setAccessEmailOpen} />
     <LeaveSpaceDialog open={leaveOpen} onOpenChange={setLeaveOpen} />
     <ReleaseNotesSheet open={releaseNotesOpen} onOpenChange={setReleaseNotesOpen} onSeen={markReleaseSeen} />

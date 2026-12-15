@@ -235,7 +235,7 @@ Conforme a regra de atualização jurídica em lote ([`27-juridico-termos-e-iden
 
 A versão automática da §7 tem três travas: a API do Asaas só apaga subconta não-BaaS com menos de 48 horas e sem login (e pede IP fixo), a lei manda guardar o financeiro por 5 anos (exclusão é anonimizar, tabela por tabela) e o volume é baixo. Decisão: o app faz na hora tudo o que é seguro e reversível; o que mexe no Asaas ou apaga dado de vez vira **pedido** que o proprietário do GestaraHub conclui no painel admin.
 
-**Onde:** cartão "Zona de perigo" no fim da aba Geral de Configurações, só para o dono (borda vermelha). Quem não é dono tem "Sair deste espaço" no menu da conta.
+**Onde:** cartão "Zona de perigo" no fim da aba Geral de Configurações, só para o dono (borda vermelha). Quem não é o único dono tem "Remover meu acesso" no fim de Segurança, no menu da conta.
 
 ### 8.1. Encerrar conta de recebimento (dono, espaço com conta)
 - A tela mostra o saldo no Asaas e as cobranças online em aberto. Saldo maior que zero trava o botão ("Saque o saldo antes", link para Recebimentos online).
@@ -244,9 +244,10 @@ A versão automática da §7 tem três travas: a API do Asaas só apaga subconta
 - Painel admin: lista de pedidos; a equipe encerra no Asaas e marca "Encerrada" (o dono vê em Configurações; e-mail ao dono fica para depois).
 - **Como ficou (14/12/2026):** cartão `DangerZoneCard` (`features/settings`) no fim da aba Geral, só o dono e só com conta aberta ou pedido. A gaveta `GatewayClosureDrawer` (`features/online-payments`) mostra saldo, a liberar e cobranças online em aberto, e trava com saldo, valor a liberar, contestação ou estorno em andamento ou saldo sem resposta do Asaas. O código é o do saque (`MoneyOutKind` "account_close"). `requestGatewayClosureAction` (`services/onlinePayments/closureActions.ts`) confere tudo de novo, cancela as cobranças online em aberto no Asaas e no banco, desliga a cobrança online e grava `settings.onlinePayments.closure` (`requested`, data e quem pediu), com registro na Auditoria. "Habilitar cobranças online" fica travado no servidor e na tela enquanto houver `closure`; "Desistir" (`cancelGatewayClosureAction`) tira o pedido e a cobrança segue desligada. No painel: cartão "Encerramentos de conta pedidos" na tela inicial, filtro "Encerramento de conta pedido" em Espaços e, na aba Recebimentos online do espaço, "Marcar encerrada" e "Cancelar pedido" (`platform.set_gateway_closure`, migração 122: `closed` apaga a chave da subconta; Auditoria do espaço e do painel). Ainda não: o e-mail ao dono quando a equipe marca encerrada.
 
-### 8.2. Sair deste espaço (quem não é dono)
+### 8.2. Remover meu acesso (antes "Sair deste espaço")
 - Inativa o próprio acesso no espaço e avisa o dono. Sem outro espaço, o login é excluído (LGPD). O dono só sai se houver outro dono ativo.
 - **Como ficou (14/12/2026):** "Sair deste espaço" no menu da conta (fora da demonstração), gaveta `LeaveSpaceDialog` (`features/auth`), confirmação digitando SAIR. `leaveSpaceAction` (`services/users/leaveSpaceActions.ts`): recusa o único proprietário ativo; inativa o usuário e revoga convites pendentes; sem outra linha ativa do mesmo login em outro espaço, exclui o login no Auth (`auth.admin.deleteUser`: sessões, fatores e códigos caem em cascata e `users.auth_user_id` vira nulo); registra na Auditoria ("saiu do espaço e excluiu o login"); avisa os proprietários ativos por e-mail (`sendSpaceNoticeEmail`); encerra a sessão e leva ao login com o aviso (`?saiu=conta` ou `?saiu=espaco`). O nome e o e-mail ficam no usuário inativo, como dado do espaço (controlador), para o histórico.
+- **Ajuste (15/12/2026):** virou "Remover meu acesso", no fim da gaveta Segurança (`TwoFactorDialog`, `onLeaveSpace`), e saiu do menu da conta: ali ficavam dois "Sair" e a opção aparecia até para o único proprietário. Agora ele não a vê (`useCanLeaveSpace`, que lê `getLeaveSpaceInfoAction`; o servidor continua recusando). Confirmação digitando REMOVER. Conta só do Google não tinha Segurança no menu; passa a ter quando pode remover o acesso. Teste: `services/users/__tests__/leaveSpace.db.test.ts`.
 
 ### 8.3. Excluir o espaço (dono)
 - Conferência na tela: renovação do plano pago cancelada na confirmação (vale até o fim do período pago, sem reembolso); conta de recebimento encerrada ou com encerramento pedido; "Baixar os dados do espaço" antes.
@@ -260,7 +261,7 @@ A versão automática da §7 tem três travas: a API do Asaas só apaga subconta
 
 ### 8.4. Ordem de construção
 1. Encerrar conta de recebimento + pedidos no painel.
-2. Sair deste espaço.
+2. Remover meu acesso (feito como "Sair deste espaço").
 3. Excluir o espaço com os 30 dias.
 4. "Excluir de vez" no painel (função de anonimização no banco). Feito em 14/12/2026, como as outras três.
 
