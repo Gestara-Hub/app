@@ -41,6 +41,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "announcement.restore": "Restaurou um comunicado",
   "support.reply": "Respondeu uma conversa do suporte",
   "support.note": "Escreveu uma nota interna no suporte",
+  "support.team_message": "Enviou uma mensagem da equipe ao dono",
   "support.resolve": "Encerrou uma conversa do suporte",
   "support.reopen": "Reabriu uma conversa do suporte",
   "support.mark_urgent": "Marcou uma conversa como urgente",

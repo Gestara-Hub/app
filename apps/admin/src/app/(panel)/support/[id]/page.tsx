@@ -172,7 +172,11 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
                 <CardContent className="space-y-1.5 text-sm">
                   <p>
                     <span className="text-muted-foreground">Tela: </span>
-                    <span className="break-all font-mono text-[11px]">{thread.originScreen ?? "—"}</span>
+                    {thread.originScreen === "team_message" ? (
+                      <span>Aberta pela equipe (Mensagem da equipe)</span>
+                    ) : (
+                      <span className="break-all font-mono text-[11px]">{thread.originScreen ?? "—"}</span>
+                    )}
                   </p>
                   <p>
                     <span className="text-muted-foreground">Código do erro: </span>

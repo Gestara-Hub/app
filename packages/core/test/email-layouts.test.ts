@@ -5,6 +5,8 @@ import {
   renderBrandEmailLayout,
   renderOpsAlertEmail,
   renderSupportConversationEmail,
+  renderTeamMessageEmail,
+  fillTeamMessagePlaceholders,
 } from "../src/email-layouts.ts";
 
 describe("layouts compartilhados de e-mail", () => {
@@ -63,5 +65,32 @@ describe("layouts compartilhados de e-mail", () => {
     assert.match(html, /GH-104/);
     assert.match(html, /Pix não caiu/);
     assert.match(html, /Abrir fila no painel/);
+  });
+
+  it("renderTeamMessageEmail vira carta: parágrafos, assinatura, protocolo e conteúdo escapado", () => {
+    const html = renderTeamMessageEmail({
+      subject: "Obrigado <por> criar seu espaço",
+      body: "Oi, Ana, tudo bem?\n\nVi que você criou o espaço.\nPosso ajudar? <script>",
+      senderName: "Marcello",
+      protocol: "GH-210",
+      appUrl: "https://gestarahub.com.br",
+      icon: { hostedIconUrl: "https://gestarahub.com.br/email-icon.png?v=6" },
+    });
+    assert.equal((html.match(/<p style="margin:0 0 16px 0;/g) ?? []).length, 2);
+    assert.match(html, /Vi que você criou o espaço\.<br \/>Posso ajudar\? &lt;script&gt;/);
+    assert.doesNotMatch(html, /<script>/);
+    assert.match(html, /Obrigado &lt;por&gt; criar seu espaço/);
+    assert.match(html, /Marcello<\/p>/);
+    assert.match(html, /Equipe GestaraHub/);
+    assert.match(html, /Protocolo GH-210/);
+    assert.match(html, /Fale com a gente/);
+    assert.match(html, /CNPJ 45\.160\.928\/0001-71/);
+  });
+
+  it("fillTeamMessagePlaceholders troca {nome} e {espaco}/{espaço}", () => {
+    assert.equal(
+      fillTeamMessagePlaceholders("Oi, {nome}! O {espaço} e o {Espaco} estão prontos.", { firstName: "Ana", spaceName: "Studio X" }),
+      "Oi, Ana! O Studio X e o Studio X estão prontos.",
+    );
   });
 });

@@ -44,6 +44,11 @@ export const inviteSchema = z.object({
 
 export const threadNoteSchema = z.object({ threadId: z.string(), body: z.string().trim().min(1, "Escreva a nota.").max(4000, "Use no máximo 4000 caracteres.") });
 export const spaceNoteSchema = z.object({ spaceId: z.string(), body: z.string().trim().min(1, "Escreva a anotação.").max(2000, "Use no máximo 2000 caracteres.") });
+export const teamMessageSchema = z.object({
+  spaceId: z.string(),
+  subject: z.string().trim().min(1, "Informe o assunto.").max(120, "Use no máximo 120 caracteres."),
+  body: z.string().trim().min(1, "Escreva a mensagem.").max(4000, "Use no máximo 4000 caracteres."),
+});
 export const replySchema = z.object({ threadId: z.string(), body: z.string().trim().min(1, "Escreva a mensagem.").max(4000, "Use no máximo 4000 caracteres.") });
 export const macroSchema = z.object({
   id: z.string().optional(),

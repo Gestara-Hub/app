@@ -166,6 +166,8 @@ export async function spaceTotals(): Promise<{ total: number; paid: number; inac
 
 export interface SpaceDetail extends SpaceRow {
   ownerEmail: string | null;
+  /** public.users.id do dono: a conversa da "Mensagem da equipe" fica ligada a ele. */
+  ownerUserId: string | null;
   termsAcceptedAt: Date | null;
   termsVersion: string | null;
   segment: string | null;
@@ -186,6 +188,7 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
   const [row] = await sql()<
     (DbRow & {
       owner_email: string | null;
+      owner_user_id: string | null;
       terms_accepted_at: Date | null;
       terms_version: string | null;
       segment: string | null;
@@ -210,7 +213,7 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
     select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at, o.segment, o.settings,
            o.gateway_provider, o.gateway_status, o.gateway_fees_synced_at,
            o.deletion_requested_at, o.deletion_purge_after, o.deletion_requested_by,
-           w.owner_name, w.owner_email, w.terms_accepted_at, w.terms_version,
+           w.owner_name, w.owner_email, w.owner_user_id, w.terms_accepted_at, w.terms_version,
            s.students_active, s.students_total, s.classes_active, s.teachers_active, s.users_active, s.charges_open, s.charges_open_cents, s.last_attendance_at,
            a.last_sign_in_at,
            (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h,
@@ -225,6 +228,7 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
   return {
     ...toSpace(row),
     ownerEmail: row.owner_email,
+    ownerUserId: row.owner_user_id,
     termsAcceptedAt: row.terms_accepted_at,
     termsVersion: row.terms_version,
     segment: row.segment,

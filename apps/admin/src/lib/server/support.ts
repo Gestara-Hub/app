@@ -168,6 +168,35 @@ export async function addStaffReply(input: { threadId: string; adminId: string; 
   });
 }
 
+/**
+ * Mensagem da equipe (15/12/2026): a equipe comeca a conversa. Abre uma
+ * conversa de duvida ja "aguardando o cliente", com a mensagem como primeira
+ * resposta nossa; o dono ve em "Fale com a gente" (nao lida) e responde por la.
+ */
+export async function openTeamMessageThread(input: {
+  organizationId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  planTier: string | null;
+  subject: string;
+  body: string;
+  adminId: string;
+  adminName: string;
+}): Promise<{ id: string; number: number }> {
+  return sql().begin(async (tx) => {
+    const [thread] = await tx<{ id: string; number: number }[]>`
+      insert into platform.support_threads
+        (organization_id, user_id, user_name, user_email, subject, status, kind, plan_tier, origin_screen, first_reply_at)
+      values (${input.organizationId}, ${input.userId}, ${input.userName}, ${input.userEmail}, ${input.subject},
+              'waiting_customer', 'question', ${input.planTier}, 'team_message', now())
+      returning id, number`;
+    await tx`insert into platform.support_messages (thread_id, author, staff_admin_id, staff_name, body)
+             values (${thread.id}, 'staff', ${input.adminId}, ${input.adminName}, ${input.body})`;
+    return thread;
+  });
+}
+
 export async function addInternalNote(input: { threadId: string; adminId: string; adminName: string; body: string }): Promise<void> {
   await sql()`insert into platform.support_messages (thread_id, author, staff_admin_id, staff_name, body, internal)
               values (${input.threadId}, 'staff', ${input.adminId}, ${input.adminName}, ${input.body}, true)`;

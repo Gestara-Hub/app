@@ -28,6 +28,8 @@ export interface OutgoingEmail {
   text: string;
   html?: string | ((icon: EmailIconState) => string);
   replyTo?: string;
+  /** Remetente proprio (Mensagem da equipe: "Nome · GestaraHub" <suporte@>); sem ele, o padrao do ambiente. */
+  from?: { email: string; name: string };
 }
 
 let cachedIconBase64: string | null | undefined;
@@ -88,7 +90,7 @@ export async function sendEmail(mail: OutgoingEmail): Promise<boolean> {
 
   const result = await sendSesEmail({
     credentials,
-    from: emailSenderFromEnv(env),
+    from: mail.from ?? emailSenderFromEnv(env),
     to: [mail.to],
     ...(mail.replyTo ? { replyTo: [{ email: mail.replyTo }] } : {}),
     subject: mail.subject,

@@ -1,10 +1,11 @@
 /**
  * Layouts HTML dos e-mails do GestaraHub (web e painel admin).
  *
- * Tres familias visuais, cada uma para um papel:
+ * Quatro familias visuais, cada uma para um papel:
  * 1. `renderBrandEmailLayout` — marca/conta/seguranca (topo escuro, CTA azul).
  * 2. `renderSupportConversationEmail` — atendimento ao cliente (topo claro, foco na resposta).
  * 3. `renderOpsAlertEmail` — operacao interna (card compacto com badge de prioridade e lista).
+ * 4. `renderTeamMessageEmail` — mensagem da equipe (carta assinada, sem caixas nem botao grande).
  */
 
 export const GESTARAHUB_COMPANY = {
@@ -541,4 +542,134 @@ export function renderOpsAlertEmail({
   </table>
 </body>
 </html>`;
+}
+
+/** Paragrafos de uma carta: linha em branco separa paragrafos; quebra simples vira `<br />`. */
+function letterParagraphsHtml(text: string): string {
+  return text
+    .trim()
+    .split(/\r?\n\s*\r?\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map(
+      (paragraph) =>
+        `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.7;color:#1e293b;">${formatEmailParagraphsHtml(paragraph)}</p>`,
+    )
+    .join("\n              ");
+}
+
+/**
+ * Familia 4: mensagem da equipe (15/12/2026). Carta escrita por uma pessoa da
+ * equipe para o dono de um espaco (agradecer, oferecer ajuda, avisar algo
+ * pessoalmente): mesma barra e marca, texto corrido sem caixas nem botao
+ * grande, assinatura de quem escreveu e o caminho para responder. Abre uma
+ * conversa do suporte; o protocolo vai no rodape.
+ */
+export function renderTeamMessageEmail({
+  subject,
+  body,
+  senderName,
+  protocol,
+  appUrl,
+  icon,
+  company = GESTARAHUB_COMPANY,
+}: {
+  subject: string;
+  /** Texto da carta, ja com a saudacao; linha em branco separa paragrafos. */
+  body: string;
+  senderName: string;
+  protocol: string;
+  appUrl: string;
+  icon?: EmailIconState;
+  company?: EmailCompanyInfo;
+}): string {
+  const iconMarkup = renderBrandIconHtml({ icon, size: 28 });
+  const safeSubject = escapeEmailHtml(subject);
+  const safeSender = escapeEmailHtml(senderName);
+  const safeProtocol = escapeEmailHtml(protocol);
+  const safeAppUrl = escapeEmailHtml(appUrl);
+  const previewSnippet = escapeEmailHtml(body.trim().replace(/\s+/g, " ").slice(0, 140));
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeSubject}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f9;font-family:${FONT_STACK};color:#0f172a;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${previewSnippet}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,0.04);">
+          <tr>
+            <td style="height:4px;background:${BRAND_GRADIENT};font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+
+          <!-- Marca -->
+          <tr>
+            <td style="padding:24px 36px 0 36px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">${iconMarkup}</td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:16px;letter-spacing:-0.02em;color:#0f172a;"><span style="font-weight:400;">Gestara</span><span style="font-weight:800;">Hub</span></span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Carta -->
+          <tr>
+            <td style="padding:28px 36px 8px 36px;">
+              ${letterParagraphsHtml(body)}
+            </td>
+          </tr>
+
+          <!-- Assinatura -->
+          <tr>
+            <td style="padding:0 36px 28px 36px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="border-left:3px solid #25b4b8;">
+                <tr>
+                  <td style="padding:2px 0 2px 14px;">
+                    <p style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">${safeSender}</p>
+                    <p style="margin:2px 0 0 0;font-size:13px;color:#64748b;">Equipe GestaraHub</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Como responder -->
+          <tr>
+            <td style="padding:0 36px 28px 36px;">
+              <p style="margin:0;padding-top:16px;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.6;color:#64748b;">
+                Para responder, é só responder este e-mail. Se preferir, <a href="${safeAppUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">abra o GestaraHub</a> e use <strong style="color:#334155;">Fale com a gente</strong> no menu do seu usuário.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Rodape -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 36px;font-size:12px;line-height:1.6;color:#94a3b8;">
+              GestaraHub · Protocolo ${safeProtocol}
+              <p style="margin:8px 0 0 0;color:#94a3b8;">${escapeEmailHtml(company.name)} · CNPJ ${escapeEmailHtml(company.cnpj)}<br />${escapeEmailHtml(company.address)}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+/**
+ * Troca `{nome}` pelo primeiro nome e `{espaco}` (ou `{espaço}`) pelo nome do
+ * espaco, para reaproveitar o mesmo texto com outros clientes.
+ */
+export function fillTeamMessagePlaceholders(text: string, values: { firstName: string; spaceName: string }): string {
+  return text.replace(/\{nome\}/gi, values.firstName).replace(/\{espa[cç]o\}/gi, values.spaceName);
 }
