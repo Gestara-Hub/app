@@ -18,6 +18,11 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.15-2",
+    date: "2026-12-15",
+    items: [{ text: "Melhorias internas de estabilidade." }],
+  },
+  {
     version: "2026.12.15",
     date: "2026-12-15",
     items: [
