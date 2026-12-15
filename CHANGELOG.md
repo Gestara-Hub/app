@@ -12,7 +12,12 @@ Desde v2026.12.15-3.
 
 ### Correções
 
+- settings: baixar dados e desfazer exclusão do espaço voltam a funcionar
 - admin: trocar de aba não empilha histórico
+
+### Documentação
+
+- proposta dos e-mails automáticos de ativação e CI em pendências
 
 ## 2026.12.15-3 (2026-12-15)
 
