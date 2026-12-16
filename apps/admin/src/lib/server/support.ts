@@ -171,9 +171,9 @@ export async function addStaffReply(input: { threadId: string; adminId: string; 
 /**
  * Mensagem da equipe (15/12/2026): a equipe comeca a conversa. Abre uma
  * conversa de duvida ja "aguardando o cliente", com a mensagem como primeira
- * resposta nossa; o dono ve em "Fale com a gente" (nao lida) e responde por la.
+ * resposta nossa; a pessoa ve em "Fale com a gente" (nao lida) e responde por la.
  */
-export async function openTeamMessageThread(input: {
+export interface TeamMessageThreadInput {
   organizationId: string;
   userId: string;
   userName: string;
@@ -183,17 +183,24 @@ export async function openTeamMessageThread(input: {
   body: string;
   adminId: string;
   adminName: string;
-}): Promise<{ id: string; number: number }> {
+}
+
+/** Uma conversa por pessoa, na ordem pedida; ou abre todas, ou nenhuma. */
+export async function openTeamMessageThreads(inputs: TeamMessageThreadInput[]): Promise<{ id: string; number: number }[]> {
   return sql().begin(async (tx) => {
-    const [thread] = await tx<{ id: string; number: number }[]>`
-      insert into platform.support_threads
-        (organization_id, user_id, user_name, user_email, subject, status, kind, plan_tier, origin_screen, first_reply_at)
-      values (${input.organizationId}, ${input.userId}, ${input.userName}, ${input.userEmail}, ${input.subject},
-              'waiting_customer', 'question', ${input.planTier}, 'team_message', now())
-      returning id, number`;
-    await tx`insert into platform.support_messages (thread_id, author, staff_admin_id, staff_name, body)
-             values (${thread.id}, 'staff', ${input.adminId}, ${input.adminName}, ${input.body})`;
-    return thread;
+    const threads: { id: string; number: number }[] = [];
+    for (const input of inputs) {
+      const [thread] = await tx<{ id: string; number: number }[]>`
+        insert into platform.support_threads
+          (organization_id, user_id, user_name, user_email, subject, status, kind, plan_tier, origin_screen, first_reply_at)
+        values (${input.organizationId}, ${input.userId}, ${input.userName}, ${input.userEmail}, ${input.subject},
+                'waiting_customer', 'question', ${input.planTier}, 'team_message', now())
+        returning id, number`;
+      await tx`insert into platform.support_messages (thread_id, author, staff_admin_id, staff_name, body)
+               values (${thread.id}, 'staff', ${input.adminId}, ${input.adminName}, ${input.body})`;
+      threads.push(thread);
+    }
+    return threads;
   });
 }
 
@@ -234,7 +241,7 @@ export async function setThreadUrgent(threadId: string, urgent: boolean): Promis
 
 /**
  * Textos prontos (15/12/2026): resposta numa conversa (`support_reply`) ou
- * carta da "Mensagem ao dono" (`team_message`, com assunto). Os padrao vem da
+ * carta da "Mensagem da equipe" (`team_message`, com assunto). Os padrao vem da
  * migracao 127 e o banco recusa editar ou excluir (so duplicar).
  */
 export type MacroKind = "support_reply" | "team_message";

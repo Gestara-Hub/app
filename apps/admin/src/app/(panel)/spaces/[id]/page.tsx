@@ -26,6 +26,7 @@ import { listEmails } from "@/lib/server/email-log";
 import { listErrors, listWebhooks } from "@/lib/server/health";
 import { getSpace, listPlanEvents, listPlatformInvoices, listSpaceNotes } from "@/lib/server/spaces";
 import { listMacros, listThreads } from "@/lib/server/support";
+import { listTeamMessageRecipients } from "@/lib/server/team-message";
 import { sql } from "@/lib/server/db";
 import { brasiliaDay } from "@/lib/sla";
 import { AREA_LABEL, MODEL_LABEL, TIER_LABEL, planName, planSituation } from "@/lib/space-plan";
@@ -447,10 +448,11 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
   const spaceId = space.id;
   // Mensagem da equipe: so com dono ativo e fora da exclusao.
   const canMessage = canReply && Boolean(space.ownerUserId && space.ownerEmail) && space.status !== "deletion_scheduled" && space.status !== "deleted";
-  const [{ rows }, notes, macros] = await Promise.all([
+  const [{ rows }, notes, macros, recipients] = await Promise.all([
     listThreads({ filter: "all", organizationId: spaceId, page: 1 }),
     listSpaceNotes(spaceId),
     canMessage ? listMacros("team_message") : Promise.resolve([]),
+    canMessage ? listTeamMessageRecipients(spaceId, space.ownerUserId) : Promise.resolve([]),
   ]);
   const mine = rows;
   return (
@@ -461,7 +463,7 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
           {canMessage ? (
             <TeamMessageForm
               spaceId={spaceId}
-              ownerName={space.ownerName ?? space.ownerEmail ?? "o dono"}
+              recipients={recipients.map((r) => ({ userId: r.userId, name: r.name, profile: r.profile }))}
               macros={macros.map((m) => ({ id: m.id, title: m.title, subject: m.subject, body: m.body }))}
             />
           ) : null}
@@ -480,6 +482,7 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
                   {thread.urgent ? <UrgentBadge /> : null}
                 </span>
               </div>
+              <p className="mt-1 break-words text-sm text-muted-foreground">Com {thread.userName}</p>
             </ListRow>
           ))}
         </ListContainer>

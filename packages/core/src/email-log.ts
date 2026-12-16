@@ -16,7 +16,7 @@ export const EMAIL_KINDS = {
   plan_notice: { label: "Aviso do plano ou da conta" },
   space_notice: { label: "Aviso do espaço" },
   event_ticket: { label: "Ingresso de evento" },
-  team_message: { label: "Mensagem ao dono" },
+  team_message: { label: "Mensagem da equipe" },
   activation_tip: { label: "Dica automática de início" },
   support_reply: { label: "Resposta do suporte" },
   support_notice: { label: "Aviso de chamado à equipe", internal: true },

@@ -41,7 +41,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "announcement.restore": "Restaurou um comunicado",
   "support.reply": "Respondeu uma conversa do suporte",
   "support.note": "Escreveu uma nota interna no suporte",
-  "support.team_message": "Enviou uma mensagem da equipe ao dono",
+  "support.team_message": "Enviou uma mensagem da equipe",
   "space.activation_stop": "Parou os e-mails automáticos de um espaço",
   "space.activation_resume": "Voltou a permitir os e-mails automáticos de um espaço",
   "settings.activation_on": "Ligou os e-mails automáticos de início",
