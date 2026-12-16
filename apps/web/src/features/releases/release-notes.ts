@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.16-2",
+    date: "2026-12-16",
+    items: [
+      { text: "Aviso no sino e por e-mail quando um saque não sai." },
+      { text: "Aviso quando um estorno é negado, e dá para pedir de novo." },
+      { text: "Link para os detalhes do plano na janela de pagamento." },
+    ],
+  },
+  {
     version: "2026.12.16",
     date: "2026-12-16",
     items: [

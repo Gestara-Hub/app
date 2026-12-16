@@ -2,6 +2,29 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.16-2 (2026-12-16)
+
+Desde v2026.12.16.
+
+### Documentação
+
+- pendencias: tira o que já foi feito e junta repetidos
+
+### Testes
+
+- e2e: atualiza os textos das mensagens, o histórico e os avisos do plano
+- web: corrige testes instáveis e datas fixas
+- admin: testes de banco do painel não enviam e-mail real
+
+### Novo
+
+- assinatura: link para os detalhes do plano na janela de pagamento
+- pagamento: avisa o dono de saque que falhou e estorno negado
+
+### Correções
+
+- mundo: gravação do espaço não mexe na exclusão agendada
+
 ## 2026.12.16 (2026-12-16)
 
 Desde v2026.12.15-8.
