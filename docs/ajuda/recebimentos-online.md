@@ -71,7 +71,7 @@ Guia: /online-payments
 + campo "Valor a transferir": Informe quanto quer sacar, ou use "Sacar tudo".
 + campo "Chave Pix de destino": Confirme a chave que vai receber.
 + botão "Transferir": Confirme o valor e a chave.
-Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em "Confirmar saque".
+Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em "Confirmar saque". Se o saque não sair, avisamos no sino e por e-mail, e o valor volta para o saldo.
 O saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.
 
 ## Encerrar a conta de recebimento

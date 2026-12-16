@@ -31,6 +31,7 @@ import {
 import { safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
+import { recordRefundDenied } from "@/services/onlinePayments/moneyOutFailures";
 import { recordTransferOutcome, type AsaasTransferWebhook } from "@/services/onlinePayments/transferWebhook";
 
 export async function POST(req: Request) {
@@ -238,6 +239,18 @@ async function handleEvent(
     return organizationId
       ? { status: "processed", organizationId, outcome: "pagamento de aluno: estorno parcial (Auditoria)" }
       : { status: "ignored", outcome: `${event}: pagamento não encontrado` };
+  }
+
+  // Estorno negado (16/12/2026): sai de "em andamento" e o dono fica sabendo. O
+  // Asaas confirma antes que o pagamento segue pago (aviso atrasado de um estorno
+  // que depois foi aceito nao desfaz nada).
+  if (event === "PAYMENT_REFUND_DENIED") {
+    const verification = await verifyGatewayPaymentForWebhook(admin, payment);
+    if (!verification.ok) return { status: "ignored", outcome: `estorno negado, mas o pagamento está ${verification.status} no Asaas` };
+    const organizationId = await recordRefundDenied(admin, payment.id);
+    return organizationId
+      ? { status: "processed", organizationId, outcome: "pagamento de aluno: estorno negado (dono avisado)" }
+      : { status: "ignored", outcome: `${event}: sem estorno em andamento` };
   }
 
   // Estorno e contestacao (doc product/25, urgencia): o app grava o aviso no pagamento

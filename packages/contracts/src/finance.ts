@@ -392,6 +392,23 @@ export interface OnlinePaymentSettings {
   apiKeyStatus?: GatewayApiKeyStatus;
   /** Encerramento pedido ou feito: a cobranca online nao liga de novo. */
   closure?: GatewayClosure;
+  /** Saques e estornos que nao sairam (16/12/2026): so o servidor grava; o sino avisa por 7 dias. */
+  moneyOutFailures?: MoneyOutFailure[];
+}
+
+/** Dinheiro que o parceiro nao deixou sair: saque que falhou ou estorno negado. */
+export interface MoneyOutFailure {
+  /** Id do saque ou do pagamento no parceiro: o mesmo aviso nao entra duas vezes. */
+  id: string;
+  kind: "withdrawal" | "refund";
+  amountCents: number;
+  at: DateTimeISO;
+  /** Saque parado no parceiro: o valor ainda nao voltou para o saldo. */
+  blocked?: boolean;
+  /** Estorno: a cobranca do pagamento. */
+  chargeId?: Id;
+  /** Estorno: a cobranca ja tinha sido reaberta ou encerrada contando com a devolucao. */
+  chargeHandled?: boolean;
 }
 
 /**

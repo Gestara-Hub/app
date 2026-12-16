@@ -2901,7 +2901,7 @@
     "article": "Recebimentos online (Pix e cartão)",
     "title": "Retirada para o banco",
     "route": "/online-payments",
-    "text": "Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em \"Confirmar saque\".\nO saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.",
+    "text": "Depois, digite o código do aplicativo autenticador ou o que chegar no seu e-mail e toque em \"Confirmar saque\". Se o saque não sair, avisamos no sino e por e-mail, e o valor volta para o saldo.\nO saldo pode ser transferido para sua conta bancária em Recebimentos online. Há um número de retiradas grátis por mês e uma tarifa nas seguintes.",
     "guide": {
       "route": "/online-payments",
       "steps": [
