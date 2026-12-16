@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.15-5",
+    date: "2026-12-15",
+    items: [
+      { text: "Ajuda e Fale com a gente agora são itens separados no menu." },
+      { text: "E-mail de resposta da equipe abre direto a conversa." },
+    ],
+  },
+  {
     version: "2026.12.15-4",
     date: "2026-12-15",
     items: [

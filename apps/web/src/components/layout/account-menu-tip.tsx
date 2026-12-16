@@ -23,7 +23,7 @@ const COPY: Record<AccountMenuTipReason, { title: string; body: string }> = {
   },
   support: {
     title: "Resposta do suporte",
-    body: "Abra este menu e veja em Ajuda e suporte.",
+    body: "Abra este menu e toque em Fale com a gente.",
   },
   second_day: {
     title: "Sua conta fica aqui",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { hasSupportLink } from "@gestarahub/core/support-link";
 import { useRouteLoadingBar } from "@/components/layout/navigation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/features/auth";
@@ -41,6 +42,8 @@ export function Onboarding() {
   // O fechar das boas-vindas pode vir depois do "tour guiado" (mesmo clique):
   // a ref evita destacar o passo quando a pessoa escolheu o tour.
   const tourChosenRef = useRef(false);
+  // Chegou pelo botão do e-mail: o Fale com a gente abre sozinho, e as boas-vindas ficam para a próxima visita.
+  const [fromSupportLink] = useState(() => typeof window !== "undefined" && hasSupportLink(window.location.search));
 
   // "Rever o tour" na Ajuda do app.
   useEffect(() => onReplayTour(() => setTourOpen(true)), []);
@@ -83,7 +86,7 @@ export function Onboarding() {
   if (user.profile !== "owner" && user.profile !== "manager") return discovery;
 
   // So depois de a conta responder: em outro aparelho a marca vem de la (sem piscar).
-  const welcomeOpen = state.ready && !state.seen && !isComplete;
+  const welcomeOpen = state.ready && !state.seen && !isComplete && !fromSupportLink;
   const showChecklist = !isComplete;
 
   return (

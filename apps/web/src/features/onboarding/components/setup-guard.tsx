@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { setupPathFrom } from "@gestarahub/core/support-link";
 import { useAppRouter } from "@/lib/use-app-router";
 import { startNavigationProgress } from "@/lib/unsaved-changes";
 import { useCurrentUser } from "@/features/auth";
@@ -27,7 +28,7 @@ export function SetupGuard({ children }: { children: React.ReactNode }) {
       pathname !== "/setup"
     ) {
       startNavigationProgress({ immediate: true });
-      router.replace("/setup");
+      router.replace(setupPathFrom(window.location.search));
     }
   }, [isSuccess, user.profile, organization, pathname, router]);
 

@@ -197,6 +197,7 @@ async function notifyOwners(admin: Admin, organizationId: string, notice: { titl
     for (const owner of owners ?? []) {
       if (!owner.email) continue;
       const sent = await sendSpaceNoticeEmail({
+        organizationId,
         toEmail: String(owner.email),
         toName: String(owner.name ?? ""),
         title: notice.title,

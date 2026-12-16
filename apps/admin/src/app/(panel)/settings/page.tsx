@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { PLATFORM_FLAGS, type FeatureRolloutKey, type FeatureRolloutMode, type PlatformSwitchKey } from "@gestarahub/contracts";
+import { EMAIL_ICON_VERSION, hostedEmailAssetUrl } from "@gestarahub/core/email-layouts";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmSubmit } from "@/components/shared/confirm-submit";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { readActivationSettings } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
+import { getEnv } from "@/lib/server/env";
 import { readFlags, readPlatformLinks, readPlatformTexts, readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
+import { ActivationPreviews } from "./activation-previews";
 import { AddPilotForm } from "./add-pilot-form";
 import { PlatformLinkForm } from "./platform-link-form";
 import { PlatformTextForm } from "./platform-text-form";
-import { removePilotSpaceAction, setFlagAction, setRolloutModeAction, setSwitchAction } from "./actions";
+import { removePilotSpaceAction, setActivationEmailsAction, setFlagAction, setRolloutModeAction, setSwitchAction } from "./actions";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -56,14 +60,17 @@ const ROLLOUT_COPY: Record<FeatureRolloutKey, { label: string; description: stri
 const MODE_LABEL: Record<FeatureRolloutMode, string> = { off: "Ninguém", pilot: "Só piloto", all: "Todos" };
 
 export default async function SettingsPage() {
-  await requireAdmin("settings:manage");
-  const [switches, rollouts, links, flags, texts] = await Promise.all([
+  const { admin } = await requireAdmin("settings:manage");
+  const [switches, rollouts, links, flags, texts, activation] = await Promise.all([
     readSwitches(),
     readRollouts(),
     readPlatformLinks(),
     readFlags(),
     readPlatformTexts(),
+    readActivationSettings(),
   ]);
+  const webUrl = getEnv().WEB_APP_URL.replace(/\/+$/, "");
+  const senderName = (activation.enabled && activation.senderName) || admin.name.split(" ")[0];
 
   return (
     <>
@@ -185,6 +192,48 @@ export default async function SettingsPage() {
                 </section>
               );
             })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">E-mails automáticos de início</CardTitle>
+            <CardDescription>Ajuda a quem criou o espaço e parou antes da primeira matrícula.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <span className="break-words">Envio automático</span>
+                  <Badge variant={activation.enabled ? "secondary" : "outline"}>{activation.enabled ? "Ligado" : "Desligado"}</Badge>
+                </p>
+                <p className="break-words text-sm text-muted-foreground">
+                  {activation.enabled
+                    ? `Dia útil, às 9h, no máximo 2 por espaço. Assina ${senderName}.`
+                    : "Ninguém recebe. Ao ligar, só entram espaços novos, e quem ligar assina."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ActivationPreviews senderName={senderName} appUrl={webUrl} icon={{ hostedIconUrl: hostedEmailAssetUrl(webUrl, "email-icon.png", EMAIL_ICON_VERSION) }} />
+                <form action={setActivationEmailsAction}>
+                  <input type="hidden" name="enabled" value={activation.enabled ? "0" : "1"} />
+                  <ConfirmSubmit
+                    title={activation.enabled ? "Desligar os e-mails automáticos?" : "Ligar os e-mails automáticos?"}
+                    description={
+                      activation.enabled
+                        ? "Nenhum espaço recebe mais. O que já foi enviado continua registrado."
+                        : activation.since
+                          ? `Os envios saem assinados por ${admin.name.split(" ")[0]}, a partir do próximo dia útil às 9h.`
+                          : `Só espaços criados a partir de agora recebem. Os envios saem assinados por ${admin.name.split(" ")[0]}.`
+                    }
+                    confirmLabel={activation.enabled ? "Desligar" : "Ligar"}
+                    destructive={activation.enabled}
+                  >
+                    {activation.enabled ? "Desligar" : "Ligar"}
+                  </ConfirmSubmit>
+                </form>
+              </div>
+            </div>
           </CardContent>
         </Card>
 

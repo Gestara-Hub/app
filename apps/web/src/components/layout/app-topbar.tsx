@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import { toast } from "@/lib/toast";
 import type { UserProfile } from "@gestarahub/contracts";
-import { AtSign, Building2, Check, CircleHelp, FileText, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
+import { AtSign, Building2, Check, CircleHelp, FileText, LifeBuoy, Lock, LogOut, ShieldCheck, SlidersHorizontal, Sparkles, Users } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import { settingsService } from "@/services/settings/settingsService";
 import { UserPreferencesDialog } from "@/features/preferences";
 import { RemindersBell } from "@/features/dashboard";
 import { AccountMenuTip } from "./account-menu-tip";
-import { openHelp, useSupportUnread } from "@/features/support";
+import { openHelp, openSupport, useSupportUnread } from "@/features/support";
 import { onOpenReleaseNotes, ReleaseNotesSheet, useUnseenRelease } from "@/features/releases";
 
 export function AppTopbar() {
@@ -166,11 +166,14 @@ export function AppTopbar() {
               <span>E-mail de acesso</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            {/* Ajuda e o Fale com a gente num item so: o painel de Ajuda termina
-                com falar com a gente, relatar problema e sugerir melhoria. */}
+            {/* Separados (15/12/2026): Ajuda e o passo a passo das telas; Fale com a gente, a equipe. */}
             <DropdownMenuItem onSelect={() => openHelp()} className="cursor-pointer">
               <CircleHelp className="size-4" />
-              <span>Ajuda e suporte</span>
+              <span>Ajuda</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openSupport()} className="cursor-pointer">
+              <LifeBuoy className="size-4" />
+              <span>Fale com a gente</span>
               {supportUnread > 0 ? (
                 <span className="ml-auto rounded-full bg-destructive px-1.5 text-[10px] font-semibold leading-4 text-destructive-foreground">
                   {supportUnread}

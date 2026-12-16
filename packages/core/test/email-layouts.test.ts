@@ -41,7 +41,7 @@ describe("layouts compartilhados de e-mail", () => {
       protocol: "GH-104",
       threadSubject: "Dúvida <urgente>",
       replyBody: "Linha 1\nLinha 2 <script>",
-      appUrl: "https://gestarahub.com.br",
+      supportUrl: "https://gestarahub.com.br/dashboard?support=1",
       icon: { hostedIconUrl: "https://gestarahub.com.br/email-icon.png?v=6" },
     });
     assert.match(html, /GH-104/);
@@ -73,7 +73,7 @@ describe("layouts compartilhados de e-mail", () => {
       body: "Oi, Ana, tudo bem?\n\nVi que você criou o espaço.\nPosso ajudar? <script>",
       senderName: "Marcello",
       protocol: "GH-210",
-      appUrl: "https://gestarahub.com.br",
+      supportUrl: "https://gestarahub.com.br/dashboard?support=1",
       icon: { hostedIconUrl: "https://gestarahub.com.br/email-icon.png?v=6" },
     });
     assert.equal((html.match(/<p style="margin:0 0 16px 0;/g) ?? []).length, 2);
@@ -83,7 +83,7 @@ describe("layouts compartilhados de e-mail", () => {
     assert.match(html, /Marcello<\/p>/);
     assert.match(html, /Equipe GestaraHub/);
     assert.match(html, /Protocolo GH-210/);
-    assert.match(html, /Fale com a gente/);
+    assert.match(html, /escreva pelo Fale com a gente/);
     assert.match(html, /CNPJ 45\.160\.928\/0001-71/);
   });
 

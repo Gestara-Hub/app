@@ -150,7 +150,7 @@ Para entender um problema real, o suporte às vezes precisa ver a tela do client
 
 **No app dos clientes (`apps/web`):**
 
-- Botão "Fale com a gente" no painel de Ajuda ("Ajuda e suporte", no menu do usuário, desde 30/10/2026), na tela de Planos e no aviso de erro ("Algo deu errado. Código ABC123"), já com o código preenchido.
+- Botão "Fale com a gente" no menu do usuário (item próprio, separado de "Ajuda", desde 15/12/2026) e no fim do painel de Ajuda, na tela de Planos e no aviso de erro ("Algo deu errado. Código ABC123"), já com o código preenchido.
 - Janela lateral de conversa. O bot abre perguntando "Como posso ajudar?" com atalhos (dúvida de uso, problema ou erro, cobrança e plano, sugestão).
 - A conversa já sai com o contexto, sem a pessoa digitar: espaço, usuário, perfil, plano, área, tela de origem, versão do app e o código do erro.
 - Anexo de imagem (captura de tela), com limite de tamanho e tipo.

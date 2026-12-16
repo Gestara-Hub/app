@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
+import { resumeSpaceActivation, stopSpaceActivation } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/lib/server/spaces";
 import { fillTeamMessagePlaceholders, renderTeamMessageEmail } from "@gestarahub/core/email-layouts";
+import { supportLinkUrl } from "@gestarahub/core/support-link";
 import { formatProtocol } from "@gestarahub/core/support-protocol";
 import { platformTextDef } from "@gestarahub/contracts";
 import { teamMessageSchema } from "@/lib/form-schemas";
@@ -61,6 +63,20 @@ export async function deleteNoteAction(formData: FormData): Promise<void> {
   revalidatePath(`/spaces/${removed.organizationId}`);
 }
 
+/** "Parar automáticos" ou voltar a permitir, só neste espaço (doc product/33). */
+export async function setSpaceActivationAction(formData: FormData): Promise<void> {
+  const { admin } = await requireAdmin("support:reply");
+  const spaceId = z.string().min(1).max(64).safeParse(formData.get("spaceId"));
+  if (!spaceId.success) return;
+  const space = await getSpace(spaceId.data);
+  if (!space) return;
+  const stop = formData.get("stop") === "1";
+  if (stop) await stopSpaceActivation(space.id, admin.name);
+  else if (!(await resumeSpaceActivation(space.id))) return;
+  await recordAudit({ admin, action: stop ? "space.activation_stop" : "space.activation_resume", organizationId: space.id });
+  revalidatePath(`/spaces/${space.id}`);
+}
+
 /**
  * Mensagem da equipe (15/12/2026): carta de uma pessoa da equipe ao dono do
  * espaco. Abre uma conversa do suporte (o dono ve e responde em "Fale com a
@@ -98,22 +114,24 @@ export async function teamMessageAction(_prev: SpaceFormState, formData: FormDat
   });
 
   const protocol = formatProtocol(thread.number);
-  const appUrl = getEnv().WEB_APP_URL;
+  const supportUrl = supportLinkUrl(getEnv().WEB_APP_URL);
   const supportEmail =
     (await readPlatformTexts()).find((t) => t.def.key === "contact.support_email")?.value || platformTextDef("contact.support_email").defaultValue;
   const emailed = await sendEmail({
+    kind: "team_message",
+    organizationId: space.id,
     to: { email: space.ownerEmail, name: ownerName },
     from: { email: supportEmail, name: `${admin.name} · GestaraHub` },
     replyTo: supportEmail,
     subject,
-    html: (icon) => renderTeamMessageEmail({ subject, body, senderName: admin.name, protocol, appUrl, icon }),
+    html: (icon) => renderTeamMessageEmail({ subject, body, senderName: admin.name, protocol, supportUrl, icon }),
     text: [
       body,
       "",
       admin.name,
       "Equipe GestaraHub",
       "",
-      `Para responder, é só responder este e-mail ou abrir o GestaraHub (${appUrl}) e usar "Fale com a gente" no menu do seu usuário.`,
+      `Para responder, é só responder este e-mail ou escrever pelo Fale com a gente: ${supportUrl}`,
       `Protocolo ${protocol}`,
     ].join("\n"),
   });

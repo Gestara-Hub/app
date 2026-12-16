@@ -1,6 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildDigest } from "@/lib/digest";
+import { isCronAuthorized } from "@/lib/server/cron-auth";
 import { sendEmail } from "@/lib/server/email";
 import { getEnv } from "@/lib/server/env";
 import { sql } from "@/lib/server/db";
@@ -11,17 +11,8 @@ import { supportNotifyEmail } from "@/lib/server/support";
  * GET com `Authorization: Bearer <CRON_SECRET>`. Sem o segredo configurado ou
  * com segredo errado, recusa. Nao grava nada; so le e envia.
  */
-function authorized(request: NextRequest): boolean {
-  const secret = getEnv().CRON_SECRET;
-  if (!secret) return false;
-  const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  const a = Buffer.from(given);
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export async function GET(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!isCronAuthorized(request)) return NextResponse.json({ ok: false }, { status: 401 });
   const env = getEnv();
   const to = (await supportNotifyEmail()) ?? env.ADMIN_NOTIFY_EMAIL;
   const threads = await sql()<{ subject: string; organization_name: string; user_name: string; urgent: boolean; since: Date }[]>`
@@ -39,6 +30,7 @@ export async function GET(request: NextRequest) {
   if (!digest) return NextResponse.json({ ok: true, sent: false, reason: "nothing_waiting" });
   if (!to) return NextResponse.json({ ok: true, sent: false, reason: "no_recipient", waiting: threads.length });
   const sent = await sendEmail({
+    kind: "support_digest",
     to: { email: to },
     subject: digest.subject,
     text: digest.text,

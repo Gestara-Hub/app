@@ -81,6 +81,8 @@ export async function resetUserTwoFactor(input: { organizationId: string; userId
   const firstName = user.name.split(" ")[0] || user.name;
   const safeFirstName = escapeEmailHtml(firstName);
   const emailed = await sendEmail({
+    kind: "two_factor_reset",
+    organizationId: input.organizationId,
     to: { email: user.email, name: user.name },
     subject: "A verificação em duas etapas da sua conta foi reiniciada",
     html: (icon) =>

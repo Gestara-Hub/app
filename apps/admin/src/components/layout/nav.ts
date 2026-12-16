@@ -1,7 +1,7 @@
 import type { AdminPermission } from "@/lib/permissions";
 
 /** Nomes dos icones (a lista de componentes fica no menu, que e de cliente). */
-export type NavIconName = "Activity" | "Building2" | "CreditCard" | "LayoutDashboard" | "Scale" | "TrendingUp" | "LifeBuoy" | "Megaphone" | "MessageSquareText" | "ShieldCheck" | "SlidersHorizontal" | "Users";
+export type NavIconName = "Activity" | "Building2" | "CreditCard" | "LayoutDashboard" | "Scale" | "TrendingUp" | "LifeBuoy" | "Mail" | "Megaphone" | "MessageSquareText" | "ShieldCheck" | "SlidersHorizontal" | "Users";
 
 export interface NavItem {
   label: string;
@@ -28,6 +28,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Início", href: "/", icon: "LayoutDashboard", permission: "dashboard:view" },
       { label: "Suporte", href: "/support", icon: "LifeBuoy", permission: "support:view" },
       { label: "Textos prontos", href: "/ready-texts", icon: "MessageSquareText", permission: "support:reply" },
+      { label: "E-mails", href: "/emails", icon: "Mail", permission: "support:view" },
       { label: "Espaços", href: "/spaces", icon: "Building2", permission: "spaces:view" },
     ],
   },

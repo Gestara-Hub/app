@@ -148,6 +148,7 @@ async function notifyOwners(admin: Admin, organizationId: string, leaverId: stri
     for (const owner of owners ?? []) {
       if (!owner.email) continue;
       const sent = await sendSpaceNoticeEmail({
+        organizationId,
         toEmail: String(owner.email),
         toName: String(owner.name ?? ""),
         title: `${leaverName} saiu do espaço`,

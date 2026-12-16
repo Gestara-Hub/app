@@ -307,6 +307,7 @@ export async function submitPublicEventSignup(
     const mail: SendEventTicketEmailInput | undefined =
       email && ticketCode
         ? {
+            organizationId: store.organization.id,
             toEmail: email,
             // Menor: quem recebe e o responsavel; o participante vai no texto.
             toName: input.isMinor ? (input.guardianName ?? "").trim() : name,

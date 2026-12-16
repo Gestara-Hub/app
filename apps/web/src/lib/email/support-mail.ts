@@ -4,6 +4,7 @@ import { renderOpsAlertEmail, type EmailIconState, type OpsAlertMetaItem } from 
 import { emailSenderFromEnv, sendSesEmail, sesCredentialsFromEnv } from "@gestarahub/core/ses";
 import { logError } from "@/lib/log";
 import type { SupportKind } from "@/services/support/supportTypes";
+import { recordEmail } from "./email-log";
 import { getEmailIconBase64, hostedEmailIconUrl, inlineIconAttachment } from "./ses";
 
 /**
@@ -11,6 +12,8 @@ import { getEmailIconBase64, hostedEmailIconUrl, inlineIconAttachment } from "./
  * (desenvolvimento), so registra no log. Nunca lanca: o chamado ja foi gravado.
  */
 export interface SupportNotice {
+  /** Espaco no registro de envios; sem ele, o da sessao. */
+  organizationId?: string;
   kind: "new" | "reply";
   /** Número do protocolo da conversa. */
   number: number;
@@ -115,6 +118,7 @@ export async function sendSupportNotice(notice: SupportNotice, to?: string): Pro
     text,
     ...(iconBase64 ? { attachments: [inlineIconAttachment(iconBase64)] } : {}),
   });
+  await recordEmail({ kind: "support_notice", toEmail: recipient, subject, organizationId: notice.organizationId }, result);
   if (!result.ok) {
     logError("[support] Erro ao enviar o aviso de chamado:", result.status ?? "rede", result.error);
     return false;

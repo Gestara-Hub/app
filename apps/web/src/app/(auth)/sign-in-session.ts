@@ -1,3 +1,4 @@
+import { setupPathFrom } from "@gestarahub/core/support-link";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category, Organization, Unit, UserView } from "@gestarahub/contracts";
@@ -108,7 +109,7 @@ export async function finishSignIn(
   const needsSetup = user.profile === "owner" && !organization.settings?.onboardingCompleted;
   const safeFrom = safeRedirectPath(from);
   const redirectTo = needsSetup
-    ? "/setup"
+    ? setupPathFrom(safeFrom)
     : safeFrom && canAccessRoute(user, safeFrom, organization.model)
       ? safeFrom
       : firstAllowedRoute(user, organization.model);

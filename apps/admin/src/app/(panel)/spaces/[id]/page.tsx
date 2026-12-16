@@ -2,9 +2,11 @@ import { RelativeDay, RelativeTime } from "@/components/shared/relative-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, CreditCard, Landmark, MessageSquare, ScrollText } from "lucide-react";
+import { Activity, CreditCard, Landmark, Mail, MessageSquare, ScrollText } from "lucide-react";
+import { EmailRows } from "@/components/emails/email-rows";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/shared/back-link";
+import { ConfirmSubmit } from "@/components/shared/confirm-submit";
 import { CopyCode } from "@/components/shared/copy-code";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Fact, FactCard, SectionHeading } from "@/components/shared/fact-list";
@@ -16,8 +18,11 @@ import { TabLinks } from "@/components/shared/tab-links";
 import { ProtocolTag, StatusBadge, UrgentBadge } from "@/components/support/badges";
 import { Badge } from "@/components/ui/badge";
 import { brl } from "@/lib/format";
+import { pageInfo } from "@/lib/pagination";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/server/context";
+import { readSpaceActivation } from "@/lib/server/activation-emails";
+import { listEmails } from "@/lib/server/email-log";
 import { listErrors, listWebhooks } from "@/lib/server/health";
 import { getSpace, listPlanEvents, listPlatformInvoices, listSpaceNotes } from "@/lib/server/spaces";
 import { listMacros, listThreads } from "@/lib/server/support";
@@ -30,6 +35,7 @@ import { AccessForm } from "../../support-view/access-form";
 import { listGrants } from "@/lib/server/plans";
 import { NoteForm } from "./note-form";
 import { TeamMessageForm } from "./team-message-form";
+import { setSpaceActivationAction } from "./actions";
 import { NoteActions } from "./note-actions";
 
 export const metadata: Metadata = { title: "Espaço" };
@@ -42,6 +48,7 @@ const TABS = [
   { value: "saude", label: "Saúde" },
   { value: "recebimentos", label: "Recebimentos online" },
   { value: "suporte", label: "Suporte e notas" },
+  { value: "emails", label: "E-mails" },
   { value: "auditoria", label: "Auditoria do painel" },
   { value: "dados", label: "Dados e LGPD" },
 ];
@@ -97,6 +104,8 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       {tab === "suporte" ? (
         <SupportTab space={space} canAnnotate={can(admin.role, "spaces:annotate")} canAccess={can(admin.role, "support:access")} canReply={can(admin.role, "support:reply")} />
       ) : null}
+      {tab === "emails" && can(admin.role, "support:view") ? <SpaceEmails spaceId={space.id} canReply={can(admin.role, "support:reply")} page={page} href={(p) => `${href("emails")}&page=${p}`} /> : null}
+      {tab === "emails" && !can(admin.role, "support:view") ? <EmptyState title="Seu papel não vê os e-mails enviados" /> : null}
       {tab === "auditoria" && can(admin.role, "audit:view") ? <PanelAudit spaceId={space.id} /> : null}
       {tab === "dados" && can(admin.role, "lgpd:manage") ? <DataTab space={space} /> : null}
       {tab === "dados" && !can(admin.role, "lgpd:manage") ? <EmptyState title="Só o proprietário vê dados e LGPD" /> : null}
@@ -498,6 +507,42 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
         </ListContainer>
       </section>
     </div>
+  );
+}
+
+/** O que o espaço recebeu (15/12/2026, doc technical/34), com o link de cadastro de antes de ele existir. */
+async function SpaceEmails({ spaceId, canReply, page, href }: { spaceId: string; canReply: boolean; page: number; href: (page: number) => string }) {
+  const [{ rows, total, page: shown }, activation] = await Promise.all([listEmails({ space: spaceId, page }), readSpaceActivation(spaceId)]);
+  const info = pageInfo(shown, total);
+  return (
+    <section>
+      <SectionHeading title="E-mails enviados" description="Últimos 180 dias. Enviado quer dizer aceito pelo servidor de e-mail, não lido.">
+        {canReply && activation.stopped?.by !== "owner" ? (
+          <form action={setSpaceActivationAction}>
+            <input type="hidden" name="spaceId" value={spaceId} />
+            <input type="hidden" name="stop" value={activation.stopped ? "0" : "1"} />
+            <ConfirmSubmit
+              title={activation.stopped ? "Voltar a permitir os automáticos?" : "Parar os automáticos deste espaço?"}
+              description={activation.stopped ? "O espaço pode receber de novo as dicas de início, no máximo 2 no total." : "O dono deixa de receber as dicas de início. Os outros e-mails continuam."}
+              confirmLabel={activation.stopped ? "Permitir" : "Parar"}
+            >
+              {activation.stopped ? "Permitir automáticos" : "Parar automáticos"}
+            </ConfirmSubmit>
+          </form>
+        ) : null}
+      </SectionHeading>
+      {activation.stopped ? (
+        <p className="mb-3 break-words text-sm text-muted-foreground">
+          {activation.stopped.by === "owner" ? "O dono pediu para não receber as dicas automáticas" : `Dicas automáticas paradas por ${activation.stopped.adminName ?? "alguém da equipe"}`},{" "}
+          <RelativeTime date={activation.stopped.at} />.
+        </p>
+      ) : null}
+      <ListSummaryBar count={total} singularLabel="e-mail" pluralLabel="e-mails" />
+      <ListContainer emptyState={rows.length === 0 ? <EmptyState icon={Mail} title="Nenhum e-mail registrado para este espaço" /> : undefined} className="mt-2">
+        <EmailRows rows={rows} />
+      </ListContainer>
+      <Pager page={shown} hasNext={info.hasNext} totalPages={info.totalPages} href={href} />
+    </section>
   );
 }
 

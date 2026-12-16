@@ -42,6 +42,11 @@ export function requestTimeZone(): string | undefined {
   return scope.getStore()?.timeZone;
 }
 
+/** Espaco da sessao anotado na requisicao (ausente fora de uma acao ou sem login). */
+export function requestOrganizationId(): string | undefined {
+  return scope.getStore()?.organizationId;
+}
+
 /** Roda `fn` num escopo de erro novo (uma acao, uma rota). */
 export function runWithErrorScope<T>(fn: () => Promise<T>): Promise<T> {
   return scope.run({ startedAt: Date.now() }, fn);

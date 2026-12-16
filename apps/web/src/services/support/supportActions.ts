@@ -267,7 +267,7 @@ export async function sendSupportMessageAction(input: {
       await afterResponse("Aviso de resposta no suporte", async () => {
         const notifyTo = await rpc<string>(c.admin, "support_notify_email", {});
         await sendSupportNotice(
-          { kind: "reply", number, urgent: false, subject: subjectFrom(message), spaceName: c.spaceName, userName: c.userName, userEmail: c.userEmail, preview: message.slice(0, 600) },
+          { organizationId: c.org, kind: "reply", number, urgent: false, subject: subjectFrom(message), spaceName: c.spaceName, userName: c.userName, userEmail: c.userEmail, preview: message.slice(0, 600) },
           notifyTo,
         );
       });
@@ -292,7 +292,7 @@ async function escalate(c: Awaited<ReturnType<typeof caller>>, threadId: string)
     await afterResponse("Aviso de chamado novo no suporte", async () => {
     const notifyTo = await rpc<string>(c.admin, "support_notify_email", {});
     await sendSupportNotice(
-      { kind: "new", number: sent.number, topic: sent.kind, urgent: sent.urgent, subject: sent.subject, spaceName: sent.organization_name, userName: sent.user_name, userEmail: sent.user_email, originScreen: sent.origin_screen ?? undefined, errorReference: sent.error_reference ?? undefined, preview: summary },
+      { organizationId: c.org, kind: "new", number: sent.number, topic: sent.kind, urgent: sent.urgent, subject: sent.subject, spaceName: sent.organization_name, userName: sent.user_name, userEmail: sent.user_email, originScreen: sent.origin_screen ?? undefined, errorReference: sent.error_reference ?? undefined, preview: summary },
       notifyTo,
     );
     });
