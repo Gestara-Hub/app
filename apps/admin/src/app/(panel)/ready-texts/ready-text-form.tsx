@@ -48,13 +48,13 @@ export function ReadyTextPreview({
     const filledBody = fillTeamMessagePlaceholders(body || "Escreva o texto para ver a prévia.", values);
     const filledSubject = fillTeamMessagePlaceholders(subject || "Assunto", values);
     return kind === "team_message"
-      ? renderTeamMessageEmail({ subject: filledSubject, body: filledBody, senderName, protocol: SAMPLE.protocol, appUrl: "https://gestarahub.com.br", icon })
+      ? renderTeamMessageEmail({ subject: filledSubject, body: filledBody, senderName, protocol: SAMPLE.protocol, supportUrl: "https://gestarahub.com.br/dashboard?support=1", icon })
       : renderSupportConversationEmail({
           firstName: SAMPLE.firstName,
           protocol: SAMPLE.protocol,
           threadSubject: "Assunto da conversa",
           replyBody: filledBody,
-          appUrl: "https://gestarahub.com.br",
+          supportUrl: "https://gestarahub.com.br/dashboard?support=1",
           icon,
         });
   }, [kind, subject, body, icon, senderName]);

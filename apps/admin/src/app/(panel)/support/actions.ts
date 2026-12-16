@@ -6,6 +6,7 @@ import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import { fillTeamMessagePlaceholders, renderSupportConversationEmail } from "@gestarahub/core/email-layouts";
+import { supportLinkUrl } from "@gestarahub/core/support-link";
 import { formatProtocol } from "@gestarahub/core/support-protocol";
 import { sendEmail } from "@/lib/server/email";
 import { getEnv } from "@/lib/server/env";
@@ -42,7 +43,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
   const replyBody = fillTeamMessagePlaceholders(parsed.data.body, { firstName, spaceName: thread.organizationName });
   await addStaffReply({ threadId: thread.id, adminId: admin.id, adminName: admin.name, body: replyBody });
   const protocol = formatProtocol(thread.number);
-  const appUrl = getEnv().WEB_APP_URL;
+  const supportUrl = supportLinkUrl(getEnv().WEB_APP_URL);
   const emailed = await sendEmail({
     kind: "support_reply",
     organizationId: thread.organizationId,
@@ -54,7 +55,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
         protocol,
         threadSubject: thread.subject,
         replyBody,
-        appUrl,
+        supportUrl,
         icon,
       }),
     text: [
@@ -64,7 +65,7 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
       "",
       replyBody,
       "",
-      `Para continuar, abra o GestaraHub (${appUrl}) e use "Fale com a gente" no menu do seu usuário.`,
+      `Para continuar a conversa, abra o Fale com a gente: ${supportUrl}`,
     ].join("\n"),
   });
   await recordAudit({ admin, action: "support.reply", organizationId: thread.organizationId, target: { threadId: thread.id, emailed } });

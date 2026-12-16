@@ -370,7 +370,7 @@ Quem termina a configuração inicial costuma fechar a comemoração sem ler, e 
 
 ### 4.9. Dica do menu da conta no avatar (31/10/2026)
 
-O menu do avatar (Preferências, Segurança, Ajuda e suporte, Sair) ganhou uma dica de um passo, com o mesmo balão da dica de Lista e Cartões (`ProductTour`, "Entendi"). Não aparece no primeiro acesso, que já tem a configuração inicial, o "Próximo passo" e o "Descubra o dia a dia": aparece quando a pessoa precisa de algo que está no menu.
+O menu do avatar (Preferências, Segurança, Ajuda, Fale com a gente, Sair) ganhou uma dica de um passo, com o mesmo balão da dica de Lista e Cartões (`ProductTour`, "Entendi"). Não aparece no primeiro acesso, que já tem a configuração inicial, o "Próximo passo" e o "Descubra o dia a dia": aparece quando a pessoa precisa de algo que está no menu.
 
 - **Uma vez por pessoa, no primeiro destes momentos:**
   1. logo depois do "Agora não" no aviso da verificação em duas etapas: "Segurança fica aqui";

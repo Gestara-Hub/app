@@ -18,6 +18,7 @@
     "./person-documents": "./src/person-documents.ts",
     "./phone": "./src/phone.ts",
     "./payer": "./src/payer.ts",
+    "./support-link": "./src/support-link.ts",
     "./support-protocol": "./src/support-protocol.ts",
     "./payment-fees": "./src/payment-fees.ts",
     "./membership-generation": "./src/membership-generation.ts",

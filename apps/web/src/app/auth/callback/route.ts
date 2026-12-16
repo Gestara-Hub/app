@@ -1,3 +1,4 @@
+import { setupPathFrom } from "@gestarahub/core/support-link";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccessRoute, firstAllowedRoute } from "@/components/layout/nav";
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
   const needsSetup = user.profile === "owner" && !organization.settings?.onboardingCompleted;
   const from = safeRedirectPath(url.searchParams.get("from"));
   const redirectTo = needsSetup
-    ? "/setup"
+    ? setupPathFrom(from)
     : from && canAccessRoute(user, from, organization.model)
       ? from
       : firstAllowedRoute(user, organization.model);

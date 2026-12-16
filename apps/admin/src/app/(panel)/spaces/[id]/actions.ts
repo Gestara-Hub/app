@@ -7,6 +7,7 @@ import { recordAudit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/context";
 import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/lib/server/spaces";
 import { fillTeamMessagePlaceholders, renderTeamMessageEmail } from "@gestarahub/core/email-layouts";
+import { supportLinkUrl } from "@gestarahub/core/support-link";
 import { formatProtocol } from "@gestarahub/core/support-protocol";
 import { platformTextDef } from "@gestarahub/contracts";
 import { teamMessageSchema } from "@/lib/form-schemas";
@@ -98,7 +99,7 @@ export async function teamMessageAction(_prev: SpaceFormState, formData: FormDat
   });
 
   const protocol = formatProtocol(thread.number);
-  const appUrl = getEnv().WEB_APP_URL;
+  const supportUrl = supportLinkUrl(getEnv().WEB_APP_URL);
   const supportEmail =
     (await readPlatformTexts()).find((t) => t.def.key === "contact.support_email")?.value || platformTextDef("contact.support_email").defaultValue;
   const emailed = await sendEmail({
@@ -108,14 +109,14 @@ export async function teamMessageAction(_prev: SpaceFormState, formData: FormDat
     from: { email: supportEmail, name: `${admin.name} · GestaraHub` },
     replyTo: supportEmail,
     subject,
-    html: (icon) => renderTeamMessageEmail({ subject, body, senderName: admin.name, protocol, appUrl, icon }),
+    html: (icon) => renderTeamMessageEmail({ subject, body, senderName: admin.name, protocol, supportUrl, icon }),
     text: [
       body,
       "",
       admin.name,
       "Equipe GestaraHub",
       "",
-      `Para responder, é só responder este e-mail ou abrir o GestaraHub (${appUrl}) e usar "Fale com a gente" no menu do seu usuário.`,
+      `Para responder, é só responder este e-mail ou escrever pelo Fale com a gente: ${supportUrl}`,
       `Protocolo ${protocol}`,
     ].join("\n"),
   });

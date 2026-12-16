@@ -107,16 +107,18 @@ export function renderBrandIconHtml({
 export function renderEmailButtonHtml(
   href: string,
   label: string,
-  variant: "primary" | "dark" = "primary",
+  variant: "primary" | "dark" | "outline" = "primary",
 ): string {
-  const bg = variant === "dark" ? "#0f172a" : "#2563eb";
+  const bg = variant === "dark" ? "#0f172a" : variant === "outline" ? "#ffffff" : "#2563eb";
+  const color = variant === "outline" ? "#2563eb" : "#ffffff";
+  const border = variant === "outline" ? "border:1px solid #cbd5e1;" : "";
   const padding = variant === "dark" ? "11px 20px" : "14px 30px";
   const fontSize = variant === "dark" ? "14px" : "15px";
   const marginBottom = variant === "dark" ? "16px" : "24px";
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 ${marginBottom} 0;">
                 <tr>
-                  <td align="center" style="border-radius:10px;background-color:${bg};">
-                    <a href="${escapeEmailHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:${padding};font-size:${fontSize};font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">
+                  <td align="center" style="border-radius:10px;background-color:${bg};${border}">
+                    <a href="${escapeEmailHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:${padding};font-size:${fontSize};font-weight:700;color:${color};text-decoration:none;border-radius:10px;">
                       ${escapeEmailHtml(label)} &rarr;
                     </a>
                   </td>
@@ -258,7 +260,7 @@ export function renderSupportConversationEmail({
   protocol,
   threadSubject,
   replyBody,
-  appUrl,
+  supportUrl,
   icon,
   company = GESTARAHUB_COMPANY,
 }: {
@@ -266,7 +268,8 @@ export function renderSupportConversationEmail({
   protocol: string;
   threadSubject: string;
   replyBody: string;
-  appUrl: string;
+  /** Abre o app no Fale com a gente. */
+  supportUrl: string;
   icon?: EmailIconState;
   company?: EmailCompanyInfo;
 }): string {
@@ -332,10 +335,10 @@ export function renderSupportConversationEmail({
                 </tr>
               </table>
 
-              ${renderEmailButtonHtml(appUrl, "Abrir GestaraHub")}
+              ${renderEmailButtonHtml(supportUrl, "Abrir a conversa")}
 
               <p style="margin:0;font-size:13px;line-height:1.6;color:#64748b;">
-                Para continuar a conversa, abra o GestaraHub e acesse <strong>Fale com a gente</strong> no menu do seu usuário.
+                A conversa também fica no GestaraHub, em <strong>Fale com a gente</strong>, no menu do seu usuário.
               </p>
             </td>
           </tr>
@@ -570,7 +573,9 @@ export function renderTeamMessageEmail({
   body,
   senderName,
   protocol,
-  appUrl,
+  supportUrl,
+  action,
+  unsubscribeUrl,
   icon,
   company = GESTARAHUB_COMPANY,
 }: {
@@ -578,16 +583,21 @@ export function renderTeamMessageEmail({
   /** Texto da carta, ja com a saudacao; linha em branco separa paragrafos. */
   body: string;
   senderName: string;
-  protocol: string;
-  appUrl: string;
+  /** Conversa do suporte aberta junto. O e-mail automatico nao abre conversa e vai sem. */
+  protocol?: string;
+  /** Abre o app no Fale com a gente. */
+  supportUrl: string;
+  /** Botao depois da carta (e-mail automatico: a tela do passo que falta). */
+  action?: { label: string; url: string };
+  /** Link para nao receber mais (so e-mail automatico, que leva o botao Fale com a gente no lugar do "Como responder"). */
+  unsubscribeUrl?: string;
   icon?: EmailIconState;
   company?: EmailCompanyInfo;
 }): string {
   const iconMarkup = renderBrandIconHtml({ icon, size: 28 });
   const safeSubject = escapeEmailHtml(subject);
   const safeSender = escapeEmailHtml(senderName);
-  const safeProtocol = escapeEmailHtml(protocol);
-  const safeAppUrl = escapeEmailHtml(appUrl);
+  const safeSupportUrl = escapeEmailHtml(supportUrl);
   const previewSnippet = escapeEmailHtml(body.trim().replace(/\s+/g, " ").slice(0, 140));
 
   return `<!DOCTYPE html>
@@ -625,6 +635,8 @@ export function renderTeamMessageEmail({
           <tr>
             <td style="padding:28px 36px 8px 36px;">
               ${letterParagraphsHtml(body)}
+              ${action ? renderEmailButtonHtml(action.url, action.label) : ""}
+              ${unsubscribeUrl ? renderEmailButtonHtml(supportUrl, "Fale com a gente", action ? "outline" : "primary") : ""}
             </td>
           </tr>
 
@@ -642,19 +654,23 @@ export function renderTeamMessageEmail({
             </td>
           </tr>
 
-          <!-- Como responder -->
+${unsubscribeUrl ? "" : `          <!-- Como responder -->
           <tr>
             <td style="padding:0 36px 28px 36px;">
               <p style="margin:0;padding-top:16px;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.6;color:#64748b;">
-                Para responder, é só responder este e-mail. Se preferir, <a href="${safeAppUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">abra o GestaraHub</a> e use <strong style="color:#334155;">Fale com a gente</strong> no menu do seu usuário.
+                Para responder, é só responder este e-mail. Se preferir, <a href="${safeSupportUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">escreva pelo Fale com a gente</a>, dentro do GestaraHub.
               </p>
             </td>
-          </tr>
+          </tr>`}
 
           <!-- Rodape -->
           <tr>
             <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 36px;font-size:12px;line-height:1.6;color:#94a3b8;">
-              GestaraHub · Protocolo ${safeProtocol}
+              GestaraHub${protocol ? ` · Protocolo ${escapeEmailHtml(protocol)}` : ""}${
+                unsubscribeUrl
+                  ? ` · <a href="${escapeEmailHtml(unsubscribeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#64748b;text-decoration:underline;">Não quero receber estas dicas</a>`
+                  : ""
+              }
               <p style="margin:8px 0 0 0;color:#94a3b8;">${escapeEmailHtml(company.name)} · CNPJ ${escapeEmailHtml(company.cnpj)}<br />${escapeEmailHtml(company.address)}</p>
             </td>
           </tr>

@@ -11,7 +11,7 @@ import { expect, seedAcademy, student, test } from "./fixtures";
 
 async function startGuide(page: Page, title: string) {
   await page.getByRole("button", { name: /^Menu do usuário/ }).click();
-  await page.getByRole("menuitem", { name: "Ajuda e suporte" }).click();
+  await page.getByRole("menuitem", { name: "Ajuda", exact: true }).click();
   const card = page.locator("article").filter({ hasText: title }).first();
   await card.getByRole("button", { name: "Me mostre na tela" }).click();
   return page.getByRole("dialog", { name: title });
