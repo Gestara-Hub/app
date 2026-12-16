@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openProfileSection, seedAcademy, student, test } from "./fixtures";
+import { expect, openProfileSection, seedAcademy, student, test, openStudentMessages } from "./fixtures";
 import { loginAsUser, user } from "./ficha-notas-fixtures";
 import { TS, openedWhatsApp, waitWorld, type Tenant } from "./geral-fixtures";
 
@@ -113,13 +113,14 @@ test.describe("envio assistido de vários lugares", () => {
 
     const link = await openedWhatsApp(page, () => page.getByRole("button", { name: "Enviar boas-vindas" }).click());
     expect(link.phone).toBe("5511955554444");
-    expect(link.text).toContain("Seja bem-vindo(a) à Academia X, Diego Novo!");
+    expect(link.text).toContain("Seja bem-vindo(a), Diego Novo!");
+    expect(link.text).toContain("A equipe Academia X confirma sua matrícula.");
     expect(link.text).not.toContain("{");
     await waitWorld(page, ORG, logsInWorld(1));
 
     await page.goto("/communication");
     await openTab(page, "Histórico");
-    const row = page.getByRole("button", { name: "Mensagem para Diego Novo", exact: true });
+    const row = await openStudentMessages(page, "Diego Novo");
     await expect(row).toContainText("Boas-vindas");
     await expect(row).toContainText("Aberto no WhatsApp");
   });
@@ -171,20 +172,17 @@ test.describe("envio assistido de vários lugares", () => {
     await page.getByRole("button", { name: "Ações de Bruna Lima", exact: true }).click();
     const link = await openedWhatsApp(page, () => page.getByRole("menuitem", { name: "Lembrar no WhatsApp" }).click());
     expect(link.phone).toBe("5511988881111");
-    // Texto mestre da biblioteca da Meta: sem o nome do aluno (doc technical/07 §1.7).
-    expect(link.text).toContain("Lembrete de pagamento:");
-    expect(link.text).toContain("Kimono");
+    // Texto mestre (doc technical/07 §1.7): so o fato, sem o nome da cobranca.
+    expect(link.text).toContain("Oi, Bruna Lima! Aqui é da equipe Academia X.");
     expect(link.text).toContain("R$ 250,00");
     expect(link.text).toContain("25/09");
     // Desde 04/12/2026 (e3e5c9ec) sempre com o link da pagina da cobranca, no fim.
-    expect(link.text).toMatch(/\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/);
+    expect(link.text).toMatch(/\s+Veja a cobrança: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/);
     expect(link.text).not.toContain("{");
     await waitWorld(page, ORG, logsInWorld(1));
     await page.goto("/communication");
     await openTab(page, "Histórico");
-    await expect(page.getByRole("button", { name: "Mensagem para Bruna Lima", exact: true })).toContainText(
-      "Lembrete de cobrança",
-    );
+    await expect(await openStudentMessages(page, "Bruna Lima")).toContainText("Lembrete de cobrança");
   });
 });
 
@@ -214,7 +212,7 @@ test.describe("modelos de mensagem", () => {
     await expect(page.getByRole("button", { name: "Prazo e horário" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Nova mensagem" })).toBeVisible();
     await openTab(page, "Histórico");
-    await expect(page.getByRole("button", { name: /^Mensagem para / })).toHaveCount(3);
+    await expect(page.getByRole("button", { name: /^Ver mensagens de / })).toHaveCount(3);
   });
 });
 
@@ -223,9 +221,9 @@ test.describe("histórico", () => {
     await seedComm(page, (t) => (t.messageLogs = LOGS));
     await page.goto("/communication");
     await openTab(page, "Histórico");
-    const rows = page.getByRole("button", { name: /^Mensagem para / });
+    const rows = page.getByRole("button", { name: /^Ver mensagens de / });
     await expect(rows).toHaveCount(3);
-    await expect(page.getByText("3 mensagens", { exact: true })).toBeVisible();
+    await expect(page.getByText(/3 alunos.*3 mensagens/).last()).toBeVisible();
 
     await page.getByRole("combobox", { name: "Tipo" }).click();
     await page.getByRole("option", { name: "Relacionamento" }).click();
@@ -240,12 +238,12 @@ test.describe("histórico", () => {
     await page.getByRole("combobox", { name: "Status" }).click();
     await page.getByRole("option", { name: "Falhou" }).click();
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText("Falhou");
+    await expect(rows.first()).toContainText("1 falhou");
 
     await page.getByRole("button", { name: "Limpar filtros" }).first().click();
     await page.getByPlaceholder("Buscar por aluno, telefone ou texto...").fill("parabéns");
     await expect(rows).toHaveCount(1);
-    await rows.first().click();
+    await (await openStudentMessages(page, "Bruna Lima")).click();
     const detail = page.getByRole("dialog", { name: "Aniversário" });
     await expect(detail).toContainText("Parabéns pelo seu dia, Bruna Lima! 🎂");
     await page.keyboard.press("Escape");
@@ -302,11 +300,13 @@ test.describe("WhatsApp oficial (Pro)", () => {
     });
     await page.goto("/communication");
     await openTab(page, "Histórico");
-    await page.getByRole("button", { name: "Ações da mensagem para Carla Souza", exact: true }).click();
+    await openStudentMessages(page, "Carla Souza");
+    await page.getByRole("button", { name: /^Ações da mensagem de / }).click();
     await page.getByRole("menuitem", { name: "Reenviar" }).click();
     await expect(page.getByText("Mensagem reenviada para Carla Souza.")).toBeVisible();
-    // No assistido nao ha reenviar.
-    await page.getByRole("button", { name: "Ações da mensagem para Aluno A20", exact: true }).click();
+    // So a que falhou tem reenviar.
+    await openStudentMessages(page, "Aluno A20");
+    await page.getByRole("button", { name: /^Ações da mensagem de / }).click();
     await expect(page.getByRole("menuitem", { name: "Reenviar" })).toHaveCount(0);
   });
 

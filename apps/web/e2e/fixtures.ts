@@ -540,3 +540,14 @@ export async function answerCancel(
     .getByRole("radio", { name: new RegExp(`^${option}`) })
     .click();
 }
+
+/**
+ * Historico da Comunicacao, agrupado por aluno (10/12/2026): abre o aluno e
+ * devolve a mensagem mais nova dele. So um aluno aberto por vez.
+ */
+export async function openStudentMessages(page: Page, name: string) {
+  const opened = page.getByRole("button", { name: /^Fechar mensagens de / });
+  while ((await opened.count()) > 0) await opened.first().click();
+  await page.getByRole("button", { name: `Ver mensagens de ${name}`, exact: true }).click();
+  return page.getByRole("button", { name: /^Mensagem de / }).first();
+}

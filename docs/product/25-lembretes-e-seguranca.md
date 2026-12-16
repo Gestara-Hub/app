@@ -177,6 +177,12 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 - **Aviso fixo e modal** (`features/dashboard/components/urgent-notices.tsx`, montado no layout abaixo do aviso do plano): os urgentes `pinned` ficam no topo até resolver; a modal abre uma vez por item e por pessoa (`preferences.urgentSeenKeys`), só para dono e gerente, com "Ciente" e "Resolver agora". O plano a 2 dias de cair ou já no Grátis também abre a modal (o banner do plano continua o mesmo).
 - **Testes:** `features/dashboard/__tests__/bell-alerts.test.ts` (estorno, parceiro, documento de saúde, pulsar) e `features/communication/__tests__/reminders.test.ts` (nível por grupo).
 
+### Saque que falhou e estorno negado (16/12/2026)
+
+- **Saque** (`TRANSFER_FAILED`, `TRANSFER_CANCELLED`, `TRANSFER_BLOCKED`): antes só a Auditoria. Agora também o sino (atenção, 7 dias) e um e-mail para dono e gerente, uma vez por saque. O próximo saque que sai limpa o aviso.
+- **Estorno negado** (`PAYMENT_REFUND_DENIED`; no Asaas, boleto e estorno Pix cancelado): o pagamento ficava "em andamento" para sempre e não dava para pedir de novo. O webhook confere na API que o pagamento segue pago, tira a marca e avisa do mesmo jeito. Se a cobrança já tinha sido reaberta ou encerrada contando com a devolução, ela não muda: o aviso pede para combinar com o aluno e conferir.
+- Guardado em `settings.onlinePayments.moneyOutFailures` (só o servidor grava, até 5). Código: `services/onlinePayments/moneyOutFailures.ts`, textos em `lib/money-out-failure-copy.ts`. Testes: `moneyOutFailures.db.test.ts`.
+
 ### Como ficou a fase 2 (09/11/2026)
 
 - **Família "Resolver no sistema"** (`ReminderCategory` `task`): grupos sem WhatsApp, cada item com uma tela para abrir (`ReminderItem.href`); "Lembrar amanhã" e "Não lembrar deste" valem como nos outros. Sem "Enviar em sequência".

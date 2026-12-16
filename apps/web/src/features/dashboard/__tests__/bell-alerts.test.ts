@@ -84,7 +84,7 @@ describe("aviso da situação na Meta no sino (doc technical/07 §1.6)", () => {
 
 // Niveis e urgencia (doc product/25, "Níveis, urgência e novos lembretes", 09/11/2026).
 import type { ExpiringPersonDocument, OnlinePayment } from "@gestarahub/contracts";
-import { apiKeyInvalidBellAlert, disputeBellAlerts, documentBellAlerts, gatewayRejectedBellAlert } from "../bell-alerts";
+import { apiKeyInvalidBellAlert, disputeBellAlerts, documentBellAlerts, gatewayRejectedBellAlert, moneyOutFailureBellAlerts } from "../bell-alerts";
 import { keysToRing, newAttentionKeys, seenKeysAfterOpening } from "../bell-pulse";
 
 const PAID: OnlinePayment = {
@@ -137,6 +137,21 @@ describe("urgência: estorno, contestação e parceiro", () => {
     expect(apiKeyInvalidBellAlert(invalid)).toMatchObject({ title: "Recebimento online parado", tone: "danger", pinned: true, modal: true });
     expect(apiKeyInvalidBellAlert({ enabled: true, apiKeyStatus: { state: "valid", updatedAt: "x" } } as never)).toBeNull();
     expect(apiKeyInvalidBellAlert({ enabled: false, apiKeyStatus: { state: "invalid", updatedAt: "x" } } as never)).toBeNull();
+  });
+
+  it("saque que falhou e estorno negado: atenção por 7 dias (16/12/2026)", () => {
+    const failures = [
+      { id: "tra_1", kind: "withdrawal", amountCents: 10000, at: "2026-09-22T10:00:00.000Z" },
+      { id: "pay_1", kind: "refund", amountCents: 15000, at: "2026-09-20T10:00:00.000Z", chargeHandled: true },
+      { id: "tra_0", kind: "withdrawal", amountCents: 5000, at: "2026-09-10T10:00:00.000Z" },
+    ];
+    const alerts = moneyOutFailureBellAlerts({ enabled: true, moneyOutFailures: failures } as never, "2026-09-22");
+    expect(alerts.map((a) => [a.title, a.tone, a.href])).toEqual([
+      ["Saque não concluído", "warning", "/online-payments"],
+      ["Estorno negado", "warning", "/classes/billing?status=all"],
+    ]);
+    expect(alerts[1].text).toContain("combine a devolução com o aluno");
+    expect(moneyOutFailureBellAlerts(undefined, "2026-09-22")).toEqual([]);
   });
 
   it("documento de saúde vencido de aluno: urgente e fixo; os demais, atenção", () => {

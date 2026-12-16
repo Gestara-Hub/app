@@ -2059,6 +2059,26 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "jsonb",
         "nullable": true,
         "hasDefault": false
+      },
+      "deletion_requested_at": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "deletion_purge_after": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "deletion_requested_by": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "deleted_at": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },

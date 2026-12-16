@@ -205,6 +205,8 @@ async function mergeGatewayIntoCache(): Promise<void> {
             apiKeyStatus: remoteOnline.apiKeyStatus as OnlinePaymentSettings["apiKeyStatus"],
             // Encerramento da conta (Zona de perigo): so o servidor grava; com ele, desligada.
             closure: remoteOnline.closure as OnlinePaymentSettings["closure"],
+            // Saque que falhou e estorno negado: so o servidor grava (avisos do parceiro).
+            moneyOutFailures: remoteOnline.moneyOutFailures as OnlinePaymentSettings["moneyOutFailures"],
           },
         },
         ...(remote.subscription && typeof remote.subscription === "object" && "tier" in remote.subscription

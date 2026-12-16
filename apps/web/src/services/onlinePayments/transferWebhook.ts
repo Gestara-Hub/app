@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatCents } from "@gestarahub/core/format";
 import { recordSystemAudit } from "../server/systemAudit";
+import { addMoneyOutFailure, clearWithdrawalFailures } from "./moneyOutFailures";
 import { forgetTransferMovements } from "./transferHistory";
 
 /** Parte do aviso `TRANSFER_*` do Asaas que usamos. */
@@ -48,6 +49,18 @@ export async function recordTransferOutcome(
     security: true,
     failed: outcome.failed,
   });
+  // O dono sabe na hora pelo sino e por e-mail (16/12/2026); um saque que saiu limpa o aviso.
+  if (outcome.failed) {
+    await addMoneyOutFailure(admin, organizationId, {
+      id: transfer.id,
+      kind: "withdrawal",
+      amountCents,
+      at: new Date().toISOString(),
+      ...(event === "TRANSFER_BLOCKED" ? { blocked: true } : {}),
+    });
+  } else {
+    await clearWithdrawalFailures(admin, organizationId);
+  }
   forgetTransferMovements(organizationId);
   return organizationId;
 }

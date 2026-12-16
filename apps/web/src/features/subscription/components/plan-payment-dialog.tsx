@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { formatDate } from "@gestarahub/core/format";
+import { PLAN_SETTINGS_HREF } from "@/components/shared/feature-locked";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,7 +35,15 @@ export function PlanPaymentDialog({ onClose }: { onClose: () => void }) {
               </Button>
             </div>
           ) : subscription ? (
-            <PlanPixPayment subscription={subscription} showSummary onPaid={(until) => setPaid({ until })} />
+            <>
+              <PlanPixPayment subscription={subscription} showSummary onPaid={(until) => setPaid({ until })} />
+              {/* O endereco novo nao tem o pedido de pagar: a janela fecha sozinha. */}
+              <p className="text-center">
+                <Link href={PLAN_SETTINGS_HREF} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                  Ver detalhes do plano
+                </Link>
+              </p>
+            </>
           ) : (
             <Skeleton className="h-64 w-full" />
           )}

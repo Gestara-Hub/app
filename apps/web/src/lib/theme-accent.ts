@@ -69,7 +69,7 @@ let current: ThemeColor = DEFAULT_THEME_COLOR;
 const listeners = new Set<() => void>();
 let syncingFromServer = false;
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof document !== "undefined") {
   current = load();
   applyToDOM(current);
 }

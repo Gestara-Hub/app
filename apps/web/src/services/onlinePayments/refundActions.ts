@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
 import { requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
+import { clearRefundFailure } from "./moneyOutFailures";
 import { refundDescription } from "./refundDescription";
 import { type MoneyOutConfirmation, checkMoneyOutCode } from "./moneyOutCode";
 import { auditRefund } from "./moneyOutAudit";
@@ -152,6 +153,10 @@ export async function refundOnlinePaymentAction(
       const needsConfirmation = (res.refunds ?? []).some((r) => r.status === "AWAITING_CRITICAL_ACTION_AUTHORIZATION");
       await markRefund(res.status === "REFUNDED" ? "refunded" : "refund_in_progress");
       await auditRefund(admin, ctx, { kind: "requested", needsConfirmation, ...audit });
+      // O estorno ja foi pedido: falhar ao limpar o aviso antigo nao pode virar "recusado".
+      await clearRefundFailure(admin, ctx.organizationId, String(payment.gateway_payment_id)).catch((err) =>
+        logWarn("[refundOnlinePaymentAction] Aviso de estorno negado não limpo:", err),
+      );
       return { ok: true, needsConfirmation };
     } catch (err) {
       logError("[refundOnlinePaymentAction] Asaas recusou o estorno:", err);

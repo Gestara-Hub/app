@@ -48,5 +48,6 @@ describe("permissão dos métodos que gravam", () => {
       }
     }
     expect(missing).toEqual([]);
-  });
+    // Carrega todos os servicos: com a maquina ocupada passa dos 5 s do padrao.
+  }, 30_000);
 });

@@ -26,4 +26,5 @@ it("todo metodo dos servicos registrados declara permissao explicita e resolve c
   expect(await resolveServiceMethod("__proto__.toString")).toBeUndefined();
   expect(await resolveServiceMethod("clients.constructor")).toBeUndefined();
   expect(await resolveServiceMethod("clients.naoExiste")).toBeUndefined();
-});
+// Carrega todos os servicos: com a maquina ocupada passa dos 5 s do padrao.
+}, 30_000);

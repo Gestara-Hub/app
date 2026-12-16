@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { editWorld, expect, expectOverdueRow, readAcademy, seedAcademy, student, test } from "./fixtures";
+import { editWorld, expect, expectOverdueRow, readAcademy, seedAcademy, student, test, openStudentMessages } from "./fixtures";
 
 /**
  * Comunicacao pelo WhatsApp do proprio espaco (docs/product/13, secao 5 e
@@ -79,7 +79,7 @@ test.describe("envio assistido (grátis)", () => {
     // cobranca e, desde 04/12/2026 (e3e5c9ec), sempre o link da pagina da
     // cobranca (/p/c/<id>), mesmo sem cobranca online no gratis.
     expect(link.text).toMatch(
-      /^Olá, Aluno A20, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R\$ 55,00\nData prevista: 20\/09\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+\nPor favor ignore esta mensagem se você já pagou\.$/,
+      /^Oi, Aluno A20\. Aqui é da equipe Academia X\. Ainda não identificamos o pagamento da mensalidade de R\$\s55,00, vencida em 20\/09\. Se já pagou, desconsidere esta mensagem\.\s+Veja a cobrança: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/,
     );
     expect(link.text).not.toContain("{");
 
@@ -91,14 +91,14 @@ test.describe("envio assistido (grátis)", () => {
     await page.goto("/communication");
     await expect(page.getByText("Abertas no WhatsApp").locator("..")).toContainText("1");
     await openTab(page, "Histórico");
-    const row = page.getByRole("button", { name: "Mensagem para Aluno A20", exact: true });
+    const row = await openStudentMessages(page, "Aluno A20");
     await expect(row).toContainText("Aberto no WhatsApp");
     await expect(row).toContainText("Em atraso");
-    await expect(row).toContainText("(11) 97777-0000");
+    await expect(page.getByRole("button", { name: "Fechar mensagens de Aluno A20", exact: true })).toContainText("(11) 97777-0000");
     await row.click();
     const detail = page.getByRole("dialog", { name: "Em atraso" });
     await expect(detail).toContainText("O WhatsApp foi aberto com esta mensagem.");
-    await expect(detail).toContainText("Data prevista: 20/09");
+    await expect(detail).toContainText("vencida em 20/09");
   });
 
   test("mensagem para vários alunos: seleciona todos e abre o WhatsApp de cada um, em sequência", async ({ page }) => {
@@ -147,7 +147,7 @@ test.describe("envio assistido (grátis)", () => {
     await expect(dialog).toBeHidden();
 
     await openTab(page, "Histórico");
-    const row = page.getByRole("button", { name: "Mensagem para Aluno A20", exact: true });
+    const row = await openStudentMessages(page, "Aluno A20");
     await expect(row).toContainText("Mensagem avulsa");
     await expect(row).toContainText("Aberto no WhatsApp");
   });
@@ -213,7 +213,7 @@ test.describe("WhatsApp oficial (Pro)", () => {
 
     await expect(page.getByText("Mensagens automáticas pelo WhatsApp oficial do seu espaço.")).toBeVisible();
     await expect(
-      page.getByText("Academia X · (11) 4002-8922. As mensagens ligadas saem sozinhas e a Meta cobra cada uma na sua conta."),
+      page.getByRole("tabpanel").getByText(/Academia X · \(11\) 4002-8922/),
     ).toBeVisible();
     await expect(page.getByText("Horário de envio automático")).toBeVisible();
     await openTab(page, "Mensagens");
@@ -234,7 +234,7 @@ test.describe("WhatsApp oficial (Pro)", () => {
     await expect(dialog).toBeHidden();
 
     await openTab(page, "Histórico");
-    await expect(page.getByRole("button", { name: "Mensagem para Aluno A20", exact: true })).toContainText("Entregue");
+    await expect(await openStudentMessages(page, "Aluno A20")).toContainText("Entregue");
     await expect(page.getByText("Enviadas no mês", { exact: true })).toBeVisible();
     expect(popups).toBe(0);
   });

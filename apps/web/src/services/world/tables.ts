@@ -99,6 +99,11 @@ const DB_ONLY: Record<string, string[]> = {
     "gateway_webhook_url",
     "certificate_template",
     "graduation_certificate_template",
+    // Exclusao agendada do espaco (Zona de perigo): so as actions dela e o painel gravam.
+    "deletion_requested_at",
+    "deletion_purge_after",
+    "deletion_requested_by",
+    "deleted_at",
   ],
 };
 

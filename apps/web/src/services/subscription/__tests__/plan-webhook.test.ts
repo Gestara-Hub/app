@@ -37,6 +37,8 @@ vi.mock("@/services/onlinePayments/accountStatus", () => accountStatus);
 const apiKey = vi.hoisted(() => ({ recordApiKeyEvent: vi.fn() }));
 const transfers = vi.hoisted(() => ({ recordTransferOutcome: vi.fn() }));
 vi.mock("@/services/onlinePayments/transferWebhook", () => transfers);
+const failures = vi.hoisted(() => ({ recordRefundDenied: vi.fn() }));
+vi.mock("@/services/onlinePayments/moneyOutFailures", () => failures);
 vi.mock("@/services/onlinePayments/apiKeyHealth", () => apiKey);
 vi.mock("@/lib/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/log")>()),
@@ -173,6 +175,18 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
       "linha-1",
       expect.objectContaining({ status: "processed", organizationId: "org_1" }),
     );
+  });
+
+  it("estorno negado (16/12/2026): confere no Asaas e avisa o dono; se o estorno valeu, ignora", async () => {
+    failures.recordRefundDenied.mockResolvedValue("org_1");
+    const denied = { id: "evt_1", event: "PAYMENT_REFUND_DENIED", payment: { id: "pay_1", status: "RECEIVED" } };
+    expect(await (await post(denied)).json()).toMatchObject({ processed: true });
+    expect(failures.recordRefundDenied).toHaveBeenCalledWith(expect.anything(), "pay_1");
+
+    failures.recordRefundDenied.mockClear();
+    gateway.verifyGatewayPaymentForWebhook.mockResolvedValueOnce({ ok: false, status: "REFUNDED" } as never);
+    expect(await (await post(denied)).json()).toMatchObject({ processed: false });
+    expect(failures.recordRefundDenied).not.toHaveBeenCalled();
   });
 
   it("situação do saque (07/12/2026): vai para a Auditoria do espaço que pediu", async () => {

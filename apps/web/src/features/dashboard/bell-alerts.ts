@@ -6,6 +6,7 @@ import { PLAN_PAYMENT_QUERY } from "@gestarahub/core/plan-payment-link";
 import { planNoticeFor } from "@gestarahub/core/subscription-plan";
 import { PLAN_SETTINGS_HREF } from "@/components/shared/feature-locked";
 import { subscriptionTierLabel } from "@/lib/labels";
+import { MONEY_OUT_FAILURE_DAYS, moneyOutFailureCopy } from "@/lib/money-out-failure-copy";
 import { isPinnedPlanNotice, planNoticeCopy } from "@/lib/plan-notice-copy";
 
 /**
@@ -218,6 +219,19 @@ export function apiKeyInvalidBellAlert(settings: OnlinePaymentsSettings | undefi
     modal: true,
     hidePinnedOn: "/online-payments",
   };
+}
+
+/** Saque que falhou e estorno negado pelo parceiro (16/12/2026): atencao, por 7 dias. */
+export function moneyOutFailureBellAlerts(settings: OnlinePaymentsSettings | undefined, today: string): BellAlert[] {
+  const oldest = Date.parse(`${today}T00:00:00Z`) - MONEY_OUT_FAILURE_DAYS * 24 * 60 * 60 * 1000;
+  return (settings?.moneyOutFailures ?? [])
+    .filter((failure) => Date.parse(failure.at) >= oldest)
+    .map((failure) => ({
+      key: `money-out:${failure.id}`,
+      kind: "payments" as const,
+      tone: "warning" as const,
+      ...moneyOutFailureCopy(failure),
+    }));
 }
 
 export function gatewayRejectedBellAlert(settings: OnlinePaymentsSettings | undefined): BellAlert | null {

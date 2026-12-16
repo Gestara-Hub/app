@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, vi } from "vitest";
 import { mockConfig } from "@/mocks/config";
 import { setCurrentActor } from "@/mocks/currentActor";
 import { setWhatsAppCredentialsGateway } from "@/services/communication/whatsappCredentialsGateway";
@@ -23,6 +23,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+// Os arquivos dividem o processo (isolate: false): um `window` ou uma variavel
+// de ambiente trocada e nao devolvida derrubava outro arquivo, de vez em quando.
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 // Conferencia do recorte (doc 19, fase 2): WORLD_SLICE_CHECK=1 roda cada metodo

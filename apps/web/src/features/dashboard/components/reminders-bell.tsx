@@ -20,6 +20,7 @@ import {
   disputeBellAlerts,
   documentBellAlerts,
   apiKeyInvalidBellAlert,
+  moneyOutFailureBellAlerts,
   gatewayRejectedBellAlert,
   planBellAlert,
   whatsappPendingConnectionBellAlert,
@@ -77,6 +78,7 @@ export function useBellAlerts(today: string): BellAlert[] {
         planBellAlert(subscription, today, can("subscription:manage")),
         gatewayRejectedBellAlert(organization?.settings?.onlinePayments),
         apiKeyInvalidBellAlert(organization?.settings?.onlinePayments),
+        ...moneyOutFailureBellAlerts(organization?.settings?.onlinePayments, today),
         whatsappPendingConnectionBellAlert(connection),
         metaHealthBellAlert(connection),
       ].filter((alert): alert is BellAlert => alert !== null)
