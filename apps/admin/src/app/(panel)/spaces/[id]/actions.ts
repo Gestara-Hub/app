@@ -7,20 +7,14 @@ import { recordAudit } from "@/lib/server/audit";
 import { resumeSpaceActivation, stopSpaceActivation } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/lib/server/spaces";
-import { fillTeamMessagePlaceholders, renderTeamMessageEmail } from "@gestarahub/core/email-layouts";
-import { supportLinkUrl } from "@gestarahub/core/support-link";
-import { formatProtocol } from "@gestarahub/core/support-protocol";
-import { platformTextDef } from "@gestarahub/contracts";
 import { teamMessageSchema } from "@/lib/form-schemas";
-import { sendEmail } from "@/lib/server/email";
-import { getEnv } from "@/lib/server/env";
-import { readPlatformTexts } from "@/lib/server/platform-settings";
-import { openTeamMessageThread } from "@/lib/server/support";
+import { listTeamMessageRecipients, sendTeamMessage } from "@/lib/server/team-message";
 
 export interface SpaceFormState {
   ok?: boolean;
-  /** Mensagem da equipe: a conversa abriu, mas o e-mail nao saiu (o cliente ve no app). */
-  emailed?: boolean;
+  /** Mensagem da equipe: quantas pessoas, e de quem o e-mail nao saiu (a conversa abriu: ve no app). */
+  sent?: number;
+  notEmailed?: string[];
   error?: string;
   /** Campo a que o erro pertence (aparece abaixo dele, com foco). */
   field?: string;
@@ -77,16 +71,12 @@ export async function setSpaceActivationAction(formData: FormData): Promise<void
   revalidatePath(`/spaces/${space.id}`);
 }
 
-/**
- * Mensagem da equipe (15/12/2026): carta de uma pessoa da equipe ao dono do
- * espaco. Abre uma conversa do suporte (o dono ve e responde em "Fale com a
- * gente") e manda o e-mail da familia 4, com o nome de quem escreveu e o
- * e-mail de suporte como remetente e resposta.
- */
+/** Mensagem da equipe ao dono e aos gerentes marcados (doc technical/26 §23). */
 export async function teamMessageAction(_prev: SpaceFormState, formData: FormData): Promise<SpaceFormState> {
   const { admin } = await requireAdmin("support:reply");
   const parsed = teamMessageSchema.safeParse({
     spaceId: formData.get("spaceId"),
+    userIds: formData.getAll("userIds"),
     subject: formData.get("subject"),
     body: formData.get("body"),
   });
@@ -95,48 +85,27 @@ export async function teamMessageAction(_prev: SpaceFormState, formData: FormDat
   if (!space) return { error: "Espaço não encontrado." };
   if (space.status === "deleted" || space.status === "deletion_scheduled") return { error: "Este espaço está sendo excluído." };
   if (!space.ownerUserId || !space.ownerEmail) return { error: "Este espaço não tem dono ativo para receber a mensagem." };
+  // A tela manda so os ids: nome e e-mail saem do banco, e so de quem pode receber.
+  const chosen = new Set(parsed.data.userIds);
+  const recipients = (await listTeamMessageRecipients(space.id, space.ownerUserId)).filter((r) => chosen.has(r.userId));
+  if (recipients.length !== chosen.size) return { error: "Alguém da lista não pode mais receber. Recarregue a página.", field: "userIds" };
 
-  const ownerName = space.ownerName ?? space.ownerEmail;
-  const values = { firstName: ownerName.split(" ")[0] || ownerName, spaceName: space.name };
-  const subject = fillTeamMessagePlaceholders(parsed.data.subject, values);
-  const body = fillTeamMessagePlaceholders(parsed.data.body, values);
-
-  const thread = await openTeamMessageThread({
-    organizationId: space.id,
-    userId: space.ownerUserId,
-    userName: ownerName,
-    userEmail: space.ownerEmail,
-    planTier: space.subscription?.tier ?? "free",
-    subject,
-    body,
-    adminId: admin.id,
-    adminName: admin.name,
+  const results = await sendTeamMessage({
+    space: { id: space.id, name: space.name, planTier: space.subscription?.tier ?? "free" },
+    recipients,
+    subject: parsed.data.subject,
+    body: parsed.data.body,
+    admin: { id: admin.id, name: admin.name },
   });
-
-  const protocol = formatProtocol(thread.number);
-  const supportUrl = supportLinkUrl(getEnv().WEB_APP_URL);
-  const supportEmail =
-    (await readPlatformTexts()).find((t) => t.def.key === "contact.support_email")?.value || platformTextDef("contact.support_email").defaultValue;
-  const emailed = await sendEmail({
-    kind: "team_message",
-    organizationId: space.id,
-    to: { email: space.ownerEmail, name: ownerName },
-    from: { email: supportEmail, name: `${admin.name} · GestaraHub` },
-    replyTo: supportEmail,
-    subject,
-    html: (icon) => renderTeamMessageEmail({ subject, body, senderName: admin.name, protocol, supportUrl, icon }),
-    text: [
-      body,
-      "",
-      admin.name,
-      "Equipe GestaraHub",
-      "",
-      `Para responder, é só responder este e-mail ou escrever pelo Fale com a gente: ${supportUrl}`,
-      `Protocolo ${protocol}`,
-    ].join("\n"),
-  });
-  await recordAudit({ admin, action: "support.team_message", organizationId: space.id, target: { threadId: thread.id, emailed } });
+  for (const { recipient, threadId, emailed } of results) {
+    await recordAudit({
+      admin,
+      action: "support.team_message",
+      organizationId: space.id,
+      target: { threadId, userId: recipient.userId, profile: recipient.profile, emailed },
+    });
+  }
   revalidatePath(`/spaces/${space.id}`);
   revalidatePath("/support");
-  return { ok: true, emailed };
+  return { ok: true, sent: results.length, notEmailed: results.filter((r) => !r.emailed).map((r) => r.recipient.name) };
 }

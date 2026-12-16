@@ -21,14 +21,14 @@ import { ReadyTextRowActions } from "./ready-text-row-actions";
 export const metadata: Metadata = { title: "Textos prontos" };
 
 const TABS: { value: ReadyTextKind; label: string }[] = [
-  { value: "team_message", label: "Mensagem ao dono" },
+  { value: "team_message", label: "Mensagens da equipe" },
   { value: "support_reply", label: "Respostas do suporte" },
 ];
 
 const KIND_COPY: Record<ReadyTextKind, { add: string; addDescription: string; empty: string; singular: string; plural: string }> = {
   team_message: {
     add: "+ Novo texto",
-    addDescription: "Aparece em \"Usar um texto pronto\" na Mensagem ao dono de cada espaço.",
+    addDescription: "Aparece em \"Usar um texto pronto\" na Nova mensagem de cada espaço.",
     empty: "Nenhum texto de mensagem ao dono",
     singular: "texto",
     plural: "textos",
@@ -43,7 +43,7 @@ const KIND_COPY: Record<ReadyTextKind, { add: string; addDescription: string; em
 };
 
 /**
- * Textos prontos (15/12/2026): cartas da "Mensagem ao dono" e respostas do
+ * Textos prontos (15/12/2026): cartas da "Nova mensagem" e respostas do
  * suporte. Os padrão (migração 127) só se veem e duplicam; os da equipe se
  * editam e excluem.
  */

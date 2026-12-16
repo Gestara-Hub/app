@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-8 (2026-12-15)
+
+Desde v2026.12.15-7.
+
+### Novo
+
+- admin: mensagem da equipe também para os gerentes do espaço
+
 ## 2026.12.15-7 (2026-12-15)
 
 Desde v2026.12.15-6.
