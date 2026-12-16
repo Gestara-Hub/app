@@ -1,6 +1,6 @@
 {
   "name": "@gestarahub/web",
-  "version": "2026.12.15-5",
+  "version": "2026.12.15-6",
   "private": true,
   "sideEffects": [
     "*.css",

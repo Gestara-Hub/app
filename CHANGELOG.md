@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-6 (2026-12-15)
+
+Desde v2026.12.15-5.
+
+### Correções
+
+- admin: painel não trava mais ao abrir Configurações
+
 ## 2026.12.15-5 (2026-12-15)
 
 Desde v2026.12.15-4.
