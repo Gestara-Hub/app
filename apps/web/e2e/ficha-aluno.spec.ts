@@ -11,6 +11,7 @@ import {
   student,
   test,
   type ProfileSectionTitle,
+  openStudentMessages,
 } from "./fixtures";
 import {
   LEVELS_TRACK,
@@ -861,7 +862,7 @@ test.describe("seções", () => {
     // Aparece tambem no Historico da Comunicacao.
     await page.goto("/communication");
     await page.getByRole("tab", { name: "Histórico" }).click();
-    await expect(page.getByRole("button", { name: `Mensagem para ${NAME}`, exact: true })).toContainText("Mensagem avulsa");
+    await expect(await openStudentMessages(page, NAME)).toContainText("Mensagem avulsa");
   });
 
   test("Mensagens: aluno sem WhatsApp não envia", async ({ page }) => {
@@ -904,18 +905,18 @@ test.describe("comunicação", () => {
     await page.goto("/communication");
     const card = (title: string) => page.getByRole("group", { name: title, exact: true });
     const reminder = card("Lembrete de cobrança");
-    await expect(reminder).toContainText("Conta: mensalidade de novembro na Academia X");
-    await expect(reminder).toContainText("Valor a pagar: R$ 150,00");
+    await expect(reminder).toContainText("Oi, Ana Souza! Aqui é da equipe Academia X.");
+    await expect(reminder).toContainText("sua cobrança de R$ 150,00 vence em 10/11.");
     // Cobranca online desligada no espaco: a frase do link sai, como no envio.
     await expect(reminder).not.toContainText("{link_pagamento}");
-    await expect(reminder).not.toContainText("Pague pelo link");
+    await expect(reminder).not.toContainText("Veja a cobrança");
     const ending = card("Pacote acabando");
-    await expect(ending).toContainText("Oi, Ana Souza! Passando para avisar sobre o seu pacote 10 aulas na Academia X: resta 1 aula.");
+    await expect(ending).toContainText("Oi, Ana Souza! Aqui é da equipe Academia X. Passando para avisar sobre o seu pacote 10 aulas: resta 1 aula.");
 
     // Texto fixo desde 09/11/2026 (doc frontend/06 §16): "Ver exemplo" mostra a prévia
     // com as variaveis preenchidas; sem o WhatsApp oficial nao ha "Prazo e horário" (25/11/2026).
     await ending.getByRole("button", { name: "Ver exemplo" }).click();
-    await expect(ending).toContainText("Oi, Ana Souza! Passando para avisar sobre o seu pacote 10 aulas na Academia X: resta 1 aula.");
+    await expect(ending).toContainText("Oi, Ana Souza! Aqui é da equipe Academia X. Passando para avisar sobre o seu pacote 10 aulas: resta 1 aula.");
     await expect(ending).not.toContainText("{");
     await expect(ending.getByRole("button", { name: "Prazo e horário" })).toHaveCount(0);
   });
@@ -932,7 +933,7 @@ test.describe("comunicação", () => {
       await page.getByRole("menuitem", { name: "Lembrar no WhatsApp" }).click();
     });
     expect(link.phone).toBe("5511977770000");
-    expect(link.text).toContain("Conta: cobrança Kimono na Academia X\nValor a pagar: R$ 250,00\nData de vencimento: 25/09");
+    expect(link.text).toMatch(/sua cobrança de R\$\s250,00 vence em 25\/09\./);
     expect(link.text).not.toContain("{");
 
     await waitForStore(page, (raw) => raw.includes("charge_reminder"));

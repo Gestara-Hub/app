@@ -100,15 +100,20 @@ test("voltar ao Grátis fica marcado para o fim do período e dá para desmarcar
   await expect(panel).toContainText("Troca desmarcada");
 });
 
-test("o plano renova em 24/09 (Pix): aviso no sino, não fixo no topo", async ({ page }) => {
+test("o plano renova em 24/09 (Pix): aviso no topo, que fecha até amanhã, e no sino", async ({ page }) => {
   await seedPlan(page, { ...PRO, renewsOn: "2026-09-24", nextDueDate: "2026-09-24" });
   await page.goto("/dashboard");
+  // Topo desde 16/12/2026 (doc product/13 §6): 3 dias antes, com "Pagar agora".
+  const notice = page.getByRole("status").filter({ hasText: "Seu plano renova em 24/09" });
+  await expect(notice).toContainText("Pague R$ 79,90 do Plano Profissional até 24/09 para seguir sem pausa.");
+  await expect(notice.getByRole("button", { name: "Pagar agora" })).toBeVisible();
+  await notice.getByRole("button", { name: "Fechar até amanhã" }).click();
+  await expect(notice).toHaveCount(0);
+
   await page.getByRole("button", { name: /^Lembretes:/ }).click();
   const bell = page.getByRole("dialog", { name: "Lembretes" });
   await expect(bell).toContainText("Seu plano renova em 24/09");
-  await expect(bell).toContainText("Pague o Pix do Plano Profissional até o dia para seguir sem pausa.");
-  await expect(bell.getByRole("link", { name: "Ver o plano" })).toHaveAttribute("href", "/settings?tab=plano");
-  await expect(page.getByRole("status").filter({ hasText: "Seu plano renova" })).toHaveCount(0);
+  await expect(bell.getByRole("link", { name: "Pagar agora" })).toBeVisible();
 });
 
 test("faltam 2 dias para voltar ao Grátis: aviso fixo no topo", async ({ page }) => {
@@ -116,12 +121,12 @@ test("faltam 2 dias para voltar ao Grátis: aviso fixo no topo", async ({ page }
   await page.goto("/dashboard");
   // Urgencia (09/11/2026, doc product/25): abre uma vez a modal; "Ciente" fecha e o aviso fixo continua.
   const urgent = page.getByRole("alertdialog", { name: "Faltam 2 dias para o plano voltar ao Grátis" });
-  await expect(urgent).toContainText("Pague a renovação de 19/09 para manter o Plano Profissional.");
+  await expect(urgent).toContainText("Pague a renovação de 19/09 (R$ 79,90) para manter o Plano Profissional.");
   await urgent.getByRole("button", { name: "Ciente" }).click();
   await expect(urgent).toHaveCount(0);
   const notice = page.getByRole("status").filter({ hasText: "Faltam 2 dias para o plano voltar ao Grátis" });
   await expect(notice).toBeVisible();
-  await expect(notice.getByRole("link", { name: "Ver o plano" })).toHaveAttribute("href", "/settings?tab=plano");
+  await expect(notice.getByRole("button", { name: "Pagar agora" })).toBeVisible();
 });
 
 test("sem renovação perto, não há aviso no topo", async ({ page }) => {

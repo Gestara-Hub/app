@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { classGroup, expect, expectOverdueRow, seedAcademy, statusTab, student, test } from "./fixtures";
+import { classGroup, expect, expectOverdueRow, seedAcademy, statusTab, student, test, openStudentMessages } from "./fixtures";
 import {
   TS,
   charge,
@@ -241,7 +241,7 @@ test.describe("WhatsApp", () => {
     ];
   }
 
-  test("lembrete de cada tipo: modelo da mensalidade, \"Lembrete de cobrança\" com a referência e nada na aula avulsa", async ({
+  test("lembrete de cada tipo: modelo da mensalidade, \"Lembrete de cobrança\" com valor e vencimento e nada na aula avulsa", async ({
     page,
   }) => {
     await seedAcademy(page, { extra: reminderMonth });
@@ -253,7 +253,7 @@ test.describe("WhatsApp", () => {
     // com o link da pagina da cobranca (/p/c/<id>), mesmo sem cobranca online.
     const membership = await remind("Aluno Mensal");
     expect(membership.text).toMatch(
-      /^Olá, Aluno Mensal, você tem um pagamento atrasado:\n\nConta: Mensalidade na Academia X\nValor devido: R\$ 55,00\nData prevista: 20\/09\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+\nPor favor ignore esta mensagem se você já pagou\.$/,
+      /^Oi, Aluno Mensal\. Aqui é da equipe Academia X\. Ainda não identificamos o pagamento da mensalidade de R\$\s55,00, vencida em 20\/09\. Se já pagou, desconsidere esta mensagem\.\s+Veja a cobrança: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/,
     );
 
     const kimono = await remind("Aluna Kimono");
@@ -261,29 +261,26 @@ test.describe("WhatsApp", () => {
     expect(kimono.phone).toBe("5511977770000");
     // Link da pagina da cobranca no fim (sem botao no WhatsApp do aparelho).
     expect(kimono.text).toMatch(
-      /^Lembrete de pagamento:\n\nConta: cobrança Kimono na Academia X\nValor a pagar: R\$ 250,00\nData de vencimento: 25\/09\n\nPague agora para evitar pendências\.\n\nSe você já pagou, ignore esta mensagem\.\n\nPague pelo link: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/,
+      /^Oi, Aluna Kimono! Aqui é da equipe Academia X\. Passando para lembrar que sua cobrança de R\$\s250,00 vence em 25\/09\. Se já pagou, desconsidere esta mensagem\.\s+Veja a cobrança: https?:\/\/[^\s]+\/p\/c\/[\w-]+$/,
     );
+    // Parcela, curso e pacote: o mesmo texto, com o valor e o vencimento de cada um (10/12/2026).
     const parcel = await remind("Aluno Parcela");
     expect(parcel.phone).toBe("5511911112222");
-    expect(parcel.text).toContain(
-      "Conta: parcela 2 de 3 da cobrança Kimono na Academia X\nValor a pagar: R$ 100,00\nData de vencimento: 30/09",
-    );
-    expect((await remind("Aluna Curso Vista")).text).toContain("Conta: matrícula no curso Confeitaria na Academia X\nValor a pagar: R$ 800,00");
-    expect((await remind("Aluno Curso Parcela")).text).toContain("Conta: parcela 2 de 4 do curso Confeitaria na Academia X\nValor a pagar: R$ 200,00");
-    expect((await remind("Aluna Pacote Vista")).text).toContain("Conta: compra do pacote 10 aulas na Academia X\nValor a pagar: R$ 500,00");
-    expect((await remind("Aluno Pacote Parcela")).text).toContain(
-      "Conta: parcela 1 de 2 do pacote 10 aulas na Academia X\nValor a pagar: R$ 250,00\nData de vencimento: 23/09",
-    );
+    expect(parcel.text).toMatch(/sua cobrança de R\$\s100,00 vence em 30\/09\./);
+    expect((await remind("Aluna Curso Vista")).text).toMatch(/sua cobrança de R\$\s800,00 vence em /);
+    expect((await remind("Aluno Curso Parcela")).text).toMatch(/sua cobrança de R\$\s200,00 vence em /);
+    expect((await remind("Aluna Pacote Vista")).text).toMatch(/sua cobrança de R\$\s500,00 vence em /);
+    expect((await remind("Aluno Pacote Parcela")).text).toMatch(/sua cobrança de R\$\s250,00 vence em 23\/09\./);
     expect(await openMenuItems(page, "Aluno Aula")).not.toContain("Lembrar no WhatsApp");
 
     // Todos ficam no Histórico, ligados ao modelo.
     await waitForTenant(page, (t) => (t.messageLogs ?? []).length === 7);
     await page.goto("/communication");
     await page.getByRole("tab", { name: "Histórico" }).click();
-    const row = page.getByRole("button", { name: "Mensagem para Aluna Kimono", exact: true });
+    const row = await openStudentMessages(page, "Aluna Kimono");
     await expect(row).toContainText("Lembrete de cobrança");
     await expect(row).toContainText("Aberto no WhatsApp");
-    await expect(page.getByRole("button", { name: "Mensagem para Aluno Mensal", exact: true })).toContainText("Em atraso");
+    await expect(await openStudentMessages(page, "Aluno Mensal")).toContainText("Em atraso");
 
     // O modelo novo aparece em Mensagens, com a previa da referencia.
     await page.getByRole("tab", { name: "Mensagens" }).click();
@@ -302,7 +299,7 @@ test.describe("WhatsApp", () => {
 
     await page.goto("/classes/billing?status=all");
     const link = await openedWhatsApp(page, () => menuAction(page, "Aluna Doce", "Lembrar no WhatsApp"));
-    expect(link.text).toContain("Conta: cobrança Avental na Academia X\nValor a pagar: R$ 250,00\nData de vencimento: 25/09");
+    expect(link.text).toMatch(/^Oi, Aluna Doce! Aqui é da equipe Academia X\. .*sua cobrança de R\$\s250,00 vence em 25\/09\./);
     expect(link.text).not.toContain("Boas aulas");
   });
 });
@@ -366,7 +363,7 @@ test.describe("Pro", () => {
     await page.reload();
     await expect(rowOf(page, "Aluna Kimono")).toContainText("Pix gerado · aberto");
     const reminder = await openedWhatsApp(page, () => menuAction(page, "Aluna Kimono", "Lembrar no WhatsApp"));
-    expect(reminder.text).toMatch(/Pague pelo link: \S+/);
+    expect(reminder.text).toMatch(/Veja a cobrança: \S+/);
     await menuAction(page, "Aluna Kimono", "Cobrar online");
     await expect(dialog).toContainText(/Aberto pelo aluno hoje às \d{2}:\d{2}/);
     await dialog.getByRole("button", { name: "Simular pagamento" }).click();
