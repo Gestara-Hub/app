@@ -47,6 +47,7 @@ import { subscriptionTierLabel } from "@/lib/labels";
 import { logWarn, reportError } from "@/lib/log";
 import { formatCents } from "@gestarahub/core/format";
 import { recordServerAudit, recordSystemAudit, type SystemSource } from "./systemAudit";
+import { planPaymentLinkUrl } from "@gestarahub/core/plan-payment-link";
 import { planNoticeCopy } from "@/lib/plan-notice-copy";
 import {
   decodePlanChangeReference,
@@ -112,6 +113,44 @@ function priceConfig(plan: { tier: PaidPlanTier; interval: SubscriptionInterval 
 async function openSubscriptionPayments(subscriptionId: string): Promise<AsaasPaymentResponse[]> {
   const { data } = await getSubscriptionPayments(subscriptionId);
   return (data ?? []).filter((p) => !p.deleted && OPEN_STATUSES.includes(p.status));
+}
+
+/**
+ * Cobranca a pagar agora: a em aberto que vence primeiro. O Asaas cria a do mes
+ * seguinte 40 dias antes; a ultima que chegou nao serve (16/12/2026: a de
+ * janeiro tomava o lugar da de dezembro, na tela e no e-mail).
+ */
+function oldestOpenPayment(open: AsaasPaymentResponse[]): Subscription["pendingPayment"] {
+  const payment = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  if (!payment) return undefined;
+  return {
+    id: payment.id,
+    dueDate: payment.dueDate,
+    ...(payment.invoiceUrl ? { invoiceUrl: payment.invoiceUrl } : {}),
+    ...(payment.value ? { amountCents: Math.round(payment.value * 100) } : {}),
+  };
+}
+
+/** Confere no Asaas a cobranca a pagar e acerta a guardada. Devolve a assinatura atual. */
+export async function syncPendingPlanPayment(admin: SupabaseClient, organizationId: string, known: Subscription): Promise<Subscription> {
+  // Gratis marcado: a assinatura ja saiu do Asaas, nao ha o que cobrar.
+  if (!onAsaas(known) || known.scheduledChange?.tier === "free") return known;
+  const pendingPayment = oldestOpenPayment(await openSubscriptionPayments(known.asaasSubscriptionId));
+  // Le de novo: o aviso do Asaas pode ter gravado enquanto a lista vinha.
+  const current = await readOrganizationSubscription(admin, organizationId);
+  if (!current || current.asaasSubscriptionId !== known.asaasSubscriptionId) return current ?? known;
+  const before = current.pendingPayment;
+  if (
+    before?.id === pendingPayment?.id &&
+    before?.dueDate === pendingPayment?.dueDate &&
+    before?.amountCents === pendingPayment?.amountCents &&
+    before?.invoiceUrl === pendingPayment?.invoiceUrl
+  ) {
+    return current;
+  }
+  const next: Subscription = { ...current, pendingPayment };
+  await writeOrganizationSubscription(admin, organizationId, next);
+  return next;
 }
 
 /**
@@ -650,12 +689,22 @@ export async function recordSubscriptionPaymentPaid(
   const asaasSubscription = await getSubscription(payment.subscription);
   const organizationId = knownOrganizationId ?? (await organizationOfAsaasSubscription(admin, asaasSubscription));
   if (!organizationId) return null;
-  const subscription = await readOrganizationSubscription(admin, organizationId);
+  let subscription = await readOrganizationSubscription(admin, organizationId);
 
   // Assinatura que o espaco ainda nao tem (Pix pago com a tela fechada): liga pelo checkout.
   if (subscription?.asaasSubscriptionId !== asaasSubscription.id) {
     const check = await confirmSubscriptionPayment(admin, organizationId, payment.id, author);
     return check.subscription ? { organizationId, subscription: check.subscription } : null;
+  }
+
+  // A proxima em aberto ocupa o lugar da paga. Sem resposta do Asaas, so tira a paga.
+  let pendingPayment = subscription.pendingPayment?.id === payment.id ? undefined : subscription.pendingPayment;
+  try {
+    const open = await openSubscriptionPayments(asaasSubscription.id);
+    pendingPayment = oldestOpenPayment(open.filter((p) => p.id !== payment.id));
+    subscription = (await readOrganizationSubscription(admin, organizationId)) ?? subscription;
+  } catch (err) {
+    logWarn("[subscriptionPlan] Próxima cobrança do plano não conferida:", err);
   }
 
   const interval = subscription.revertedFrom?.interval ?? subscription.interval ?? "monthly";
@@ -668,7 +717,7 @@ export async function recordSubscriptionPaymentPaid(
     status: "active",
     revertedFrom: undefined,
     ...(advanced ? { renewsOn: paidThrough, nextDueDate: paidThrough, noticesSent: [] } : {}),
-    pendingPayment: subscription.pendingPayment?.id === payment.id ? undefined : subscription.pendingPayment,
+    pendingPayment,
   };
   await writeOrganizationSubscription(admin, organizationId, next);
   // Nota fiscal de cada renovacao paga (idempotente: o cartao avisa duas vezes).
@@ -694,21 +743,24 @@ export async function recordSubscriptionPaymentPaid(
   return { organizationId, subscription: next };
 }
 
-/** Cobranca da renovacao criada ou vencida: guarda para o aviso "pagar agora". */
+/** Cobranca da renovacao criada ou vencida: guarda a em aberto mais antiga para o aviso "pagar agora". */
 export async function recordSubscriptionPaymentOpen(
   admin: SupabaseClient,
   payment: Pick<AsaasPaymentResponse, "id" | "dueDate" | "subscription" | "invoiceUrl">,
-  overdue: boolean,
+  overdueEvent: boolean,
 ): Promise<boolean> {
   if (!payment.subscription) return false;
   const asaasSubscription = await getSubscription(payment.subscription);
   const organizationId = await organizationOfAsaasSubscription(admin, asaasSubscription);
   if (!organizationId) return false;
+  const open = await openSubscriptionPayments(asaasSubscription.id);
   const subscription = await readOrganizationSubscription(admin, organizationId);
   if (!subscription || subscription.asaasSubscriptionId !== asaasSubscription.id) return false;
+  // Aviso atrasado de uma cobranca ja paga nao marca atraso.
+  const overdue = overdueEvent && open.some((p) => p.id === payment.id);
   const next: Subscription = {
     ...subscription,
-    pendingPayment: { id: payment.id, dueDate: payment.dueDate, ...(payment.invoiceUrl ? { invoiceUrl: payment.invoiceUrl } : {}) },
+    pendingPayment: oldestOpenPayment(open),
     ...(overdue && subscription.tier !== "free" ? { status: "past_due" } : {}),
   };
   await writeOrganizationSubscription(admin, organizationId, next);
@@ -980,6 +1032,12 @@ async function runPlanDailyStep(
     (await readOrganizationSubscription(admin, organizationId)) ?? (org.subscription as Subscription),
     today,
   );
+  try {
+    subscription = await syncPendingPlanPayment(admin, organizationId, subscription);
+  } catch (err) {
+    // Sem a cobranca conferida, a rotina segue: o botao do e-mail busca a certa ao abrir.
+    logWarn("[subscriptionPlan] Cobrança em aberto do plano não conferida:", err);
+  }
   const step = planDailyStep(subscription, today);
   if (step.applyScheduled) {
     await applyScheduledPlanChange(admin, organizationId, subscription);
@@ -998,13 +1056,16 @@ async function runPlanDailyStep(
     const copy = planNoticeCopy(
       step.email,
       subscriptionTierLabel(subscription.revertedFrom?.tier ?? subscription.closedFrom?.tier ?? subscription.tier),
+      subscription.pendingPayment?.amountCents ?? subscription.priceCents,
     );
-    // Encerrada: o botao leva aos planos; antes disso, a cobranca em aberto.
+    // Encerrada: o botao leva aos planos; antes disso, ao Pix dentro do app, que
+    // busca a cobranca na hora. O gerente nao paga o plano: so abre o app.
     const actionUrl =
       step.email.kind === "closed"
         ? `${appUrl}/plans`
-        : (subscription.pendingPayment?.invoiceUrl ?? `${appUrl}/settings?tab=plano`);
-    const sent = await notifyPlanManagers(admin, organizationId, { ...copy, actionUrl });
+        : planPaymentLinkUrl(appUrl);
+    const managerAction = step.email.kind === "closed" ? undefined : { action: "Abrir o GestaraHub", actionUrl: `${appUrl}/dashboard` };
+    const sent = await notifyPlanManagers(admin, organizationId, { ...copy, actionUrl, managerAction });
     if (sent > 0) {
       result.emails += sent;
       await writeOrganizationSubscription(admin, organizationId, {

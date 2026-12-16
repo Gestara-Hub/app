@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.16",
+    date: "2026-12-16",
+    items: [
+      { text: "Pague a mensalidade do plano por Pix sem sair da tela." },
+      { text: "Aviso no topo 3 dias antes de o plano renovar." },
+      { text: "Corrigido: a fatura do plano mostra a mensalidade que vence primeiro." },
+    ],
+  },
+  {
     version: "2026.12.15-8",
     date: "2026-12-15",
     items: [{ text: "Melhorias internas de estabilidade." }],

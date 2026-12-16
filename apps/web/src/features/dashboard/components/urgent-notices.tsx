@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAppRouter } from "@/lib/use-app-router";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { todayISO } from "@gestarahub/core/date";
+import { PLAN_PAYMENT_QUERY } from "@gestarahub/core/plan-payment-link";
 import { planNoticeFor } from "@gestarahub/core/subscription-plan";
 import {
   AlertDialog,
@@ -18,11 +19,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/features/auth";
+import { useCan, useCurrentUser } from "@/features/auth";
 import { useUserPreferences } from "@/features/preferences";
 import { useSubscription } from "@/features/settings";
 import { subscriptionTierLabel } from "@/lib/labels";
-import { isPinnedPlanNotice, planNoticeCopy, seesPlanNotices } from "@/lib/plan-notice-copy";
+import { isModalPlanNotice, planNoticeCopy, seesPlanNotices } from "@/lib/plan-notice-copy";
 import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
 import type { BellAlert } from "../bell-alerts";
@@ -38,25 +39,23 @@ import { useBellAlerts } from "./reminders-bell";
 
 const MAX_URGENT_SEEN = 100;
 
-/** Avisos do plano que tambem abrem a modal (plano a cair ou ja no Gratis). */
-const PLAN_MODAL_KINDS = new Set(["grace_ending", "reverted"]);
-
 function usePlanModalAlert(today: string): BellAlert | null {
   const user = useCurrentUser();
+  const canPay = useCan()("subscription:manage");
   const { data: subscription } = useSubscription();
   if (!seesPlanNotices(user.profile) || !subscription) return null;
   const notice = planNoticeFor(subscription, today);
-  if (!notice || !isPinnedPlanNotice(notice) || !PLAN_MODAL_KINDS.has(notice.kind)) return null;
+  if (!notice || !isModalPlanNotice(notice, today)) return null;
   const tier = subscription.revertedFrom?.tier ?? subscription.tier;
-  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier));
+  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier), subscription.pendingPayment?.amountCents ?? subscription.priceCents);
   return {
     key: `plan-modal:${notice.kind}:${notice.renewsOn}`,
     kind: "plan",
     title: copy.title,
     text: copy.text,
     tone: "danger",
-    href: "/settings?tab=plano",
-    action: copy.action,
+    href: canPay ? PLAN_PAYMENT_QUERY : "",
+    action: canPay ? copy.action : "",
     modal: true,
   };
 }
@@ -119,14 +118,17 @@ export function UrgentNoticesHost() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => acknowledge(modal)}>Ciente</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  acknowledge(modal);
-                  router.push(modal.href);
-                }}
-              >
-                Resolver agora
-              </AlertDialogAction>
+              {/* O gerente ve o aviso do plano, mas so o dono paga. */}
+              {modal.href ? (
+                <AlertDialogAction
+                  onClick={() => {
+                    acknowledge(modal);
+                    router.push(modal.href);
+                  }}
+                >
+                  {modal.kind === "plan" ? modal.action : "Resolver agora"}
+                </AlertDialogAction>
+              ) : null}
             </AlertDialogFooter>
           </AlertDialogContent>
         ) : null}

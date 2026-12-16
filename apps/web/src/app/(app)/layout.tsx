@@ -24,6 +24,7 @@ import { DiscoveryNextStepBar } from "@/features/onboarding/components/discovery
 import { OnboardingTopBanner } from "@/features/onboarding/components/onboarding-top-banner";
 import { SetupGuard } from "@/features/onboarding/components/setup-guard";
 import { WhatsAppConfirmHost } from "@/features/communication/components/whatsapp-confirm-host";
+import { PlanPaymentHost } from "@/features/subscription/components/plan-payment-host";
 import { PlanNoticeBanner } from "@/features/subscription/components/plan-notice-banner";
 import { UrgentNoticesHost } from "@/features/dashboard/components/urgent-notices";
 import { AnnouncementBanner } from "@/features/support/components/announcement-banner";
@@ -113,7 +114,10 @@ export default async function AppLayout({
             <SidebarInset data-analytics-mask="" className="print:bg-white print:p-0">
               <AppTopbar />
               <AnnouncementBanner />
-              <PlanNoticeBanner />
+              <Suspense fallback={null}>
+                <PlanNoticeBanner />
+                <PlanPaymentHost />
+              </Suspense>
               <UrgentNoticesHost />
               <Suspense fallback={null}>
                 <OnboardingTopBanner />

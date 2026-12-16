@@ -17,6 +17,8 @@ export interface PlanEmailNotice {
   text: string;
   action: string;
   actionUrl: string;
+  /** Botao do gerente, quando a acao e so do dono (pagar o plano). */
+  managerAction?: { action: string; actionUrl: string };
 }
 
 /** Endereco do app nos botoes (fora do pedido de uma tela: webhook e rotinas). */
@@ -32,7 +34,7 @@ export async function notifyPlanManagers(
 ): Promise<number> {
   const { data: users } = await admin
     .from("users")
-    .select("name, email")
+    .select("name, email, profile")
     .eq("organization_id", organizationId)
     .eq("status", "active")
     .in("profile", ["owner", "manager"]);
@@ -40,17 +42,18 @@ export async function notifyPlanManagers(
   const results = await Promise.all(
     (users ?? [])
       .filter((user) => user.email)
-      .map((user) =>
-        sendPlanNoticeEmail({
+      .map((user) => {
+        const button = (user.profile === "manager" && notice.managerAction) || notice;
+        return sendPlanNoticeEmail({
           organizationId,
           toEmail: String(user.email),
           toName: String(user.name ?? ""),
           title: notice.title,
           text: notice.text,
-          actionLabel: notice.action,
-          actionUrl: notice.actionUrl,
-        }),
-      ),
+          actionLabel: button.action,
+          actionUrl: button.actionUrl,
+        });
+      }),
   );
   return results.filter((res) => res.ok).length;
 }

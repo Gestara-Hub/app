@@ -32,6 +32,7 @@ import {
   type SubscriptionPaymentCheck,
 } from "../server/subscription";
 import { notifyPlanPaid } from "../server/planEmails";
+import { recordSubscriptionPaymentPaid, syncPendingPlanPayment } from "../server/subscriptionPlan";
 import { requireSameOrganization, requireTenant } from "../server/tenant";
 import { recordServerAudit, userActor } from "../server/systemAudit";
 import { formatCents } from "@gestarahub/core/format";
@@ -564,6 +565,13 @@ export async function simulateAsaasSubscriptionPaymentAction(
       }
 
       await receiveInCash(paymentId, notAfterAsaasToday(dateInSpace()), priceConfig.value);
+      const current = await readOrganizationSubscription(admin, ctx.organizationId);
+      const payment = await getPayment(paymentId);
+      // Mensalidade de quem ja assina: renova (o checkout liga o plano).
+      if (current?.asaasSubscriptionId && payment.subscription === current.asaasSubscriptionId && PAID_STATUSES.includes(payment.status)) {
+        const renewed = await recordSubscriptionPaymentPaid(admin, payment, ctx.organizationId, { actor: await userActor(admin, ctx) });
+        return { success: true, subscription: renewed?.subscription };
+      }
       const check = await confirmSubscriptionPayment(admin, ctx.organizationId, paymentId, { actor: await userActor(admin, ctx) });
       return check.isPaid
         ? { success: true, subscription: check.subscription }
@@ -601,16 +609,23 @@ export async function getPendingSubscriptionPixAction(): Promise<SubscriptionPen
     const ctx = await requireTenant();
     ctx.require("subscription:manage");
     const admin = createSupabaseAdminClient();
-    const subscription = await readOrganizationSubscription(admin, ctx.organizationId);
-
-    if (!subscription || subscription.tier === "free") {
-      return { ok: false, error: "A organização está no Plano Grátis." };
+    let subscription = await readOrganizationSubscription(admin, ctx.organizationId);
+    // De volta ao Gratis por atraso: ainda da para pagar e religar.
+    const tier = subscription?.revertedFrom?.tier ?? subscription?.tier ?? "free";
+    if (!subscription || tier === "free") {
+      return { ok: false, error: "Este espaço está no Plano Grátis." };
+    }
+    // Confere qual e a cobranca em aberto mais antiga antes de mostrar o Pix.
+    try {
+      subscription = await syncPendingPlanPayment(admin, ctx.organizationId, subscription);
+    } catch (err) {
+      logError("[getPendingSubscriptionPixAction] Cobrança em aberto não conferida:", err);
+      return { ok: false, error: "Não foi possível carregar o Pix agora. Tente de novo em instantes." };
     }
 
-    const tier = subscription.tier;
-    const interval = subscription.interval ?? "monthly";
+    const interval = subscription.revertedFrom?.interval ?? subscription.interval ?? "monthly";
     const priceConfig = SUBSCRIPTION_PRICES[tier][interval];
-    const amountCents = subscription.priceCents ?? priceConfig.priceCents;
+    const amountCents = subscription.pendingPayment?.amountCents ?? subscription.priceCents ?? priceConfig.priceCents;
     const dueDate = subscription.pendingPayment?.dueDate ?? subscription.renewsOn ?? asaasToday();
     const invoiceUrl = subscription.pendingPayment?.invoiceUrl;
     const paymentId = subscription.pendingPayment?.id;
@@ -661,6 +676,30 @@ export async function getPendingSubscriptionPixAction(): Promise<SubscriptionPen
       dueDate,
       amountCents,
     };
+  });
+}
+
+/**
+ * Confere no Asaas a mensalidade aberta na tela e, paga, renova (ou religa) o
+ * plano sem esperar o aviso do parceiro. So cobranca da assinatura do espaco.
+ */
+export async function checkPlanRenewalPaymentAction(paymentId: string): Promise<{ isPaid: boolean; paidUntil?: string }> {
+  return withErrorScope(async () => {
+    const ctx = await requireTenant();
+    ctx.require("subscription:manage");
+    if (!getAsaasConfig().masterApiKey || paymentId.startsWith("pay_mock_")) return { isPaid: false };
+    try {
+      const admin = createSupabaseAdminClient();
+      const subscription = await readOrganizationSubscription(admin, ctx.organizationId);
+      const payment = await getPayment(paymentId);
+      if (!subscription?.asaasSubscriptionId || payment.subscription !== subscription.asaasSubscriptionId) return { isPaid: false };
+      if (!PAID_STATUSES.includes(payment.status)) return { isPaid: false };
+      const result = await recordSubscriptionPaymentPaid(admin, payment, ctx.organizationId, { actor: await userActor(admin, ctx) });
+      return { isPaid: true, paidUntil: result?.subscription.renewsOn };
+    } catch (err) {
+      logError("[checkPlanRenewalPaymentAction] Erro:", err);
+      return { isPaid: false };
+    }
   });
 }
 

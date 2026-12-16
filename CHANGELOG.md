@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.16 (2026-12-16)
+
+Desde v2026.12.15-8.
+
+### Correções
+
+- assinatura: paga a mensalidade em aberto mais antiga, com Pix na própria tela
+
 ## 2026.12.15-8 (2026-12-15)
 
 Desde v2026.12.15-7.

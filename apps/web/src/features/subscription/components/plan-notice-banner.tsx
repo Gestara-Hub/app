@@ -1,16 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { AlertTriangle, CalendarClock, X } from "lucide-react";
 import { todayISO } from "@gestarahub/core/date";
 import { planNoticeFor } from "@gestarahub/core/subscription-plan";
 import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/features/auth";
+import { useCan, useCurrentUser } from "@/features/auth";
 import { useSubscription } from "@/features/settings";
 import { subscriptionTierLabel } from "@/lib/labels";
-import { isPinnedPlanNotice, planNoticeCopy, seesPlanNotices } from "@/lib/plan-notice-copy";
+import { isTopPlanNotice, planNoticeCopy, seesPlanNotices } from "@/lib/plan-notice-copy";
 import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
+import { openPlanPayment } from "../plan-payment-link";
 
 const TONE = {
   info: "border-sky-500/30 bg-sky-500/10",
@@ -18,47 +20,85 @@ const TONE = {
   danger: "border-destructive/30 bg-destructive/10",
 } as const;
 
+/** Fechado hoje, neste aparelho: volta amanha (so o aviso de antes do vencimento). */
+const CLOSED_KEY = "gestarahub:plan-notice-closed";
+
+function readClosed(): string | null {
+  try {
+    return window.localStorage.getItem(CLOSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Aviso fixo da renovacao do plano no topo do app, para dono e gerente (doc
- * product/13 §6), so quando o plano esta para cair ou ja caiu: faltam 2 dias e
- * de volta ao Gratis (15 dias para pagar antes de encerrar a assinatura). Renova
- * em 3 dias, pagamento pendente e assinatura encerrada ficam no sino. Os mesmos
- * textos do e-mail (`lib/plan-notice-copy`).
+ * Aviso da mensalidade do plano no topo do app, para dono e gerente (doc
+ * product/13 §6): 3 dias antes (da para fechar ate o dia seguinte), no
+ * vencimento, com o plano para cair e de volta ao Gratis (estes nao fecham).
+ * "Pagar agora" abre o Pix na propria tela. Os mesmos textos do e-mail
+ * (`lib/plan-notice-copy`).
  */
 export function PlanNoticeBanner() {
-  const user = useCurrentUser();
-  const eligible = seesPlanNotices(user.profile);
-  const { data: subscription } = useSubscription();
   // O dia sai do fuso do espaco no navegador: so depois de montar.
   const isClient = useIsClient();
-  if (!eligible || !isClient) return null;
-  const notice = planNoticeFor(subscription, todayISO());
-  if (!notice || !subscription || !isPinnedPlanNotice(notice)) return null;
+  const user = useCurrentUser();
+  return isClient && seesPlanNotices(user.profile) ? <PlanNotice /> : null;
+}
+
+function PlanNotice() {
+  const canPay = useCan()("subscription:manage");
+  const { data: subscription } = useSubscription();
+  const pathname = usePathname();
+  const tab = useSearchParams().get("tab");
+  const [closed, setClosed] = useState(readClosed);
+
+  const today = todayISO();
+  const notice = planNoticeFor(subscription, today);
+  if (!notice || !subscription || !isTopPlanNotice(notice)) return null;
+  // A aba do plano ja mostra a fatura com o Pix; de volta ao Gratis, so o aviso mostra.
+  if (canPay && pathname === "/settings" && tab === "plano" && subscription.tier !== "free") return null;
+  const closable = notice.kind === "renews_soon";
+  const closedKey = `${subscription.asaasSubscriptionId ?? ""}:${today}`;
+  if (closable && closed === closedKey) return null;
 
   const tier = subscription.revertedFrom?.tier ?? subscription.tier;
-  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier));
-  const invoiceUrl = subscription.pendingPayment?.invoiceUrl;
+  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier), subscription.pendingPayment?.amountCents ?? subscription.priceCents);
+  const close = () => {
+    setClosed(closedKey);
+    try {
+      window.localStorage.setItem(CLOSED_KEY, closedKey);
+    } catch {
+      // Sem armazenamento: fecha so nesta visita.
+    }
+  };
 
   return (
     <div role="status" className={cn("mx-4 mt-3 flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between md:mx-6", TONE[copy.tone])}>
       <div className="flex min-w-0 items-start gap-2">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {copy.tone === "info" ? (
+          <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        ) : (
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        )}
         <div className="min-w-0">
           <p className="text-sm font-semibold break-words">{copy.title}</p>
           <p className="text-xs text-muted-foreground break-words">{copy.text}</p>
         </div>
       </div>
-      {invoiceUrl ? (
-        <Button asChild className="shrink-0">
-          <a href={invoiceUrl} target="_blank" rel="noopener noreferrer">
-            {copy.action}
-          </a>
-        </Button>
-      ) : (
-        <Button asChild variant="outline" className="shrink-0">
-          <Link href="/settings?tab=plano">Ver o plano</Link>
-        </Button>
-      )}
+      {canPay || closable ? (
+        <div className="flex shrink-0 items-center gap-2">
+          {canPay ? (
+            <Button type="button" className="flex-1 sm:flex-none" onClick={openPlanPayment}>
+              {copy.action}
+            </Button>
+          ) : null}
+          {closable ? (
+            <Button type="button" variant="ghost" size="icon" aria-label="Fechar até amanhã" title="Fechar até amanhã" onClick={close}>
+              <X className="size-4" />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

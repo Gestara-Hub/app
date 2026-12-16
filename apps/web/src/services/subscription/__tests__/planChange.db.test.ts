@@ -374,6 +374,63 @@ describe("renovação e tolerância de 5 dias", () => {
     expect(email.sendPlanNoticeEmail).not.toHaveBeenCalled();
   });
 
+  describe("duas mensalidades abertas (o Asaas cria a seguinte 40 dias antes)", () => {
+    const open = (id: string, dueDate: string, status = "PENDING") => ({
+      id,
+      status,
+      value: 79.9,
+      dueDate,
+      subscription: "sub_teste",
+      invoiceUrl: `https://asaas.test/i/${id}`,
+    });
+    const current = open("pay_atual", inDays(3));
+    const next = open("pay_seguinte", addPlanCycle(inDays(3), "monthly"));
+
+    it("a seguinte criada não toma o lugar da que vence agora", async () => {
+      await setSubscription(paidPlan({ renewsOn: inDays(3) }));
+      asaas.getSubscriptionPayments.mockResolvedValue({ data: [next, current] });
+
+      expect(await plan.recordSubscriptionPaymentOpen(admin, next, false)).toBe(true);
+
+      expect((await subscriptionInDb()).pendingPayment).toEqual({ id: "pay_atual", dueDate: inDays(3), invoiceUrl: current.invoiceUrl, amountCents: 7990 });
+    });
+
+    it("a rotina acerta a cobrança errada já guardada, e o e-mail abre o Pix no app", async () => {
+      await tenant.addUser("manager");
+      await setSubscription(paidPlan({ renewsOn: inDays(3), pendingPayment: { id: next.id, dueDate: next.dueDate, invoiceUrl: next.invoiceUrl } }));
+      asaas.getSubscriptionPayments.mockResolvedValue({ data: [next, current] });
+
+      await plan.runPlanDailyTasks(admin, "https://app.test", { organizationIds: [tenant.organizationId] });
+
+      expect((await subscriptionInDb()).pendingPayment?.id).toBe("pay_atual");
+      const links = email.sendPlanNoticeEmail.mock.calls.map(([mail]) => [mail.actionLabel, mail.actionUrl]);
+      expect(links).toHaveLength(2);
+      expect(links).toContainEqual(["Pagar agora", "https://app.test/dashboard?pay=plan"]);
+      // So o dono paga o plano.
+      expect(links).toContainEqual(["Abrir o GestaraHub", "https://app.test/dashboard"]);
+      expect(email.sendPlanNoticeEmail.mock.calls[0][0].text).toContain("79,90");
+    });
+
+    it("paga a atual: renova um mês e a seguinte passa a ser a próxima", async () => {
+      await setSubscription(paidPlan({ renewsOn: inDays(3), pendingPayment: { id: current.id, dueDate: current.dueDate } }));
+      // A lista do Asaas ainda mostra a paga como aberta: ela nao volta.
+      asaas.getSubscriptionPayments.mockResolvedValue({ data: [next, current] });
+
+      await plan.recordSubscriptionPaymentPaid(admin, current);
+
+      expect(await subscriptionInDb()).toMatchObject({ renewsOn: next.dueDate, pendingPayment: { id: "pay_seguinte" } });
+    });
+
+    it("aviso de vencida de uma cobrança já paga não marca atraso", async () => {
+      await setSubscription(paidPlan({ renewsOn: next.dueDate }));
+      asaas.getSubscriptionPayments.mockResolvedValue({ data: [next, { ...current, status: "RECEIVED" }] });
+
+      await plan.recordSubscriptionPaymentOpen(admin, current, true);
+
+      expect(await subscriptionInDb()).toMatchObject({ status: "active", pendingPayment: { id: "pay_seguinte" } });
+    });
+  });
+
   it("sem webhook, a rotina acha a renovação paga no Asaas", async () => {
     await setSubscription(paidPlan({ renewsOn: today }));
     asaas.getSubscriptionPayments.mockResolvedValue({

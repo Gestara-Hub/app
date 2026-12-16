@@ -74,7 +74,7 @@ export function useBellAlerts(today: string): BellAlert[] {
   };
   const planAlerts = eligible
     ? [
-        planBellAlert(subscription, today),
+        planBellAlert(subscription, today, can("subscription:manage")),
         gatewayRejectedBellAlert(organization?.settings?.onlinePayments),
         apiKeyInvalidBellAlert(organization?.settings?.onlinePayments),
         whatsappPendingConnectionBellAlert(connection),

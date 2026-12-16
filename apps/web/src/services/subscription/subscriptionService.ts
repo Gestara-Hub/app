@@ -52,6 +52,8 @@ function currentSubscription(): Subscription {
     pendingChange: sub?.pendingChange,
     pendingPayment: sub?.pendingPayment,
     revertedFrom: sub?.revertedFrom,
+    closedFrom: sub?.closedFrom,
+    pixAutomatic: sub?.pixAutomatic,
     asaasCustomerId: sub?.asaasCustomerId,
     asaasSubscriptionId: sub?.asaasSubscriptionId,
     nextDueDate: sub?.nextDueDate,
