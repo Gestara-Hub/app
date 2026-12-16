@@ -376,6 +376,7 @@ async function notifyAccountant(row: { invoice_number?: string | null; effective
   }
   const number = row.invoice_number ? `nº ${row.invoice_number}` : "sem número";
   await sendPlanNoticeEmail({
+    kind: "accounting_notice",
     toEmail: to,
     toName: "",
     title: "Nota fiscal de outro mês cancelada",

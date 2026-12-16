@@ -60,6 +60,8 @@ export async function changeUserAccessEmail(input: {
   const maskedNewEmail = maskEmail(row.new_email);
   const link = `${getEnv().WEB_APP_URL.replace(/\/+$/, "")}/reset-password?token=${token}`;
   const emailed = await sendEmail({
+    kind: "password_reset",
+    organizationId: input.organizationId,
     to: { email: row.new_email, name: row.name },
     subject: "Crie sua senha para entrar no GestaraHub",
     html: (icon) =>
@@ -92,6 +94,8 @@ export async function changeUserAccessEmail(input: {
     ].join("\n"),
   });
   await sendEmail({
+    kind: "email_changed_notice",
+    organizationId: input.organizationId,
     to: { email: row.old_email, name: row.name },
     subject: "O e-mail de acesso da sua conta no GestaraHub mudou",
     html: (icon) =>

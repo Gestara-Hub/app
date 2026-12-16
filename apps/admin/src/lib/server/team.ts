@@ -76,6 +76,7 @@ async function sendInvite(input: { email: string; name: string; inviterName: str
   const safeFirstName = escapeEmailHtml(firstName);
   const safeInviter = escapeEmailHtml(input.inviterName);
   const emailed = await sendEmail({
+    kind: "admin_invitation",
     to: { email: input.email, name: input.name },
     subject: "Convite para o painel do GestaraHub",
     html: (icon) =>

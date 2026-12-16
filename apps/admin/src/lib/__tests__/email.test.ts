@@ -12,12 +12,16 @@ vi.mock("@/lib/server/env", () => ({
   }),
 }));
 
+const recordEmail = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/server/email-log", () => ({ recordEmail }));
+
 const { sendEmail } = await import("@/lib/server/email");
 
-const mail = { to: { email: "pessoa@teste.com" }, subject: "Crie sua senha", text: "Link: http://localhost:3000/reset-password?token=abc" };
+const mail = { kind: "password_reset" as const, organizationId: "org-1", to: { email: "pessoa@teste.com" }, subject: "Crie sua senha", text: "Link: http://localhost:3000/reset-password?token=abc" };
 
 afterEach(() => {
   vi.restoreAllMocks();
+  recordEmail.mockReset();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   accessKeyId = undefined;
@@ -48,6 +52,11 @@ describe("sendEmail sem envio", () => {
     vi.stubGlobal("fetch", fetchMock);
     expect(await sendEmail(mail)).toBe(true);
     expect(fetchMock).toHaveBeenCalledOnce();
+    // Registro de envios (doc technical/34): sem o texto nem o link.
+    expect(recordEmail).toHaveBeenCalledWith(
+      { kind: "password_reset", toEmail: "pessoa@teste.com", subject: "Crie sua senha", organizationId: "org-1" },
+      { ok: true, messageId: "msg-1" },
+    );
     const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://email.us-east-2.amazonaws.com/v2/email/outbound-emails");
   });

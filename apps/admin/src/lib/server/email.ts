@@ -13,6 +13,8 @@ import {
   sesCredentialsFromEnv,
   type SesEmailAttachment,
 } from "@gestarahub/core/ses";
+import type { EmailKind } from "@gestarahub/core/email-log";
+import { recordEmail } from "./email-log";
 import { getEnv } from "./env";
 
 /**
@@ -23,6 +25,10 @@ import { getEnv } from "./env";
  * Nunca lanca: a resposta ja foi gravada, o e-mail e um aviso.
  */
 export interface OutgoingEmail {
+  /** Tipo no registro de envios (doc technical/34). */
+  kind: EmailKind;
+  /** Espaco de quem recebe; sem ele, e-mail da equipe. */
+  organizationId?: string;
   to: { email: string; name?: string };
   subject: string;
   text: string;
@@ -98,6 +104,7 @@ export async function sendEmail(mail: OutgoingEmail): Promise<boolean> {
     text: mail.text,
     ...(attachments ? { attachments } : {}),
   });
+  await recordEmail({ kind: mail.kind, toEmail: mail.to.email, subject: mail.subject, organizationId: mail.organizationId }, result);
   if (!result.ok) {
     const label = result.status ? `Amazon SES recusou (${result.status})` : "Falha de conexão com o Amazon SES";
     console.error(`[email] ${label}: ${result.error}`);

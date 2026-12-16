@@ -37,7 +37,7 @@ export async function sendWelcomeOnFirstAcceptance(userId: string, appUrl: strin
   try {
     const admin = createSupabaseAdminClient();
     const [{ data: dbUser }, { count }] = await Promise.all([
-      admin.from("users").select("name, email, profile").eq("id", userId).maybeSingle(),
+      admin.from("users").select("name, email, profile, organization_id").eq("id", userId).maybeSingle(),
       admin
         .from("legal_consents")
         .select("id", { count: "exact", head: true })
@@ -47,6 +47,7 @@ export async function sendWelcomeOnFirstAcceptance(userId: string, appUrl: strin
     if (!dbUser?.email || dbUser.profile !== "owner" || count !== 1) return;
     if (RESERVED_EMAIL_DOMAIN.test(dbUser.email as string)) return;
     const sent = await sendWelcomeEmail({
+      organizationId: String(dbUser.organization_id),
       toEmail: dbUser.email as string,
       toName: (dbUser.name as string) || "",
       appUrl,

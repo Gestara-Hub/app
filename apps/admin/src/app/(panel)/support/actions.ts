@@ -44,6 +44,8 @@ export async function replyAction(_prev: SupportFormState, formData: FormData): 
   const protocol = formatProtocol(thread.number);
   const appUrl = getEnv().WEB_APP_URL;
   const emailed = await sendEmail({
+    kind: "support_reply",
+    organizationId: thread.organizationId,
     to: { email: thread.userEmail, name: thread.userName },
     subject: `Resposta do suporte do GestaraHub [${protocol}]: ${thread.subject}`,
     html: (icon) =>

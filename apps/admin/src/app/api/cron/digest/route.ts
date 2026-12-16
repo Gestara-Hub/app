@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
   if (!digest) return NextResponse.json({ ok: true, sent: false, reason: "nothing_waiting" });
   if (!to) return NextResponse.json({ ok: true, sent: false, reason: "no_recipient", waiting: threads.length });
   const sent = await sendEmail({
+    kind: "support_digest",
     to: { email: to },
     subject: digest.subject,
     text: digest.text,

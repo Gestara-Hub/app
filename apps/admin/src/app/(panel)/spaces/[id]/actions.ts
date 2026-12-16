@@ -102,6 +102,8 @@ export async function teamMessageAction(_prev: SpaceFormState, formData: FormDat
   const supportEmail =
     (await readPlatformTexts()).find((t) => t.def.key === "contact.support_email")?.value || platformTextDef("contact.support_email").defaultValue;
   const emailed = await sendEmail({
+    kind: "team_message",
+    organizationId: space.id,
     to: { email: space.ownerEmail, name: ownerName },
     from: { email: supportEmail, name: `${admin.name} · GestaraHub` },
     replyTo: supportEmail,

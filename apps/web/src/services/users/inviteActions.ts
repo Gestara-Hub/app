@@ -55,6 +55,7 @@ async function issueInvitation(
 
   const baseUrl = await resolveAppBaseUrl();
   const emailRes = await sendOrganizationInvitationEmail({
+    organizationId: input.organizationId,
     toEmail: input.email,
     toName: input.name,
     organizationName: input.organizationName,
@@ -272,6 +273,7 @@ export async function resendInvitationAction(
       const inviteUrl = `${baseUrl}/accept-invite?token=${rawToken}`;
 
       const emailRes = await sendOrganizationInvitationEmail({
+        organizationId,
         toEmail: user.email,
         toName: user.name,
         organizationName,

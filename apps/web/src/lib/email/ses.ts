@@ -22,6 +22,8 @@ import {
   sesCredentialsFromEnv,
   type SesEmailAttachment,
 } from "@gestarahub/core/ses";
+import type { EmailKind } from "@gestarahub/core/email-log";
+import { recordEmail } from "./email-log";
 
 export interface SendSignupLinkEmailInput {
   toEmail: string;
@@ -134,6 +136,10 @@ function devDeliveryFallback(
 }
 
 interface DeliverEmailInput {
+  /** Tipo no registro de envios (doc technical/34). */
+  kind: EmailKind;
+  /** Espaco do envio, quando a sessao nao diz (rotina, webhook, rota publica). */
+  organizationId?: string;
   toEmail: string;
   toName?: string;
   subject: string;
@@ -187,6 +193,7 @@ async function deliverEmail(input: DeliverEmailInput): Promise<{ ok: true } | { 
     text: input.text,
     ...(attachments.length > 0 ? { attachments } : {}),
   });
+  await recordEmail(input, result);
 
   if (!result.ok) {
     logError(`[ses] Erro ao enviar ${input.context}:`, result.status ?? "rede", result.error);
@@ -251,6 +258,7 @@ export function sendSignupLinkEmail(
   input: SendSignupLinkEmailInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "signup_link",
     toEmail: input.toEmail,
     toName: input.toName,
     subject: "Conclua seu cadastro no GestaraHub — defina sua senha",
@@ -264,6 +272,8 @@ export function sendSignupLinkEmail(
 }
 
 export interface SendOrganizationInvitationEmailInput {
+  /** Espaco no registro de envios; sem ele, o da sessao. */
+  organizationId?: string;
   toEmail: string;
   toName: string;
   organizationName: string;
@@ -344,6 +354,8 @@ export function sendOrganizationInvitationEmail(
   input: SendOrganizationInvitationEmailInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "invitation",
+    organizationId: input.organizationId,
     toEmail: input.toEmail,
     toName: input.toName,
     subject: `${input.organizationName} convidou você para a equipe no GestaraHub`,
@@ -408,6 +420,7 @@ export function sendPasswordResetEmail(
   input: SendPasswordResetEmailInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "password_reset",
     toEmail: input.toEmail,
     toName: input.toName,
     subject: "Crie uma nova senha no GestaraHub",
@@ -473,6 +486,7 @@ export function sendEmailChangeConfirmEmail(
   input: SendEmailChangeConfirmInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "email_change",
     toEmail: input.toEmail,
     toName: input.toName,
     subject: "Confirme seu novo e-mail de acesso ao GestaraHub",
@@ -526,6 +540,7 @@ export function sendEmailChangedNoticeEmail(
   input: SendEmailChangedNoticeInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "email_changed_notice",
     toEmail: input.toEmail,
     toName: input.toName,
     subject: "Seu e-mail de acesso ao GestaraHub mudou",
@@ -606,6 +621,7 @@ export function sendTwoFactorCodeEmail(
   input: SendTwoFactorCodeEmailInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   return deliverEmail({
+    kind: "access_code",
     toEmail: input.toEmail,
     toName: input.toName,
     subject: twoFactorEmailCopy(input).subject,
@@ -619,6 +635,8 @@ export function sendTwoFactorCodeEmail(
 }
 
 export interface SendWelcomeEmailInput {
+  /** Espaco no registro de envios; sem ele, o da sessao. */
+  organizationId?: string;
   toEmail: string;
   toName: string;
   /** Raiz do app; o botao vai ao login, que leva a configuracao inicial ou ao Painel. */
@@ -749,6 +767,8 @@ export function sendWelcomeEmail(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const replyTo = replyToEmail();
   return deliverEmail({
+    kind: "welcome",
+    organizationId: input.organizationId,
     toEmail: input.toEmail,
     toName: input.toName,
     subject: "Boas-vindas ao GestaraHub",
@@ -862,6 +882,7 @@ export async function sendErrorDigestEmail(input: {
     text,
     ...(iconBase64 ? { attachments: [inlineIconAttachment(iconBase64)] } : {}),
   });
+  await recordEmail({ kind: "error_digest", toEmail: input.toEmail, subject }, result);
   if (!result.ok) {
     return { ok: false, error: `Amazon SES ${result.status ?? "rede"}: ${result.error.slice(0, 300)}` };
   }
@@ -869,6 +890,10 @@ export async function sendErrorDigestEmail(input: {
 }
 
 export interface SendPlanNoticeEmailInput {
+  /** Espaco no registro de envios; sem ele, o da sessao. */
+  organizationId?: string;
+  /** Tipo no registro de envios, quando nao e o aviso do plano. */
+  kind?: EmailKind;
   toEmail: string;
   toName: string;
   /** Titulo do aviso (vira o assunto). */
@@ -887,6 +912,8 @@ export function sendPlanNoticeEmail(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const firstName = input.toName.trim().split(/\s+/)[0] || input.toName.trim();
   return deliverEmail({
+    kind: input.kind ?? "plan_notice",
+    organizationId: input.organizationId,
     toEmail: input.toEmail,
     toName: input.toName,
     subject: input.title,
@@ -917,6 +944,8 @@ export function sendSpaceNoticeEmail(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const firstName = input.toName.trim().split(/\s+/)[0] || input.toName.trim();
   return deliverEmail({
+    kind: "space_notice",
+    organizationId: input.organizationId,
     toEmail: input.toEmail,
     toName: input.toName,
     subject: input.title,
@@ -941,6 +970,8 @@ export function sendSpaceNoticeEmail(
 // --- Ingresso do evento pelo link (12/11/2026) -------------------------------------
 
 export interface SendEventTicketEmailInput {
+  /** Espaco no registro de envios; sem ele, o da sessao. */
+  organizationId?: string;
   toEmail: string;
   toName: string;
   /** Inscricao de menor: o nome do participante (quem recebe e o responsavel). */
@@ -1028,6 +1059,8 @@ export async function sendEventTicketEmail(input: SendEventTicketEmailInput): Pr
     return { ok: true };
   }
   return deliverEmail({
+    kind: "event_ticket",
+    organizationId: input.organizationId,
     toEmail: input.toEmail,
     toName: input.toName,
     subject,

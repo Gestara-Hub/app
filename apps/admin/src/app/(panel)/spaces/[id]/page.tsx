@@ -2,7 +2,8 @@ import { RelativeDay, RelativeTime } from "@/components/shared/relative-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, CreditCard, Landmark, MessageSquare, ScrollText } from "lucide-react";
+import { Activity, CreditCard, Landmark, Mail, MessageSquare, ScrollText } from "lucide-react";
+import { EmailRows } from "@/components/emails/email-rows";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/shared/back-link";
 import { CopyCode } from "@/components/shared/copy-code";
@@ -16,8 +17,10 @@ import { TabLinks } from "@/components/shared/tab-links";
 import { ProtocolTag, StatusBadge, UrgentBadge } from "@/components/support/badges";
 import { Badge } from "@/components/ui/badge";
 import { brl } from "@/lib/format";
+import { pageInfo } from "@/lib/pagination";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/server/context";
+import { listEmails } from "@/lib/server/email-log";
 import { listErrors, listWebhooks } from "@/lib/server/health";
 import { getSpace, listPlanEvents, listPlatformInvoices, listSpaceNotes } from "@/lib/server/spaces";
 import { listMacros, listThreads } from "@/lib/server/support";
@@ -42,6 +45,7 @@ const TABS = [
   { value: "saude", label: "Saúde" },
   { value: "recebimentos", label: "Recebimentos online" },
   { value: "suporte", label: "Suporte e notas" },
+  { value: "emails", label: "E-mails" },
   { value: "auditoria", label: "Auditoria do painel" },
   { value: "dados", label: "Dados e LGPD" },
 ];
@@ -97,6 +101,8 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       {tab === "suporte" ? (
         <SupportTab space={space} canAnnotate={can(admin.role, "spaces:annotate")} canAccess={can(admin.role, "support:access")} canReply={can(admin.role, "support:reply")} />
       ) : null}
+      {tab === "emails" && can(admin.role, "support:view") ? <SpaceEmails spaceId={space.id} page={page} href={(p) => `${href("emails")}&page=${p}`} /> : null}
+      {tab === "emails" && !can(admin.role, "support:view") ? <EmptyState title="Seu papel não vê os e-mails enviados" /> : null}
       {tab === "auditoria" && can(admin.role, "audit:view") ? <PanelAudit spaceId={space.id} /> : null}
       {tab === "dados" && can(admin.role, "lgpd:manage") ? <DataTab space={space} /> : null}
       {tab === "dados" && !can(admin.role, "lgpd:manage") ? <EmptyState title="Só o proprietário vê dados e LGPD" /> : null}
@@ -498,6 +504,22 @@ async function SupportTab({ space, canAnnotate, canAccess, canReply }: { space: 
         </ListContainer>
       </section>
     </div>
+  );
+}
+
+/** O que o espaço recebeu (15/12/2026, doc technical/34), com o link de cadastro de antes de ele existir. */
+async function SpaceEmails({ spaceId, page, href }: { spaceId: string; page: number; href: (page: number) => string }) {
+  const { rows, total, page: shown } = await listEmails({ space: spaceId, page });
+  const info = pageInfo(shown, total);
+  return (
+    <section>
+      <SectionHeading title="E-mails enviados" description="Últimos 180 dias. Enviado quer dizer aceito pelo servidor de e-mail, não lido." />
+      <ListSummaryBar count={total} singularLabel="e-mail" pluralLabel="e-mails" />
+      <ListContainer emptyState={rows.length === 0 ? <EmptyState icon={Mail} title="Nenhum e-mail registrado para este espaço" /> : undefined} className="mt-2">
+        <EmailRows rows={rows} />
+      </ListContainer>
+      <Pager page={shown} hasNext={info.hasNext} totalPages={info.totalPages} href={href} />
+    </section>
   );
 }
 

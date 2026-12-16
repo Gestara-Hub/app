@@ -42,6 +42,7 @@ export async function notifyPlanManagers(
       .filter((user) => user.email)
       .map((user) =>
         sendPlanNoticeEmail({
+          organizationId,
           toEmail: String(user.email),
           toName: String(user.name ?? ""),
           title: notice.title,

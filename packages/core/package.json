@@ -29,7 +29,8 @@
     "./progression": "./src/progression.ts",
     "./modality-colors": "./src/modality-colors.ts",
     "./ses": "./src/ses.ts",
-    "./email-layouts": "./src/email-layouts.ts"
+    "./email-layouts": "./src/email-layouts.ts",
+    "./email-log": "./src/email-log.ts"
   },
   "dependencies": {
     "@gestarahub/contracts": "workspace:*",
