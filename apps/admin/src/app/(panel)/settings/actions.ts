@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isValidPlatformLink, isValidPlatformText, PLATFORM_LINKS, PLATFORM_TEXTS } from "@gestarahub/contracts";
 import { recordAudit } from "@/lib/server/audit";
+import { readActivationSettings, writeActivationSettings } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import {
   findSpaceForPilot,
@@ -42,6 +43,16 @@ export async function setSwitchAction(formData: FormData): Promise<void> {
     before: { enabled: before },
     after: { enabled },
   });
+  revalidatePath("/settings");
+}
+
+/** Liga ou desliga os e-mails automaticos de inicio (doc product/33). Quem liga assina. */
+export async function setActivationEmailsAction(formData: FormData): Promise<void> {
+  const { admin } = await requireAdmin("settings:manage");
+  const enabled = formData.get("enabled") === "1";
+  if ((await readActivationSettings()).enabled === enabled) return;
+  await writeActivationSettings(enabled, admin.name);
+  await recordAudit({ admin, action: enabled ? "settings.activation_on" : "settings.activation_off", before: { enabled: !enabled }, after: { enabled } });
   revalidatePath("/settings");
 }
 

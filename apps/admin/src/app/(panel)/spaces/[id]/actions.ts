@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validationFailure } from "@/lib/action-errors";
 import { recordAudit } from "@/lib/server/audit";
+import { resumeSpaceActivation, stopSpaceActivation } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import { addSpaceNote, deleteSpaceNote, getSpace, setSpaceNotePinned } from "@/lib/server/spaces";
 import { fillTeamMessagePlaceholders, renderTeamMessageEmail } from "@gestarahub/core/email-layouts";
@@ -60,6 +61,20 @@ export async function deleteNoteAction(formData: FormData): Promise<void> {
   if (!removed) return;
   await recordAudit({ admin, action: "space.note_delete", organizationId: removed.organizationId });
   revalidatePath(`/spaces/${removed.organizationId}`);
+}
+
+/** "Parar automáticos" ou voltar a permitir, só neste espaço (doc product/33). */
+export async function setSpaceActivationAction(formData: FormData): Promise<void> {
+  const { admin } = await requireAdmin("support:reply");
+  const spaceId = z.string().min(1).max(64).safeParse(formData.get("spaceId"));
+  if (!spaceId.success) return;
+  const space = await getSpace(spaceId.data);
+  if (!space) return;
+  const stop = formData.get("stop") === "1";
+  if (stop) await stopSpaceActivation(space.id, admin.name);
+  else if (!(await resumeSpaceActivation(space.id))) return;
+  await recordAudit({ admin, action: stop ? "space.activation_stop" : "space.activation_resume", organizationId: space.id });
+  revalidatePath(`/spaces/${space.id}`);
 }
 
 /**

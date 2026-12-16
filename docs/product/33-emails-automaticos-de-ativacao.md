@@ -1,6 +1,29 @@
 # E-mails automáticos para quem criou a conta e parou
 
-Data: 15/12/2026 · Status: Proposta (guardada para retomar; nada implementado, decisões em aberto no fim) · Código: ainda nada (partiria de `apps/web/src/app/api/cron/daily`, `features/onboarding/onboarding-steps.ts`, `packages/core/src/email-layouts.ts` e os Textos prontos do painel, [technical/26](../technical/26-painel-admin-gestarahub.md) §23 e §24) · Testes: nenhum
+Data: 15/12/2026 · Status: Primeira entrega feita e **desligada** (textos aprovados em 15/12/2026; falta publicar e ligar no painel) · Código: `packages/core/src/activation-emails.ts` (quem recebe e textos), `apps/admin/src/lib/server/activation-emails.ts`, `apps/admin/src/app/api/cron/activation`, `apps/web/src/app/(marketing)/p/dicas` · Migração: `20261215000130_activation_emails.sql` · Testes: `packages/core/test/activation-emails.test.ts`, `apps/admin/src/lib/server/activation-emails.db.test.ts`
+
+## Como ficou (primeira entrega, 15/12/2026)
+
+Esta seção vale sobre a proposta original, mantida abaixo como histórico e para as próximas etapas.
+
+| Situação | Como reconhece | Quando escreve |
+| --- | --- | --- |
+| Não cadastrou nada | Nenhuma turma e nenhum aluno | 1º dia útil depois de criar (ou depois do último plano ou pacote) |
+| Parou no meio | Falta a turma, os alunos ou a matrícula | 3 dias sem turma, aluno, plano ou pacote novo |
+
+- **Ritmo:** no máximo 2 por espaço, com pelo menos 4 dias entre eles. Dia útil, 9h de Brasília (cron do painel na Vercel). Nenhum texto se repete.
+- **3 textos, cada um com um motivo** (eram 8, reduzidos em 15/12/2026 por ficarem parecidos): **boas-vindas** (comece pequeno), **o próximo passo** (só mudam a frase e o botão: turma, alunos ou matrícula) e **uma pergunta** ("O que faltou para você?", só com o botão Fale com a gente, avisa que é o último). Todos levam o botão **Fale com a gente**, que abre o sistema já na conversa com a equipe (`/dashboard?support=1`, `@gestarahub/core/support-link`). O link sobrevive ao login e à configuração inicial. As boas-vindas também citam a Ajuda.
+- **Ordem:** quem não cadastrou nada recebe as boas-vindas; se começar e parar, o próximo passo; se seguir parado, a pergunta. Quem já tinha começado recebe o próximo passo e depois a pergunta.
+- **Para sozinho** com a primeira matrícula, com qualquer conversa no suporte (a pessoa escreveu em "Fale com a gente" ou a equipe mandou a Mensagem ao dono) e 30 dias depois de criado o espaço. Resposta por e-mail cai só na caixa de suporte e não para: nesse caso, usar "Parar automáticos".
+- **Só espaços novos:** vale a data da primeira vez que foi ligado. Fora: agendamento, inativo, em exclusão, sem dono e e-mail de teste.
+- **E-mail:** carta da família 4, com botão para a tela do passo (menos na pergunta). Sai de "Nome · GestaraHub" com o e-mail de suporte; o nome é o primeiro nome de quem ligou. Não abre conversa no suporte.
+- **Textos no código:** escritos em "curso" nas áreas que começam por curso. Não usam os Textos prontos, porque mudam conforme o passo que falta.
+- **Controles:** Configurações do painel, "E-mails automáticos de início" (ligar, desligar e "Ver os textos"); "Parar automáticos" na aba E-mails do espaço; link "Não quero receber estas dicas" no rodapé, em página pública com botão de confirmar e sem dado do espaço. O pedido do dono vale sempre: a equipe não desfaz.
+- **Registro:** cada envio aparece na aba E-mails do espaço e na tela E-mails como "Dica automática de início" ([technical/34](../technical/34-registro-de-emails-enviados.md)). A linha em `platform.activation_emails` é gravada antes do envio, para nunca repetir; recusa do SES conta como tentativa.
+
+**Para ligar:** migrações 129 e 130 em produção, publicar app e painel e clicar em "Ligar". Antes, fazer a etapa 2 do registro de envios (devolvido e spam).
+
+**Ficou para depois:** lembrete do link de cadastro não usado, números de quantos avançaram depois do e-mail e textos editáveis no painel.
 
 ## Contexto
 
@@ -8,7 +31,7 @@ Há quem crie a conta e não cadastre mais nada, ou faça o tour inicial e pare 
 
 O que já existe e serve de base: a rotina diária (`cron.daily`), que passa pelos espaços; os Textos prontos; o layout de carta (`renderTeamMessageEmail`); e o cálculo das etapas dos primeiros passos.
 
-## Proposta
+## Proposta original
 
 ### Como reconhecer quem parou
 
@@ -40,7 +63,7 @@ Pelo que foi cadastrado, não pelo tour: o progresso do tour fica só no navegad
 
 ### Acompanhamento
 
-Na tela do espaço, os automáticos enviados, com data e etapa. No Início, quantos receberam e quantos avançaram depois.
+Na tela do espaço, os automáticos enviados, com data e etapa: a aba "E-mails" já existe desde 15/12/2026 ([technical/34](../technical/34-registro-de-emails-enviados.md)) e basta um tipo novo. No Início, quantos receberam e quantos avançaram depois.
 
 ### O que mudaria no sistema
 
@@ -55,9 +78,9 @@ Tabela de envios por espaço e etapa, um passo na `cron.daily`, ligação entre 
 - **Horário da rotina:** conferir a que horas a `cron.daily` roda em cada fuso antes de prometer "de manhã".
 - **Jurídico:** avaliar se o envio e o descadastro precisam entrar na Privacidade.
 
-## Decisões em aberto
+## Decisões (resolvidas na primeira entrega)
 
-1. **Assinatura:** "Marcello · GestaraHub" (mais pessoal) ou "Equipe GestaraHub"?
-2. **Ritmo:** 3 e-mails (dias 1, 4 e 10) ou só 2?
-3. **Link não usado:** o lembrete entra, mesmo sem a pessoa ter criado a conta?
-4. **Entrega:** começar só por "não cadastrou nada" e "parou no meio", com o acompanhamento numa segunda etapa?
+1. **Assinatura:** o nome de quem ligou, com "Equipe GestaraHub" embaixo.
+2. **Ritmo:** 2 e-mails.
+3. **Link não usado:** fica para depois.
+4. **Entrega:** só as duas situações; o acompanhamento com números fica para depois.

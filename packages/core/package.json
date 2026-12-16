@@ -31,6 +31,7 @@
     "./modality-colors": "./src/modality-colors.ts",
     "./ses": "./src/ses.ts",
     "./email-layouts": "./src/email-layouts.ts",
+    "./activation-emails": "./src/activation-emails.ts",
     "./email-log": "./src/email-log.ts"
   },
   "dependencies": {
