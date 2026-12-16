@@ -17,6 +17,10 @@ describe("aviso do plano no sino", () => {
     });
   });
 
+  it("quem paga o plano abre o Pix direto do sino", () => {
+    expect(planBellAlert({ ...PRO, renewsOn: "2026-09-24" }, TODAY, true)).toMatchObject({ href: "?pay=plan", action: "Pagar agora" });
+  });
+
   it("pagamento pendente no dia da renovação", () => {
     expect(planBellAlert({ ...PRO, renewsOn: TODAY }, TODAY)).toMatchObject({ title: "Pagamento do plano pendente", tone: "warning" });
   });

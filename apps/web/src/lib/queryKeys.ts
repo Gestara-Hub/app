@@ -208,6 +208,7 @@ export const queryKeys = {
   subscription: {
     detail: ["subscription"] as const,
     pendingCheckout: ["subscription", "pending-checkout"] as const,
+    pendingPix: (renewsOn?: string) => ["subscription", "pending-pix", renewsOn] as const,
   },
   organization: {
     detail: ["organization"] as const,

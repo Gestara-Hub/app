@@ -58,8 +58,12 @@ export interface Subscription {
     interval: SubscriptionInterval;
     createdAt: DateTimeISO;
   };
-  /** Cobranca da renovacao em aberto no Asaas (para o aviso "pagar agora"). */
-  pendingPayment?: { id: string; dueDate: DateISO; invoiceUrl?: string };
+  /**
+   * Cobranca do plano em aberto mais antiga no Asaas (aviso "pagar agora"). O
+   * Asaas cria a do mes seguinte 40 dias antes: com duas abertas, vale a que
+   * vence primeiro (16/12/2026).
+   */
+  pendingPayment?: { id: string; dueDate: DateISO; invoiceUrl?: string; amountCents?: number };
   /**
    * Voltou ao Gratis por falta de pagamento: o plano que tinha e a renovacao
    * nao paga (`on`). Pagar em ate 15 dias religa o plano.

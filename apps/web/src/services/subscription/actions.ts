@@ -4,6 +4,7 @@ export {
   checkAsaasSubscriptionPaymentAction,
   createAsaasSubscriptionCheckoutAction,
   getPendingCheckoutPixAction,
+  checkPlanRenewalPaymentAction,
   getPendingSubscriptionPixAction,
   simulateAsaasSubscriptionPaymentAction,
 } from "./subscriptionCheckoutActions";

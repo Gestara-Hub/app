@@ -2,6 +2,7 @@ import type { ExpiringPersonDocument, OnlinePayment, Organization, Subscription,
 import { isHealthDocumentKind } from "@gestarahub/core/person-documents";
 import { formatCents, formatDate } from "@gestarahub/core/format";
 import { documentExpiryText } from "@gestarahub/core/person-documents";
+import { PLAN_PAYMENT_QUERY } from "@gestarahub/core/plan-payment-link";
 import { planNoticeFor } from "@gestarahub/core/subscription-plan";
 import { PLAN_SETTINGS_HREF } from "@/components/shared/feature-locked";
 import { subscriptionTierLabel } from "@/lib/labels";
@@ -36,11 +37,11 @@ export interface BellAlert {
  * Plano: renova logo (Pix), pagamento pendente e assinatura encerrada. Os de
  * plano caindo ficam no aviso fixo do topo (`isPinnedPlanNotice`), nao aqui.
  */
-export function planBellAlert(subscription: Subscription | undefined, today: string): BellAlert | null {
+export function planBellAlert(subscription: Subscription | undefined, today: string, canPay = false): BellAlert | null {
   const notice = planNoticeFor(subscription, today);
   if (!notice || !subscription || isPinnedPlanNotice(notice)) return null;
   const tier = subscription.closedFrom?.tier ?? subscription.tier;
-  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier));
+  const copy = planNoticeCopy(notice, subscriptionTierLabel(tier), subscription.pendingPayment?.amountCents ?? subscription.priceCents);
   const closed = notice.kind === "closed";
   return {
     key: `plan:${notice.renewsOn}:${notice.kind}`,
@@ -48,8 +49,8 @@ export function planBellAlert(subscription: Subscription | undefined, today: str
     title: copy.title,
     text: copy.text,
     tone: copy.tone,
-    href: closed ? "/plans" : PLAN_SETTINGS_HREF,
-    action: closed ? "Ver os planos" : "Ver o plano",
+    href: closed ? "/plans" : canPay ? PLAN_PAYMENT_QUERY : PLAN_SETTINGS_HREF,
+    action: closed ? "Ver os planos" : canPay ? "Pagar agora" : "Ver o plano",
   };
 }
 

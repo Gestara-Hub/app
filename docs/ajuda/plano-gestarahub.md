@@ -41,7 +41,7 @@ Guia: /plans
 + botão "Desmarcar": Clique no aviso da troca marcada e confirme.
 
 ## Renovação e atraso
-O sino, no topo, avisa quando o plano renova e quando o pagamento está pendente. Se o pagamento não cair, há 5 dias de tolerância; nos últimos dias, um aviso fica fixo no topo. Depois o espaço volta ao Grátis, sem perder dados. Pagando em até 15 dias o plano volta.
+No Pix, um aviso aparece no topo 3 dias antes da renovação. Clique em "Pagar agora" para abrir o QR Code e o código para copiar, na tela em que você estiver. O pagamento é confirmado sozinho. O mesmo botão fica no sino e no e-mail, e só o proprietário paga o plano. No cartão ou com o Pix Automático, a renovação é cobrada sozinha e o aviso só aparece se a cobrança falhar. Se o pagamento não cair, há 5 dias de tolerância. Depois o espaço volta ao Grátis, sem perder dados. Pagando em até 15 dias o plano volta.
 
 ## Cortesia
 Se o GestaraHub deu um período de cortesia do Profissional, o aviso mostra até quando vale. Ao terminar, o espaço volta ao Grátis, sem apagar nada.

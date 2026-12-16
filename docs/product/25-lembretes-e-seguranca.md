@@ -147,7 +147,7 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 
 ### Modal de urgência
 
-- Só para o que afeta ou já está afetando o funcionamento do espaço: plano a 2 dias de cair, plano que voltou ao Grátis, pagamento online desligado ou recusado pelo parceiro, estorno ou contestação de uma cobrança paga.
+- Só para o que afeta ou já está afetando o funcionamento do espaço: mensalidade do plano vencida desde ontem (16/12/2026), plano a 2 dias de cair, plano que voltou ao Grátis, pagamento online desligado ou recusado pelo parceiro, estorno ou contestação de uma cobrança paga.
 - Uma vez por item e por usuário ("Ciente" e "Resolver agora"), só para dono e gerente, nunca no primeiro desenho depois do login do professor. O item continua no aviso fixo até resolver.
 - Nenhuma modal para lembrete de aluno, documento, evento ou chamada.
 
