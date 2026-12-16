@@ -11,6 +11,9 @@ import { getEnv } from "@/lib/server/env";
 import { requestCounts } from "@/lib/server/privacy";
 import { threadCounts } from "@/lib/server/support";
 
+/** Tela presa falha em 1 minuto, em vez de carregar por 5 (o padrao da Vercel). */
+export const maxDuration = 60;
+
 /** Casca do painel: so abre para quem passou por senha, segundo fator e tempo de sessao. */
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const { admin } = await requireAdmin();
