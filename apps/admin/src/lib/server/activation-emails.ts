@@ -6,7 +6,7 @@ import { platformTextDef } from "@gestarahub/contracts";
 import { sql } from "./db";
 import { sendEmail } from "./email";
 import { getEnv } from "./env";
-import { readPlatformTexts } from "./platform-settings";
+import { readPlatformTexts, readSettingRows } from "./platform-settings";
 
 /**
  * E-mails automaticos para quem criou o espaco e parou (doc product/33). Quem
@@ -25,12 +25,13 @@ export interface ActivationSettings {
 }
 
 export async function readActivationSettings(): Promise<ActivationSettings> {
-  const [row] = await sql()<{ value: { enabled?: boolean; since?: string; senderName?: string } }[]>`
-    select value from platform.settings where key = ${SETTINGS_KEY}`;
+  const value = (await readSettingRows()).find((r) => r.key === SETTINGS_KEY)?.value as
+    | { enabled?: boolean; since?: string; senderName?: string }
+    | undefined;
   return {
-    enabled: row?.value?.enabled === true,
-    since: row?.value?.since ? new Date(row.value.since) : null,
-    senderName: row?.value?.senderName || null,
+    enabled: value?.enabled === true,
+    since: value?.since ? new Date(value.since) : null,
+    senderName: value?.senderName || null,
   };
 }
 

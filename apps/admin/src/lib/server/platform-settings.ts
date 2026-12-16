@@ -15,6 +15,7 @@ import {
   type FeatureRolloutMode,
   type PlatformSwitchKey,
 } from "@gestarahub/contracts";
+import { cache } from "react";
 import { sql } from "./db";
 
 /**
@@ -24,9 +25,13 @@ import { sql } from "./db";
  * cache de 30 s.
  */
 
+/** Todas as linhas de `platform.settings` numa consulta so, uma vez por tela. */
+export const readSettingRows = cache(
+  async () => sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`select key, value, updated_at from platform.settings`,
+);
+
 export async function readSwitches(): Promise<Record<PlatformSwitchKey, boolean>> {
-  const keys = PLATFORM_SWITCHES.map((s) => s.key);
-  const rows = await sql()<{ key: string; value: unknown }[]>`select key, value from platform.settings where key = any(${keys})`;
+  const rows = await readSettingRows();
   const stored = new Map(rows.map((r) => [r.key, r.value]));
   return Object.fromEntries(
     PLATFORM_SWITCHES.map((s) => {
@@ -123,9 +128,7 @@ export async function findSpaceForPilot(query: string): Promise<{ id: string; na
 export async function readPlatformLinks(): Promise<
   { def: PlatformLinkDef; value: string; updatedAt: Date | null }[]
 > {
-  const keys = PLATFORM_LINKS.map((l) => l.key);
-  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
-    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  const rows = await readSettingRows();
   return PLATFORM_LINKS.map((def) => {
     const row = rows.find((r) => r.key === def.key);
     return {
@@ -144,9 +147,7 @@ export async function writePlatformLink(key: PlatformLinkKey, value: string): Pr
 
 /** Ofertas (booleanos que ligam o que esta a venda, 10/12/2026). */
 export async function readFlags(): Promise<{ key: PlatformFlagKey; on: boolean; updatedAt: Date | null }[]> {
-  const keys = PLATFORM_FLAGS.map((f) => f.key);
-  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
-    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  const rows = await readSettingRows();
   return PLATFORM_FLAGS.map((def) => {
     const row = rows.find((r) => r.key === def.key);
     return { key: def.key, on: typeof row?.value === "boolean" ? row.value : def.defaultValue, updatedAt: row?.updated_at ?? null };
@@ -165,9 +166,7 @@ export async function writeFlag(key: PlatformFlagKey, on: boolean): Promise<void
 
 /** Textos da plataforma (contato e numeros de terceiros, 10/12/2026). */
 export async function readPlatformTexts(): Promise<{ def: PlatformTextDef; value: string; updatedAt: Date | null }[]> {
-  const keys = PLATFORM_TEXTS.map((t) => t.key);
-  const rows = await sql()<{ key: string; value: unknown; updated_at: Date | null }[]>`
-    select key, value, updated_at from platform.settings where key = any(${keys})`;
+  const rows = await readSettingRows();
   return PLATFORM_TEXTS.map((def) => {
     const row = rows.find((r) => r.key === def.key);
     return { def, value: resolvePlatformText(def.key, row?.value), updatedAt: row?.updated_at ?? null };
