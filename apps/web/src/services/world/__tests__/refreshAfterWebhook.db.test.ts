@@ -37,6 +37,10 @@ async function listStatuses(competence: string) {
 
 describe("Atualizar depois do webhook", () => {
   it("baixa gravada direto no banco aparece na leitura seguinte", async () => {
+    // Mes que vem: nunca vencida, em qualquer dia em que o teste rode.
+    const next = new Date();
+    next.setUTCMonth(next.getUTCMonth() + 1, 1);
+    const competence = next.toISOString().slice(0, 7);
     const { data: client } = await adminClient()
       .from("clients")
       .insert({ organization_id: tenant.organizationId, name: "Pedro", phone: "11977770000" })
@@ -50,20 +54,20 @@ describe("Atualizar depois do webhook", () => {
         student_id: client!.id,
         kind: "extra",
         description: "Taxa",
-        due_date: "2026-12-07",
-        competence: "2026-12",
+        due_date: `${competence}-28`,
+        competence,
         amount_cents: 600,
         status: "pending",
       })
       .select("id")
       .single()
       .throwOnError();
-    expect(await listStatuses("2026-12")).toEqual(["pending"]);
+    expect(await listStatuses(competence)).toEqual(["pending"]);
     await adminClient()
       .from("charges")
       .update({ status: "paid", paid_at: new Date().toISOString(), paid_via: "online" })
       .eq("id", charge!.id)
       .throwOnError();
-    expect(await listStatuses("2026-12")).toEqual(["paid"]);
+    expect(await listStatuses(competence)).toEqual(["paid"]);
   });
 });
