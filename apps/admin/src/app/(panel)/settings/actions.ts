@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isValidPlatformLink, isValidPlatformText, PLATFORM_LINKS, PLATFORM_TEXTS } from "@gestarahub/contracts";
 import { recordAudit } from "@/lib/server/audit";
+import { isValidSenderName } from "@gestarahub/core/activation-emails";
 import { readActivationSettings, writeActivationSettings } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import {
@@ -46,14 +47,27 @@ export async function setSwitchAction(formData: FormData): Promise<void> {
   revalidatePath("/settings");
 }
 
-/** Liga ou desliga os e-mails automaticos de inicio (doc product/33). Quem liga assina. */
+/** Liga ou desliga os e-mails automaticos de inicio (doc product/33). */
 export async function setActivationEmailsAction(formData: FormData): Promise<void> {
   const { admin } = await requireAdmin("settings:manage");
   const enabled = formData.get("enabled") === "1";
   if ((await readActivationSettings()).enabled === enabled) return;
-  await writeActivationSettings(enabled, admin.name);
+  await writeActivationSettings({ enabled });
   await recordAudit({ admin, action: enabled ? "settings.activation_on" : "settings.activation_off", before: { enabled: !enabled }, after: { enabled } });
   revalidatePath("/settings");
+}
+
+/** "Quem assina" os e-mails automaticos. Vazio assina "Equipe GestaraHub". */
+export async function setActivationSenderAction(_prev: SettingsActionResult | null, formData: FormData): Promise<SettingsActionResult> {
+  const { admin } = await requireAdmin("settings:manage");
+  const value = String(formData.get("senderName") ?? "").trim().replace(/\s+/g, " ") || null;
+  if (value && !isValidSenderName(value)) return { ok: false, error: "Use só o nome da pessoa, até 40 letras." };
+  const before = (await readActivationSettings()).senderName;
+  if (before === value) return { ok: true };
+  await writeActivationSettings({ senderName: value });
+  await recordAudit({ admin, action: "settings.activation_sender", before: { senderName: before }, after: { senderName: value } });
+  revalidatePath("/settings");
+  return { ok: true };
 }
 
 /** Muda o modo da liberacao (ninguem, piloto, todos). */

@@ -63,6 +63,11 @@ export function activationEmailFor(space: ActivationSpace, now: Date): { step: A
   return { step: space.firstStep === "start" && started ? missing : "question", attempt: 2 };
 }
 
+/** Nome de quem assina: letras, espaco, ponto, hifen e apostrofo, ate 40. Vazio e a equipe. */
+export function isValidSenderName(value: string): boolean {
+  return value.length <= 40 && /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(value);
+}
+
 /** Areas que comecam por curso, nao por turma (como em `business-segment-presets`). */
 const COURSE_AREAS: readonly string[] = ["gastronomy", "arts_crafts", "beauty_courses"];
 
@@ -80,7 +85,7 @@ export interface ActivationEmail {
 
 export function activationEmail(
   step: ActivationStep,
-  { firstName, spaceName, senderName, course = false }: { firstName: string; spaceName: string; senderName: string; course?: boolean },
+  { firstName, spaceName, senderName, course = false }: { firstName: string; spaceName: string; /** Pessoa que assina; sem ela, a equipe. */ senderName?: string | null; course?: boolean },
 ): ActivationEmail {
   const letter = (...paragraphs: string[]) => [`Oi, ${firstName}, tudo bem?`, ...paragraphs].join("\n\n");
 
@@ -88,7 +93,7 @@ export function activationEmail(
     return {
       subject: "Por onde começar no GestaraHub",
       body: letter(
-        `Aqui é ${senderName}, do GestaraHub. Que bom ter o ${spaceName} com a gente.`,
+        `Aqui é ${senderName ? `${senderName},` : "a equipe"} do GestaraHub. Que bom ter o ${spaceName} com a gente.`,
         `Uma dica: não precisa cadastrar tudo de uma vez. Comece com ${course ? "um curso" : "uma turma"} e dois ou três alunos. Já dá para fazer a primeira chamada e ver como funciona.`,
         "No menu do seu usuário, a Ajuda mostra o passo a passo de cada tela. Se preferir falar com uma pessoa, escreva pelo botão abaixo ou responda este e-mail.",
       ),
@@ -100,8 +105,8 @@ export function activationEmail(
     return {
       subject: "O que faltou para você?",
       body: letter(
-        `Vi que o ${spaceName} ficou parado e queria entender o motivo. Faltou tempo, ficou confuso ou não era o que você procurava?`,
-        "Pode responder este e-mail em uma linha ou escrever pelo botão abaixo. Sua resposta ajuda a melhorar o sistema, e não mando mais lembretes depois deste.",
+        `Vimos que o ${spaceName} ficou parado e queríamos entender o motivo. Faltou tempo, ficou confuso ou não era o que você procurava?`,
+        "Pode responder este e-mail em uma linha ou escrever pelo botão abaixo. Sua resposta ajuda a melhorar o sistema, e não enviamos mais lembretes depois deste.",
       ),
     };
   }

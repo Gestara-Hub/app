@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** "Ver os textos": cada e-mail automatico como sai, com dados de exemplo. */
-export function ActivationPreviews({ senderName, appUrl, icon }: { senderName: string; appUrl: string; icon: EmailIconState }) {
+export function ActivationPreviews({ senderName, appUrl, icon }: { senderName: string | null; appUrl: string; icon: EmailIconState }) {
   const [value, setValue] = useState<ActivationStep>("start");
   const email = activationEmail(value, { firstName: "Ana", spaceName: "Studio Exemplo", senderName });
   const html = renderTeamMessageEmail({
@@ -24,7 +24,7 @@ export function ActivationPreviews({ senderName, appUrl, icon }: { senderName: s
   return (
     <FormDrawer
       title="Textos dos e-mails automáticos"
-      description="Com dados de exemplo. Assina quem ligar os envios."
+      description="Com dados de exemplo."
       width="sm:max-w-2xl"
       trigger={
         <Button type="button" variant="outline">

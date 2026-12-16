@@ -1,6 +1,6 @@
 # E-mails automáticos para quem criou a conta e parou
 
-Data: 15/12/2026 · Status: Primeira entrega feita e **desligada** (textos aprovados em 15/12/2026; falta publicar e ligar no painel) · Código: `packages/core/src/activation-emails.ts` (quem recebe e textos), `apps/admin/src/lib/server/activation-emails.ts`, `apps/admin/src/app/api/cron/activation`, `apps/web/src/app/(marketing)/p/dicas` · Migração: `20261215000130_activation_emails.sql` · Testes: `packages/core/test/activation-emails.test.ts`, `apps/admin/src/lib/server/activation-emails.db.test.ts`
+Data: 15/12/2026 · Status: Primeira entrega feita e **ligada** pelo dono em 15/12/2026 · Código: `packages/core/src/activation-emails.ts` (quem recebe e textos), `apps/admin/src/lib/server/activation-emails.ts`, `apps/admin/src/app/api/cron/activation`, `apps/web/src/app/(marketing)/p/dicas` · Migração: `20261215000130_activation_emails.sql` · Testes: `packages/core/test/activation-emails.test.ts`, `apps/admin/src/lib/server/activation-emails.db.test.ts`
 
 ## Como ficou (primeira entrega, 15/12/2026)
 
@@ -16,12 +16,12 @@ Esta seção vale sobre a proposta original, mantida abaixo como histórico e pa
 - **Ordem:** quem não cadastrou nada recebe as boas-vindas; se começar e parar, o próximo passo; se seguir parado, a pergunta. Quem já tinha começado recebe o próximo passo e depois a pergunta.
 - **Para sozinho** com a primeira matrícula, com qualquer conversa no suporte (a pessoa escreveu em "Fale com a gente" ou a equipe mandou a Mensagem ao dono) e 30 dias depois de criado o espaço. Resposta por e-mail cai só na caixa de suporte e não para: nesse caso, usar "Parar automáticos".
 - **Só espaços novos:** vale a data da primeira vez que foi ligado. Fora: agendamento, inativo, em exclusão, sem dono e e-mail de teste.
-- **E-mail:** carta da família 4, com botão para a tela do passo (menos na pergunta). Sai de "Nome · GestaraHub" com o e-mail de suporte; o nome é o primeiro nome de quem ligou. Não abre conversa no suporte.
+- **E-mail:** carta da família 4, com botão para a tela do passo (menos na pergunta). Sai de "Equipe GestaraHub" com o e-mail de suporte. O campo opcional "Quem assina", em Configurações, põe o nome de uma pessoa ("Nome · GestaraHub"). Textos na voz da equipe. Não abre conversa no suporte.
 - **Textos no código:** escritos em "curso" nas áreas que começam por curso. Não usam os Textos prontos, porque mudam conforme o passo que falta.
 - **Controles:** Configurações do painel, "E-mails automáticos de início" (ligar, desligar e "Ver os textos"); "Parar automáticos" na aba E-mails do espaço; link "Não quero receber estas dicas" no rodapé, em página pública com botão de confirmar e sem dado do espaço. O pedido do dono vale sempre: a equipe não desfaz.
 - **Registro:** cada envio aparece na aba E-mails do espaço e na tela E-mails como "Dica automática de início" ([technical/34](../technical/34-registro-de-emails-enviados.md)). A linha em `platform.activation_emails` é gravada antes do envio, para nunca repetir; recusa do SES conta como tentativa.
 
-**Para ligar:** migrações 129 e 130 em produção, publicar app e painel e clicar em "Ligar". Antes, fazer a etapa 2 do registro de envios (devolvido e spam).
+**Ligado em 15/12/2026.** A etapa 2 do registro de envios (devolvido e spam) ficou para depois.
 
 **Ficou para depois:** lembrete do link de cadastro não usado, números de quantos avançaram depois do e-mail e textos editáveis no painel.
 
@@ -80,7 +80,7 @@ Tabela de envios por espaço e etapa, um passo na `cron.daily`, ligação entre 
 
 ## Decisões (resolvidas na primeira entrega)
 
-1. **Assinatura:** o nome de quem ligou, com "Equipe GestaraHub" embaixo.
+1. **Assinatura:** Equipe GestaraHub, com nome de pessoa opcional.
 2. **Ritmo:** 2 e-mails.
 3. **Link não usado:** fica para depois.
 4. **Entrega:** só as duas situações; o acompanhamento com números fica para depois.
