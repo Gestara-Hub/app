@@ -2,6 +2,16 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-5 (2026-12-15)
+
+Desde v2026.12.15-4.
+
+### Novo
+
+- emails: e-mails automáticos de início, desligados por padrão
+- support: Ajuda e Fale com a gente separados no menu, com link direto nos e-mails
+- emails: registro dos e-mails enviados no painel
+
 ## 2026.12.15-4 (2026-12-15)
 
 Desde v2026.12.15-3.
