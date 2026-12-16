@@ -45,6 +45,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "space.activation_stop": "Parou os e-mails automáticos de um espaço",
   "space.activation_resume": "Voltou a permitir os e-mails automáticos de um espaço",
   "settings.activation_on": "Ligou os e-mails automáticos de início",
+  "settings.activation_sender": "Mudou quem assina os e-mails automáticos",
   "settings.activation_off": "Desligou os e-mails automáticos de início",
   "support.resolve": "Encerrou uma conversa do suporte",
   "support.reopen": "Reabriu uma conversa do suporte",

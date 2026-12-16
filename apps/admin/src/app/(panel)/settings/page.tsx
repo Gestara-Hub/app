@@ -11,6 +11,7 @@ import { readActivationSettings } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import { getEnv } from "@/lib/server/env";
 import { readFlags, readPlatformLinks, readPlatformTexts, readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
+import { ActivationSenderForm } from "./activation-sender-form";
 import { ActivationPreviews } from "./activation-previews";
 import { AddPilotForm } from "./add-pilot-form";
 import { PlatformLinkForm } from "./platform-link-form";
@@ -60,7 +61,7 @@ const ROLLOUT_COPY: Record<FeatureRolloutKey, { label: string; description: stri
 const MODE_LABEL: Record<FeatureRolloutMode, string> = { off: "Ninguém", pilot: "Só piloto", all: "Todos" };
 
 export default async function SettingsPage() {
-  const { admin } = await requireAdmin("settings:manage");
+  await requireAdmin("settings:manage");
   const [switches, rollouts, links, flags, texts, activation] = await Promise.all([
     readSwitches(),
     readRollouts(),
@@ -70,7 +71,6 @@ export default async function SettingsPage() {
     readActivationSettings(),
   ]);
   const webUrl = getEnv().WEB_APP_URL.replace(/\/+$/, "");
-  const senderName = (activation.enabled && activation.senderName) || admin.name.split(" ")[0];
 
   return (
     <>
@@ -209,12 +209,12 @@ export default async function SettingsPage() {
                 </p>
                 <p className="break-words text-sm text-muted-foreground">
                   {activation.enabled
-                    ? `Dia útil, às 9h, no máximo 2 por espaço. Assina ${senderName}.`
-                    : "Ninguém recebe. Ao ligar, só entram espaços novos, e quem ligar assina."}
+                    ? "Dia útil, às 9h, no máximo 2 por espaço."
+                    : "Ninguém recebe. Ao ligar, só entram espaços novos."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <ActivationPreviews senderName={senderName} appUrl={webUrl} icon={{ hostedIconUrl: hostedEmailAssetUrl(webUrl, "email-icon.png", EMAIL_ICON_VERSION) }} />
+                <ActivationPreviews senderName={activation.senderName} appUrl={webUrl} icon={{ hostedIconUrl: hostedEmailAssetUrl(webUrl, "email-icon.png", EMAIL_ICON_VERSION) }} />
                 <form action={setActivationEmailsAction}>
                   <input type="hidden" name="enabled" value={activation.enabled ? "0" : "1"} />
                   <ConfirmSubmit
@@ -223,8 +223,8 @@ export default async function SettingsPage() {
                       activation.enabled
                         ? "Nenhum espaço recebe mais. O que já foi enviado continua registrado."
                         : activation.since
-                          ? `Os envios saem assinados por ${admin.name.split(" ")[0]}, a partir do próximo dia útil às 9h.`
-                          : `Só espaços criados a partir de agora recebem. Os envios saem assinados por ${admin.name.split(" ")[0]}.`
+                          ? "Os envios voltam no próximo dia útil, às 9h."
+                          : "Só espaços criados a partir de agora recebem."
                     }
                     confirmLabel={activation.enabled ? "Desligar" : "Ligar"}
                     destructive={activation.enabled}
@@ -233,6 +233,10 @@ export default async function SettingsPage() {
                   </ConfirmSubmit>
                 </form>
               </div>
+            </div>
+            <div className="mt-4 space-y-1.5 border-t pt-4">
+              <p className="text-sm font-medium">Quem assina</p>
+              <ActivationSenderForm key={activation.senderName ?? ""} value={activation.senderName ?? ""} />
             </div>
           </CardContent>
         </Card>

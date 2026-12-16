@@ -63,13 +63,17 @@ describe("e-mails automáticos de início", () => {
   it("nasce desligada: ninguém recebe; espaço de antes de ligar também não", async () => {
     const old = await space();
     expect(await runActivationEmails(inDays(1))).toEqual({ enabled: false, sent: 0, failed: 0 });
-    await writeActivationSettings(true, "Beto Lima");
-    expect(await readActivationSettings()).toMatchObject({ enabled: true, senderName: "Beto" });
+    await writeActivationSettings({ enabled: true });
+    const first = await readActivationSettings();
+    expect(first).toMatchObject({ enabled: true, senderName: null });
+    // Trocar quem assina nao desliga nem muda desde quando vale.
+    await writeActivationSettings({ senderName: "Beto" });
+    expect(await readActivationSettings()).toEqual({ ...first, senderName: "Beto" });
     await runActivationEmails(inDays(1));
     expect(sentTo(old.email)).toHaveLength(0);
   });
 
-  it("dois e-mails no máximo, sem repetir, assinados por quem ligou e registrados", async () => {
+  it("dois e-mails no máximo, sem repetir, assinados e registrados", async () => {
     const { id, email } = await space();
     await runActivationEmails(inDays(0));
     expect(sentTo(email)).toHaveLength(0);
@@ -99,6 +103,15 @@ describe("e-mails automáticos de início", () => {
     expect(sentTo(noStudents.email)[0].text).toContain("falta cadastrar os alunos");
     expect(sentTo(noEnrollment.email)[0].text).toContain("falta só matricular");
     for (const other of [done, talking, fake]) expect(sentTo(other.email)).toHaveLength(0);
+  });
+
+  it("sem nome, sai da Equipe GestaraHub", async () => {
+    await writeActivationSettings({ senderName: null });
+    const { email } = await space();
+    await runActivationEmails(inDays(1));
+    expect(sentTo(email)[0]).toMatchObject({ from: { name: "Equipe GestaraHub" } });
+    expect(sentTo(email)[0].text).toContain("Aqui é a equipe do GestaraHub");
+    expect(sentTo(email)[0].text.match(/Equipe GestaraHub/g)).toHaveLength(1);
   });
 
   it("link do e-mail para os envios e a equipe não desfaz; parado pela equipe pode voltar", async () => {

@@ -582,7 +582,8 @@ export function renderTeamMessageEmail({
   subject: string;
   /** Texto da carta, ja com a saudacao; linha em branco separa paragrafos. */
   body: string;
-  senderName: string;
+  /** Pessoa que assina; sem ela, a carta vai em nome da equipe. */
+  senderName?: string | null;
   /** Conversa do suporte aberta junto. O e-mail automatico nao abre conversa e vai sem. */
   protocol?: string;
   /** Abre o app no Fale com a gente. */
@@ -596,7 +597,7 @@ export function renderTeamMessageEmail({
 }): string {
   const iconMarkup = renderBrandIconHtml({ icon, size: 28 });
   const safeSubject = escapeEmailHtml(subject);
-  const safeSender = escapeEmailHtml(senderName);
+  const safeSender = escapeEmailHtml(senderName || "Equipe GestaraHub");
   const safeSupportUrl = escapeEmailHtml(supportUrl);
   const previewSnippet = escapeEmailHtml(body.trim().replace(/\s+/g, " ").slice(0, 140));
 
@@ -647,7 +648,7 @@ export function renderTeamMessageEmail({
                 <tr>
                   <td style="padding:2px 0 2px 14px;">
                     <p style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">${safeSender}</p>
-                    <p style="margin:2px 0 0 0;font-size:13px;color:#64748b;">Equipe GestaraHub</p>
+                    ${senderName ? `<p style="margin:2px 0 0 0;font-size:13px;color:#64748b;">Equipe GestaraHub</p>` : ""}
                   </td>
                 </tr>
               </table>

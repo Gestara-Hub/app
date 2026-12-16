@@ -20,27 +20,30 @@ export interface ActivationSettings {
   enabled: boolean;
   /** So recebem os espacos criados depois da primeira vez que foi ligado. */
   since: Date | null;
-  /** Primeiro nome de quem ligou: assina os e-mails. */
+  /** Quem assina (campo em Configurações); nulo assina "Equipe GestaraHub". */
   senderName: string | null;
 }
 
 export async function readActivationSettings(): Promise<ActivationSettings> {
   const value = (await readSettingRows()).find((r) => r.key === SETTINGS_KEY)?.value as
-    | { enabled?: boolean; since?: string; senderName?: string }
+    | { enabled?: boolean; since?: string; signature?: string }
     | undefined;
   return {
     enabled: value?.enabled === true,
     since: value?.since ? new Date(value.since) : null,
-    senderName: value?.senderName || null,
+    senderName: value?.signature || null,
   };
 }
 
-export async function writeActivationSettings(enabled: boolean, adminName: string): Promise<void> {
+export async function writeActivationSettings(change: { enabled?: boolean; senderName?: string | null }): Promise<void> {
   const before = await readActivationSettings();
+  const enabled = change.enabled ?? before.enabled;
+  const senderName = change.senderName === undefined ? before.senderName : change.senderName;
+  const since = before.since ?? (enabled ? new Date() : null);
   const value = {
     enabled,
-    since: (before.since ?? new Date()).toISOString(),
-    senderName: enabled ? adminName.trim().split(/\s+/)[0] : before.senderName,
+    ...(since ? { since: since.toISOString() } : {}),
+    ...(senderName ? { signature: senderName } : {}),
   };
   await sql()`
     insert into platform.settings (key, value, updated_at) values (${SETTINGS_KEY}, ${sql().json(value)}, now())
@@ -94,7 +97,7 @@ export async function runActivationEmails(now: Date = new Date()): Promise<{ ena
   const appUrl = getEnv().WEB_APP_URL.replace(/\/+$/, "");
   const supportEmail =
     (await readPlatformTexts()).find((t) => t.def.key === "contact.support_email")?.value || platformTextDef("contact.support_email").defaultValue;
-  const senderName = settings.senderName ?? "Equipe";
+  const senderName = settings.senderName;
   const supportUrl = supportLinkUrl(appUrl);
 
   let sent = 0;
@@ -121,7 +124,7 @@ export async function runActivationEmails(now: Date = new Date()): Promise<{ ena
       kind: "activation_tip",
       organizationId: space.organization_id,
       to: { email: space.owner_email, name: ownerName },
-      from: { email: supportEmail, name: `${senderName} · GestaraHub` },
+      from: { email: supportEmail, name: senderName ? `${senderName} · GestaraHub` : "Equipe GestaraHub" },
       replyTo: supportEmail,
       subject: email.subject,
       html: (icon) =>
@@ -140,7 +143,7 @@ export async function runActivationEmails(now: Date = new Date()): Promise<{ ena
         ...(action ? [`${action.label}: ${action.url}`] : []),
         `Fale com a gente: ${supportUrl}`,
         "",
-        senderName,
+        ...(senderName ? [senderName] : []),
         "Equipe GestaraHub",
         "",
         `Não quero receber estas dicas: ${unsubscribeUrl}`,

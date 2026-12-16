@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACTIVATION_STEPS, activationEmail, activationEmailFor, areaStartsWithCourse, type ActivationSpace } from "../src/activation-emails.ts";
+import { ACTIVATION_STEPS, activationEmail, activationEmailFor, areaStartsWithCourse, isValidSenderName, type ActivationSpace } from "../src/activation-emails.ts";
 import { renderTeamMessageEmail } from "../src/email-layouts.ts";
 
 // Terca-feira, 15/12/2026, 9h em Brasilia (a hora da rotina).
@@ -46,12 +46,24 @@ test("3 textos com saudação e nome do espaço; só a pergunta vai sem tela e a
     assert.match(email.body, /^Oi, Ana, tudo bem\?/);
     assert.ok((email.subject + email.body).includes("Studio Exemplo") && !/[{}—]/.test(email.subject + email.body));
     assert.equal(email.action === undefined, step === "question");
-    assert.equal(email.body.includes("não mando mais lembretes"), step === "question");
+    assert.equal(email.body.includes("não enviamos mais lembretes"), step === "question");
   }
-  assert.match(activationEmail("start", values).body, /Aqui é Beto/);
+  assert.match(activationEmail("start", values).body, /Aqui é Beto, do GestaraHub/);
+  assert.match(activationEmail("start", { ...values, senderName: null }).body, /Aqui é a equipe do GestaraHub/);
   assert.match(activationEmail("class", { ...values, course: true }).body, /criar o primeiro curso/);
   assert.ok(areaStartsWithCourse("gastronomy", null) && areaStartsWithCourse("custom", "course"));
   assert.ok(!areaStartsWithCourse("dance", null) && !areaStartsWithCourse(null, null));
+});
+
+test("quem assina: só nome de pessoa", () => {
+  for (const name of ["Marcello", "Ana Lúcia", "D'Ávila", "J. R."]) assert.ok(isValidSenderName(name), name);
+  for (const name of ["", "a@b.com", "<b>Ana</b>", "Ana\nBcc: x", "x".repeat(41)]) assert.ok(!isValidSenderName(name), name);
+});
+
+test("sem nome, a carta assina só Equipe GestaraHub", () => {
+  const letter = (senderName?: string) => renderTeamMessageEmail({ subject: "A", body: "Oi", senderName, supportUrl: "https://x.test" });
+  assert.equal(letter().match(/Equipe GestaraHub/g)?.length, 1);
+  assert.match(letter("Beto"), /Beto<\/p>[\s\S]*Equipe GestaraHub/);
 });
 
 test("carta automática: botão do passo, Fale com a gente e link para não receber, sem protocolo", () => {

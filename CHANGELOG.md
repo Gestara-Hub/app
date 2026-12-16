@@ -2,6 +2,18 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.15-7 (2026-12-15)
+
+Desde v2026.12.15-6.
+
+### Novo
+
+- emails: automáticos assinados pela Equipe GestaraHub, com nome opcional
+
+### Correções
+
+- admin: textos prontos padrão oferecem ajuda por escrito, sem ligação
+
 ## 2026.12.15-6 (2026-12-15)
 
 Desde v2026.12.15-5.
