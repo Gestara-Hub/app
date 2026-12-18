@@ -18,6 +18,11 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.18",
+    date: "2026-12-18",
+    items: [{ text: "Avisos do plano chegam só pelo GestaraHub, sem e-mail repetido." }],
+  },
+  {
     version: "2026.12.16-2",
     date: "2026-12-16",
     items: [

@@ -2,6 +2,18 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.18 (2026-12-18)
+
+Desde v2026.12.16-2.
+
+### Novo
+
+- assinatura: rotina diária desliga os avisos do Asaas ao cliente do plano
+
+### Testes
+
+- admin: mensagem da equipe cria o próprio admin no banco da CI
+
 ## 2026.12.16-2 (2026-12-16)
 
 Desde v2026.12.16.
