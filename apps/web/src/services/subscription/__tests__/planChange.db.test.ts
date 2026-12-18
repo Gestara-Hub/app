@@ -23,6 +23,8 @@ const asaas = vi.hoisted(() => ({
   cancelSubscription: vi.fn(),
   createSubscription: vi.fn(),
   listSubscriptionPixAutomaticAuthorizations: vi.fn(),
+  getCustomer: vi.fn(),
+  disableCustomerNotifications: vi.fn(),
 }));
 const email = vi.hoisted(() => ({ sendPlanNoticeEmail: vi.fn() }));
 
@@ -83,6 +85,8 @@ const paidPlan = (over: Partial<Subscription> = {}): Subscription => ({
 beforeEach(async () => {
   vi.clearAllMocks();
   asaas.listSubscriptionPixAutomaticAuthorizations.mockResolvedValue([]);
+  asaas.getCustomer.mockResolvedValue({ id: "cus_teste", notificationDisabled: true });
+  asaas.disableCustomerNotifications.mockResolvedValue(true);
   tenant = await createTestTenant();
   owner = { actor: { userId: tenant.owner.id, name: "Teste owner", profile: "owner" } };
   asaas.getSubscriptionPayments.mockResolvedValue({
@@ -294,6 +298,44 @@ describe("Pix Automático do plano", () => {
     ]);
     await plan.runPlanDailyTasks(admin, "https://app.test", { organizationIds: [tenant.organizationId] });
     expect((await subscriptionInDb()).pixAutomatic).toMatchObject({ authorizationId: "auth_2", status: "ACTIVE" });
+  });
+});
+
+describe("avisos do Asaas ao cliente do plano (18/12/2026)", () => {
+  const run = () => plan.runPlanDailyTasks(admin, "https://app.test", { organizationIds: [tenant.organizationId] });
+
+  it("cliente antigo com avisos ligados: a rotina desliga uma vez, registra e não consulta mais", async () => {
+    await setSubscription(paidPlan());
+    asaas.getCustomer.mockResolvedValue({ id: "cus_teste", notificationDisabled: false });
+
+    await run();
+    expect(asaas.disableCustomerNotifications).toHaveBeenCalledWith("cus_teste");
+    expect(await subscriptionInDb()).toMatchObject({ asaasNotificationsOff: true, tier: "pro" });
+    const { audits } = await historyInDb();
+    expect(audits.map((a) => a.summary)).toContainEqual(expect.stringContaining("desligou os avisos do Asaas"));
+
+    asaas.getCustomer.mockClear();
+    await run();
+    expect(asaas.getCustomer).not.toHaveBeenCalled();
+  });
+
+  it("já desligados: só marca, sem mudar nada no Asaas", async () => {
+    await setSubscription(paidPlan());
+    await run();
+    expect(asaas.disableCustomerNotifications).not.toHaveBeenCalled();
+    expect((await subscriptionInDb()).asaasNotificationsOff).toBe(true);
+  });
+
+  it("Asaas fora do ar ou sem confirmar: a rotina segue e tenta no dia seguinte", async () => {
+    await setSubscription(paidPlan());
+    asaas.getCustomer.mockResolvedValue({ id: "cus_teste", notificationDisabled: false });
+    asaas.disableCustomerNotifications.mockResolvedValue(false);
+    const result = await run();
+    expect(result.failures).toBe(0);
+    expect((await subscriptionInDb()).asaasNotificationsOff).toBeUndefined();
+
+    asaas.getCustomer.mockRejectedValue(new Error("fora do ar"));
+    expect((await run()).failures).toBe(0);
   });
 });
 

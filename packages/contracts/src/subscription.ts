@@ -26,6 +26,11 @@ export interface Subscription {
   interval?: SubscriptionInterval;
   status?: SubscriptionStatus;
   asaasCustomerId?: string;
+  /**
+   * Avisos do Asaas ao cliente conferidos e desligados (18/12/2026): a rotina
+   * diaria nao consulta mais. Os e-mails do plano sao do GestaraHub.
+   */
+  asaasNotificationsOff?: boolean;
   asaasSubscriptionId?: string;
   nextDueDate?: string;
   priceCents?: number;

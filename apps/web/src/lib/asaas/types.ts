@@ -63,6 +63,8 @@ export interface AsaasCustomerResponse {
   mobilePhone?: string;
   cpfCnpj?: string;
   externalReference?: string;
+  /** true: o Asaas nao manda aviso nenhum ao cliente (e-mail, SMS, WhatsApp, voz). */
+  notificationDisabled?: boolean;
 }
 
 export interface AsaasSplitSetting {

@@ -22,7 +22,9 @@ import {
   createPixPayment,
   createSubscription,
   deletePayment,
+  disableCustomerNotifications,
   getAsaasConfig,
+  getCustomer,
   getPayment,
   getPixQrCode,
   getSubscription,
@@ -824,6 +826,38 @@ export async function recordPlanPixAutomatic(
   return true;
 }
 
+/**
+ * Avisos do Asaas ao cliente do plano (18/12/2026): toda comunicacao e do
+ * GestaraHub. Quem assinou antes de 19/11/2026 foi criado com os avisos ligados
+ * e recebia o e-mail do Asaas junto com o nosso. A rotina confere uma vez e,
+ * ligados, desliga; com `asaasNotificationsOff` nao consulta mais.
+ */
+async function silencePlanCustomer(admin: SupabaseClient, organizationId: string, subscription: Subscription): Promise<void> {
+  const customerId = subscription.asaasCustomerId;
+  if (!getAsaasConfig().masterApiKey || !customerId || customerId.startsWith("cus_mock_") || subscription.asaasNotificationsOff) return;
+  try {
+    const customer = await getCustomer(customerId);
+    const wasOn = customer.notificationDisabled !== true;
+    if (wasOn && !(await disableCustomerNotifications(customerId))) {
+      logWarn("[subscriptionPlan] O Asaas não confirmou os avisos desligados do cliente do plano.");
+      return;
+    }
+    const current = (await readOrganizationSubscription(admin, organizationId)) ?? subscription;
+    await writeOrganizationSubscription(admin, organizationId, { ...current, asaasNotificationsOff: true });
+    if (wasOn) {
+      await recordSystemAudit(admin, "cron.daily", {
+        organizationId,
+        action: "updated",
+        target: { type: "subscription", label: "Plano GestaraHub" },
+        predicate: "desligou os avisos do Asaas ao cliente do plano (os e-mails são do GestaraHub)",
+      });
+    }
+  } catch (err) {
+    // O dia seguinte tenta de novo; a rotina do plano segue.
+    logWarn("[subscriptionPlan] Avisos do Asaas ao cliente do plano não conferidos:", err);
+  }
+}
+
 /** Conferencia diaria do Pix Automatico (o aviso do Asaas pode nao chegar). */
 async function reconcilePlanPixAutomatic(admin: SupabaseClient, organizationId: string, subscription: Subscription): Promise<void> {
   if (!onAsaas(subscription) || subscription.paymentMethod === "credit_card" || subscription.tier === "free") return;
@@ -1025,6 +1059,7 @@ async function runPlanDailyStep(
   const settings = org.settings as { timeZone?: string } | null;
   const units = (org.units ?? []) as { address?: { state?: string } | string | null }[];
   const today = dateInSpace(new Date(), resolveSpaceTimeZone(settings, units[0]?.address));
+  await silencePlanCustomer(admin, organizationId, org.subscription as Subscription);
   await reconcilePlanPixAutomatic(admin, organizationId, org.subscription as Subscription);
   let subscription = await reconcileRenewal(
     admin,
