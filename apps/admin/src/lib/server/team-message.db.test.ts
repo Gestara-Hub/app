@@ -34,8 +34,13 @@ async function user(key: string, name: string, profile: string, status = "active
 }
 
 beforeAll(async () => {
-  const [row] = await db<{ id: string; name: string }[]>`select id, name from platform.admins limit 1`;
-  admin = row;
+  // Admin proprio: o banco da CI comeca sem nenhum.
+  const adminAuthId = randomUUID();
+  const adminEmail = person("admin").email;
+  auth.push(adminAuthId);
+  await db`insert into auth.users (id, email) values (${adminAuthId}, ${adminEmail})`;
+  [admin] = await db<{ id: string; name: string }[]>`
+    insert into platform.admins (auth_user_id, name, email, role) values (${adminAuthId}, 'Admin Teste', ${adminEmail}, 'platform_owner') returning id, name`;
   await db`insert into public.organizations (id, name, status, model) values (${org}, 'Studio Teste', 'active', 'classes')`;
   await user("dona", "Zélia Souza", "owner");
   await user("gerente", "Beto Lima", "manager");
@@ -49,6 +54,7 @@ beforeEach(() => {
 });
 afterAll(async () => {
   await db`delete from platform.support_threads where organization_id = ${org}`;
+  await db`delete from platform.admins where id = ${admin.id}`;
   await db`delete from public.users where organization_id = ${org}`;
   await db`delete from public.organizations where id = ${org}`;
   for (const id of auth) await db`delete from auth.users where id = ${id}`;

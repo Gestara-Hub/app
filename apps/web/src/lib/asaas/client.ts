@@ -505,6 +505,23 @@ export async function createSubscription(
   });
 }
 
+/** Cliente da conta principal (o espaco que assina o plano). */
+export async function getCustomer(customerId: string): Promise<AsaasCustomerResponse> {
+  return asaasFetch<AsaasCustomerResponse>(`/customers/${customerId}`);
+}
+
+/**
+ * Desliga todos os avisos do Asaas ao cliente (18/12/2026): a comunicacao e do
+ * GestaraHub. Devolve o que o Asaas gravou (a doc pede conferir a resposta).
+ */
+export async function disableCustomerNotifications(customerId: string): Promise<boolean> {
+  const updated = await asaasFetch<AsaasCustomerResponse>(`/customers/${customerId}`, {
+    method: "PUT",
+    body: { notificationDisabled: true },
+  });
+  return updated.notificationDisabled === true;
+}
+
 /**
  * Consulta uma assinatura pelo ID no Asaas.
  */
