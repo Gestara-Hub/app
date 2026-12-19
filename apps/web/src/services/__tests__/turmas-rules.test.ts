@@ -206,7 +206,7 @@ describe("conflitos do instrutor", () => {
     await expect(
       turmasService.substituteInstructor(sessionIdOf(g.id, DATE, "17:00"), { instructorId: bruno.id }),
     ).rejects.toMatchObject({ code: "CLASS_SCHEDULE_CONFLICT" });
-    expect(store.sessionOverrides ?? []).toHaveLength(0);
+    expect((store.scheduleExceptions ?? []).filter((e) => e.kind === "changed")).toHaveLength(0);
   });
 
   it("substituto não pode estar em outra substituição sobreposta no mesmo dia", async () => {

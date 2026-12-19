@@ -318,14 +318,6 @@ export interface ClassSessionFilter {
   dateTo?: DateISO;
 }
 
-export interface ClassSessionOverride {
-  sessionId: Id;
-  instructorId?: Id;
-  reason?: string;
-  createdAt: DateTimeISO;
-  updatedAt: DateTimeISO;
-}
-
 export type SubstituteInstructorPayload = {
   instructorId: Id;
   reason?: string;

@@ -113,6 +113,17 @@ export interface ReminderCourseEnding {
   endDate: DateISO;
 }
 
+/**
+ * Feriado sugerido nos proximos 7 dias com aula marcada e o espaco ainda aberto
+ * na data (doc product/32, 19/12/2026): "fechar ou manter?". So quem gerencia turmas.
+ */
+export interface ReminderHoliday {
+  date: DateISO;
+  name: string;
+  /** Aulas que acontecem na data hoje (sem as ja canceladas). */
+  sessionsCount: number;
+}
+
 export interface ReminderSources {
   /** Quem le pode ver cobrancas (senao, `charges` e `packages` vem vazios). */
   canBilling: boolean;
@@ -137,6 +148,8 @@ export interface ReminderSources {
   eventCertificates: ReminderEventCertificates[];
   /** Inscricoes novas pelo link e vaga aberta com gente na espera (doc product/29, 12/11/2026). */
   eventSignups?: ReminderEventSignups[];
+  /** Feriados chegando com aula marcada (so quem gerencia turmas). */
+  holidays?: ReminderHoliday[];
   // --- Falar com alguem (09/11/2026, fase 3) ---
   eventsTomorrow: ReminderEventTomorrow[];
   visitors: ReminderVisitor[];

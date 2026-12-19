@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ScheduleException } from "@gestarahub/contracts";
 import {
+  addressState,
   brazilHolidays,
   cancellationOf,
   decidingException,
@@ -167,5 +168,19 @@ describe("feriados sugeridos", () => {
     assert.equal(list[1].date, "2027-01-01");
     assert.ok(list.every((h) => h.date >= "2026-12-10" && h.date <= "2027-12-10"));
     assert.ok(list.some((h) => h.date === "2027-11-20"));
+  });
+
+  it("com a UF do espaço entram os feriados estaduais; sem UF, só os nacionais", () => {
+    const sp = brazilHolidays(2026, "sp");
+    assert.equal(sp.length, 14);
+    assert.deepEqual(sp.find((h) => h.kind === "state"), { date: "2026-07-09", name: "Revolução Constitucionalista", kind: "state" });
+    assert.equal(brazilHolidays(2026, "XX").length, 13);
+    assert.ok(upcomingBrazilHolidays("2026-09-01", "RS").some((h) => h.date === "2026-09-20" && h.kind === "state"));
+  });
+
+  it("UF do endereço da unidade", () => {
+    assert.equal(addressState({ state: " rj " }), "RJ");
+    assert.equal(addressState("Rua sem UF, 10"), undefined);
+    assert.equal(addressState(undefined), undefined);
   });
 });

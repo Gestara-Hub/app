@@ -1,6 +1,6 @@
 # Dias sem aula e exceções de calendário
 
-Data: 10/12/2026 · Status: Feito (etapa 1 em 10/12/2026, etapa 2 em 19/12/2026); etapa 3 proposta · Código: `packages/contracts/src/schedule-exception.ts`, `packages/core/src/schedule-exceptions.ts` (regra e feriados), `services/classes/sessionCalendar.ts` (leitura única), `services/classes/scheduleExceptionsService.ts` (prévia, gravar, remover, reativar), `features/turmas/components/schedule-exception-drawer.tsx` (gaveta única), `features/turmas/components/schedule-exceptions-card.tsx` (lista em Configurações > Horários e na turma), `features/turmas/components/session-detail-view.tsx` (aula cancelada e alterada), `services/classes/sessionOverridesService.ts` e `features/turmas/components/change-session-dialog.tsx` (aula alterada), migrações `20261210000117_schedule_exceptions.sql` e `20261219000132_session_changes.sql` · Testes: `packages/core/test/schedule-exceptions.test.ts`, `services/__tests__/schedule-exceptions.test.ts`, `packages/core/test/certificate.test.ts` (aula cancelada no certificado), `services/__tests__/session-change.test.ts` (aula alterada), `services/world/__tests__/flows2.db.test.ts` (dias sem aula e aula alterada no banco)
+Data: 10/12/2026 · Status: Feito (etapa 1 em 10/12/2026, etapa 2 em 19/12/2026); etapa 3 proposta · Código: `packages/contracts/src/schedule-exception.ts`, `packages/core/src/schedule-exceptions.ts` (regra e feriados), `services/classes/sessionCalendar.ts` (leitura única), `services/classes/scheduleExceptionsService.ts` (prévia, gravar, remover, reativar), `features/turmas/components/schedule-exception-drawer.tsx` (gaveta única), `features/turmas/components/schedule-exceptions-card.tsx` (lista em Configurações > Horários e na turma), `features/turmas/components/session-detail-view.tsx` (aula cancelada e alterada), `services/classes/sessionChangesService.ts` e `features/turmas/components/change-session-dialog.tsx` (aula alterada), migrações `20261210000117_schedule_exceptions.sql` e `20261219000132_session_changes.sql` · Testes: `packages/core/test/schedule-exceptions.test.ts`, `services/__tests__/schedule-exceptions.test.ts`, `packages/core/test/certificate.test.ts` (aula cancelada no certificado), `services/__tests__/session-change.test.ts` (aula alterada), `services/world/__tests__/flows2.db.test.ts` (dias sem aula e aula alterada no banco)
 
 ## Decisão
 
@@ -69,11 +69,17 @@ Outro horário e/ou outra pessoa só naquela data. O app não tem sala, então a
 
 Aula fora do horário semanal (reposição, aulão). Só entra quando o produto decidir ter reposição, porque muda o que a landing promete.
 
+### Sobras feitas em 19/12/2026
+
+- **Lembrete de feriado (tarefa):** feriado sugerido nos próximos 7 dias, com aula que ainda acontece, vira "feriado com aula marcada" no sino e no Painel ("Resolver no sistema"), só para quem gerencia turmas. Leva a Configurações > Horários para fechar o espaço na data ou manter; fechado, o lembrete some. O aviso aos alunos segue esperando o modelo com data (abaixo). Código: `holidaysOf` em `services/communication/remindersService.ts`; teste `reminders-holiday.test.ts`.
+- **Feriados estaduais sugeridos:** com a UF do endereço da unidade, as sugestões e o lembrete incluem os feriados estaduais de data fixa (`STATE_HOLIDAYS` em `packages/core/src/schedule-exceptions.ts`). Dia que coincide com um nacional fica o nacional. Os municipais não entram (não há fonte confiável por cidade); seguem por "Adicionar".
+- **Tabela antiga do substituto:** `class_session_overrides` saiu da leitura do espaço (coleção, tipo e contrato). A tabela segue no banco, parada, até uma migração de limpeza depois que a 132 rodar em produção.
+
 ### Fica para depois
 
 - Aviso de aula cancelada em outra data, de feriado e de recesso: os modelos de hoje dizem "a aula de hoje" e "no feriado", sem a data. Precisam de variável de data (e nova aprovação na Meta no WhatsApp oficial).
-- Lembrete "Feriado na segunda: avisar as turmas?" (doc product/25).
-- Feriados estaduais e municipais sugeridos (hoje só os nacionais; os outros entram por "Adicionar").
+- Apagar a tabela `class_session_overrides` (migração própria, depois de conferir em produção que a 132 copiou os substitutos).
+- Feriados municipais sugeridos.
 
 ## Alternativas
 

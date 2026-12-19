@@ -128,7 +128,7 @@ function currentOf(sessionId: Id): ChangeInput {
   };
 }
 
-export const sessionOverridesService = {
+export const sessionChangesService = {
   /** "Alterar aula": horario e quem da a aula, so naquela data. Igual a grade e ao titular = desfaz. */
   changeSession(sessionId: Id, payload: ChangeSessionPayload): Promise<ClassSessionDetail> {
     return writeOp(async () => applyChange(sessionId, payload));

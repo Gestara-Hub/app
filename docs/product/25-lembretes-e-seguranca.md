@@ -239,3 +239,7 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 - Aluno com o telefone igual ao WhatsApp conectado ganha o selo "Mesmo número do espaço": o WhatsApp não envia de um número para ele mesmo.
 - O fundo de passar o mouse e do foco cobre a linha inteira do aluno, com o "⋮".
 - Os cartões já abriam o Histórico em "Este mês"; aberta direto, a aba segue em "Todo o período".
+
+## Feriado com aula marcada (19/12/2026)
+
+Tarefa de "Resolver no sistema", nível de atenção, só para quem gerencia turmas: feriado sugerido (nacional, ponto facultativo ou estadual da UF do espaço) nos próximos 7 dias com aula que ainda acontece. O item diz o dia e quantas aulas estão marcadas e leva a Configurações > Horários, onde se fecha o espaço na data. Fechado, some; "Não lembrar" vale por feriado. Regras em [product/32](32-dias-sem-aula-e-excecoes-de-calendario.md).

@@ -54,7 +54,6 @@ export const WORLD_COLLECTIONS: WorldCollection[] = [
   { key: "attendances", table: "attendances", kind: "list" },
   { key: "waitlist", table: "waitlist", kind: "list" },
   { key: "reservations", table: "class_reservations", kind: "list" },
-  { key: "sessionOverrides", table: "class_session_overrides", kind: "list", identity: "sessionId" },
   { key: "scheduleExceptions", table: "schedule_exceptions", kind: "list" },
   { key: "assessments", table: "assessments", kind: "list" },
   { key: "studentMeasurements", table: "student_measurements", kind: "list" },
@@ -219,8 +218,6 @@ export function toRow(table: string, object: Row, ctx: RowContext): Row {
   if (table === "class_reservations" && row.charge_id == null && object.cobrancaId) {
     row.charge_id = object.cobrancaId;
   }
-  // Linha nova sem id: a sobreposicao de aula e identificada pela aula.
-  if (table === "class_session_overrides" && row.id == null) row.id = crypto.randomUUID();
   return row;
 }
 

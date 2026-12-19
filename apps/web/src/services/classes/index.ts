@@ -5,7 +5,7 @@ import { courseCertificateService } from "./courseCertificateService";
 import { enrollmentsService } from "./enrollmentsService";
 import { reservationsService } from "./reservationsService";
 import { scheduleExceptionsService } from "./scheduleExceptionsService";
-import { sessionOverridesService } from "./sessionOverridesService";
+import { sessionChangesService } from "./sessionChangesService";
 import { waitlistService } from "./waitlistService";
 import { delegateAll } from "../world/delegate";
 
@@ -18,7 +18,7 @@ export {
   enrollmentsService,
   reservationsService,
   scheduleExceptionsService,
-  sessionOverridesService,
+  sessionChangesService,
   waitlistService,
 };
 export { sessionDetailOf, sessionsOfClass } from "./classViews";
@@ -32,7 +32,7 @@ export const turmasServiceImpl = {
   ...courseCertificateService,
   ...classSessionsService,
   ...attendanceService,
-  ...sessionOverridesService,
+  ...sessionChangesService,
   ...waitlistService,
   ...reservationsService,
   ...scheduleExceptionsService,

@@ -1,7 +1,8 @@
 import { addDays, differenceInCalendarDays, format, parseISO, subDays } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { ChargeView, DateISO, Id, MessageTrigger, ReminderLog, ReminderSources } from "@gestarahub/contracts";
 import { relativeDateLabel, dateInSpace } from "@gestarahub/core/date";
-import { formatCents, plural } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth, plural } from "@gestarahub/core/format";
 import { ageTurningThisYear, daysUntilBirthday } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
 import { chargeReminder, packageRemainingText } from "./message-values";
@@ -45,6 +46,8 @@ export type ReminderGroupKey =
   | "event_certificates"
   | "event_spot_open"
   | "event_new_signups"
+  /** Feriado nos proximos dias com aula marcada: fechar o espaco ou manter (19/12/2026). */
+  | "holiday"
   /** Falar com alguem (09/11/2026, fase 3). */
   | "event_tomorrow"
   | "visitor_follow_up"
@@ -76,6 +79,7 @@ export const GROUP_LEVEL: Record<ReminderGroupKey, ReminderLevel> = {
   event_certificates: "warning",
   event_spot_open: "warning",
   event_new_signups: "info",
+  holiday: "warning",
   event_tomorrow: "info",
   visitor_follow_up: "warning",
   course_ending: "warning",
@@ -150,7 +154,6 @@ const BILLING_TRIGGERS = new Set<MessageTrigger>([
 ]);
 
 const localDay = (iso: string) => dateInSpace(iso);
-const ddmm = (date: DateISO) => format(parseISO(date), "dd/MM");
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -181,14 +184,14 @@ function doneFields(day: DateISO | undefined, today: DateISO, verb = "Avisado"):
 function doneLabel(day: DateISO | undefined, today: DateISO, verb = "Avisado"): string | undefined {
   if (!day) return undefined;
   const days = differenceInCalendarDays(parseISO(today), parseISO(day));
-  return days <= 0 ? `${verb} hoje` : days === 1 ? `${verb} ontem` : `${verb} em ${ddmm(day)}`;
+  return days <= 0 ? `${verb} hoje` : days === 1 ? `${verb} ontem` : `${verb} em ${formatDayMonth(day)}`;
 }
 
 /** "Faz 31 anos" (hoje) ou "Fez 31 anos em 19/09" (na semana). */
 function birthdayDetail(birthDate: DateISO, day: DateISO, isToday: boolean): string {
   const age = ageTurningThisYear(birthDate, day);
   if (isToday) return age > 0 ? `Faz ${age} anos` : "Faz aniversário hoje";
-  return age > 0 ? `Fez ${age} anos em ${ddmm(day)}` : `Fez aniversário em ${ddmm(day)}`;
+  return age > 0 ? `Fez ${age} anos em ${formatDayMonth(day)}` : `Fez aniversário em ${formatDayMonth(day)}`;
 }
 
 function snoozed(key: string, snoozes: ReminderSnoozes, today: DateISO): boolean {
@@ -212,10 +215,10 @@ function billingItem(charge: ChargeView, today: DateISO, group: ReminderGroupKey
   );
   const when =
     group === "overdue"
-      ? `venceu ${ddmm(charge.dueDate)} · ${plural(overdueDays, "dia", "dias")}`
+      ? `venceu ${formatDayMonth(charge.dueDate)} · ${plural(overdueDays, "dia", "dias")}`
       : group === "due_today"
         ? "vence hoje"
-        : `vence ${ddmm(charge.dueDate)}`;
+        : `vence ${formatDayMonth(charge.dueDate)}`;
   return {
     key: `${group}:${charge.id}`,
     studentId: charge.studentId,
@@ -481,8 +484,21 @@ export function buildReminders(
         studentName: r.title,
         trigger: "manual_broadcast",
         values: {},
-        detail: `${r.kind === "event" ? "Evento · " : ""}${ddmm(r.date)}, ${r.start} às ${r.end} · ${plural(r.studentsCount, "aluno", "alunos")}`,
+        detail: `${r.kind === "event" ? "Evento · " : ""}${formatDayMonth(r.date)}, ${r.start} às ${r.end} · ${plural(r.studentsCount, "aluno", "alunos")}`,
         href: r.href,
+      }),
+    )
+    .filter(keep);
+  const holidays = (src.holidays ?? [])
+    .map(
+      (h): ReminderItem => ({
+        key: `holiday:${h.date}`,
+        studentId: h.date,
+        studentName: h.name,
+        trigger: "manual_broadcast",
+        values: {},
+        detail: `${capitalize(format(parseISO(h.date), "EEEE", { locale: ptBR }))}, ${formatDayMonth(h.date)} · ${plural(h.sessionsCount, "aula marcada", "aulas marcadas")}`,
+        href: "/settings?tab=horarios",
       }),
     )
     .filter(keep);
@@ -494,7 +510,7 @@ export function buildReminders(
         studentName: `${d.label} de ${d.ownerName}`,
         trigger: "manual_broadcast",
         values: {},
-        detail: `${documentExpiryText(d.daysToExpire) ?? ""} (${ddmm(d.expiresOn)})`,
+        detail: `${documentExpiryText(d.daysToExpire) ?? ""} (${formatDayMonth(d.expiresOn)})`,
         href: d.ownerKind === "client" ? `/clients/${d.ownerId}?tab=documents` : "/team",
       }),
     )
@@ -548,8 +564,8 @@ export function buildReminders(
           studentId,
           studentName: studentName.get(studentId) ?? "",
           trigger: "event_reminder",
-          values: { evento: day.eventName, dia: ddmm(day.date), horario: `${day.start} às ${day.end}` },
-          detail: `${day.eventName} · ${ddmm(day.date)}, ${day.start} às ${day.end}`,
+          values: { evento: day.eventName, dia: formatDayMonth(day.date), horario: `${day.start} às ${day.end}` },
+          detail: `${day.eventName} · ${formatDayMonth(day.date)}, ${day.start} às ${day.end}`,
           ...doneFields(sent, today),
         };
       }),
@@ -589,8 +605,8 @@ export function buildReminders(
         studentName: name,
         trigger: "manual_broadcast",
         values: {},
-        content: `Oi, ${name}! Seu curso ${c.className} termina em ${ddmm(c.endDate)}. Quer continuar com a gente em outra turma? Me conta e te ajudo a escolher.`,
-        detail: `${c.className} · termina ${ddmm(c.endDate)}`,
+        content: `Oi, ${name}! Seu curso ${c.className} termina em ${formatDayMonth(c.endDate)}. Quer continuar com a gente em outra turma? Me conta e te ajudo a escolher.`,
+        detail: `${c.className} · termina ${formatDayMonth(c.endDate)}`,
       };
     })
     .filter(keep)
@@ -611,7 +627,7 @@ export function buildReminders(
       "due_soon",
       "billing",
       dueSoon,
-      (n) => `${plural(n, "cobrança vence", "cobranças vencem")} até ${ddmm(soonLimit)}`,
+      (n) => `${plural(n, "cobrança vence", "cobranças vencem")} até ${formatDayMonth(soonLimit)}`,
       moneyDetail,
       "/classes/billing",
     ),
@@ -640,6 +656,7 @@ export function buildReminders(
     group("course_ending", "relationship", coursesEnding, (n) => plural(n, "aluno com curso terminando", "alunos com curso terminando"), names),
     // Resolver no sistema
     group("roll_call", "task", rollCalls, (n) => plural(n, "chamada de ontem em aberto", "chamadas de ontem em aberto"), names),
+    group("holiday", "task", holidays, (n) => plural(n, "feriado com aula marcada", "feriados com aula marcada"), names),
     group("documents", "task", documents, (n) => plural(n, "documento para renovar", "documentos para renovar"), names),
     group("event_certificates", "task", eventCertificates, (n) => plural(n, "evento com presentes sem certificado", "eventos com presentes sem certificado"), names),
     group("event_spot_open", "task", eventSpotOpen, (n) => plural(n, "evento com vaga aberta e lista de espera", "eventos com vaga aberta e lista de espera"), names),

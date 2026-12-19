@@ -15,7 +15,6 @@ import type {
   Charge,
   ClassGroup,
   ClassReservation,
-  ClassSessionOverride,
   Client,
   Enrollment,
   FinancialCategory,
@@ -78,7 +77,6 @@ export interface TenantWorld {
   // M3 Fatia 3: lista de espera e reservas (drop-in).
   waitlist: WaitlistEntry[];
   reservations: ClassReservation[];
-  sessionOverrides?: ClassSessionOverride[];
   // Excecoes de calendario (doc product/32): aula cancelada, feriado, recesso. Opcional como as avaliacoes.
   scheduleExceptions?: ScheduleException[];
   // Avaliacoes e notas (doc 21 §2.1). Opcional: nasce vazio no 1o lancamento,

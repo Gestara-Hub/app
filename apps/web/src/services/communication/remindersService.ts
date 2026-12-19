@@ -7,6 +7,7 @@ import type {
   ReminderEventCertificates,
   ReminderEventSignups,
   ReminderEventTomorrow,
+  ReminderHoliday,
   ReminderOpenRollCall,
   ReminderSources,
   ReminderSummary,
@@ -33,6 +34,7 @@ import { expiringDocuments } from "../personDocuments/personDocumentsService";
 import { tenantHasFeature } from "../subscription/subscriptionService";
 import { ensureLogs, ensureTemplates } from "./communicationRules";
 import { dateInSpace } from "@gestarahub/core/date";
+import { addressState, upcomingBrazilHolidays } from "@gestarahub/core/schedule-exceptions";
 import { attentionReminderKeys, buildReminders, pendingReminders } from "@/lib/messages/reminders";
 import { messageGuardian } from "@gestarahub/core/payer";
 
@@ -192,6 +194,7 @@ export const remindersService = {
         documents: expiringDocuments(),
         eventCertificates: eventCertificatesOf(today, actor?.profile),
         eventSignups: eventSignupsOf(today, actor?.profile),
+        holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),
         coursesEnding: coursesEndingOf(today, teacherId, visible),
@@ -227,6 +230,26 @@ function levelChangesOf(today: string, active: Set<Id>): { studentId: Id; modali
       const level = track.levels.find((l) => l.id === prog.levelId || l.name === prog.levelName);
       if (level && isAgedOutOfLevel(level, age)) out.push({ studentId: client.id, modalityId: prog.modalityId });
     }
+  }
+  return out;
+}
+
+/** Dias a frente em que o feriado vira lembrete. */
+const HOLIDAY_REMINDER_DAYS = 7;
+
+/**
+ * Feriados sugeridos (nacionais e pontos facultativos) nos proximos 7 dias com
+ * aula que ainda acontece: o espaco decide fechar ou manter (doc product/32,
+ * 19/12/2026). Feriado ja fechado para o espaco todo nao tem aula, entao some.
+ */
+function holidaysOf(today: string): ReminderHoliday[] {
+  const until = format(addDays(new Date(`${today}T12:00:00`), HOLIDAY_REMINDER_DAYS), "yyyy-MM-dd");
+  const groups = store.classGroups.filter((g) => g.status === "active");
+  const out: ReminderHoliday[] = [];
+  for (const h of upcomingBrazilHolidays(today, addressState(store.unit?.address))) {
+    if (h.date > until) break;
+    const sessionsCount = heldSessions(groups, h.date, h.date).length;
+    if (sessionsCount > 0) out.push({ date: h.date, name: h.name, sessionsCount });
   }
   return out;
 }
