@@ -7,12 +7,13 @@ import { formatCents } from "@gestarahub/core/format";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { startMoneyOutCodeAction, type MoneyOutConfirmation } from "@/services/onlinePayments/actions";
 import { useGatewayClosureCheck, useRequestGatewayClosure } from "../hooks/use-online-payments";
 import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "./money-out-code-step";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * "Encerrar conta de recebimento" (Zona de perigo, 14/12/2026, doc product/24
@@ -166,17 +167,12 @@ export function GatewayClosureDrawer({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Encerrar conta de recebimento</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Para parar de receber pelo Asaas.</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Encerrar conta de recebimento" description="Para parar de receber pelo Asaas." />
         {present ? <GatewayClosureBody organizationId={organizationId} onDone={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

@@ -18,7 +18,7 @@ import { formatCents, plural, pluralWord } from "@gestarahub/core/format";
 import { SegmentedChoiceField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { useCan } from "@/features/auth";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
@@ -26,6 +26,7 @@ import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCharges } from "../hooks/use-billing";
 import { useCancelClass, useCancelEnrollment, useCancelEnrollmentPreview } from "../hooks/use-turmas";
 import { RefundChargeDialog } from "./refund-charge-dialog";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Cancelar matricula com o dinheiro (27/11/2026, doc product/11 "Cancelar
@@ -271,12 +272,7 @@ export function CancelEnrollmentForm({ rows, className, wholeClass, onClose, onD
 
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">{title}</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">
-          {single && !wholeClass ? `${rows[0].studentName} · ${className}` : className}
-        </SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title={title} description={single && !wholeClass ? `${rows[0].studentName} · ${className}` : className} />
 
       <FormProvider {...form}>
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -443,9 +439,7 @@ export function CancelEnrollmentDrawer({ rows, className, onOpenChange, onDone }
   const shown = useRetainedValue(open ? rows : null) ?? [];
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present && shown.length > 0 ? (
@@ -457,7 +451,7 @@ export function CancelEnrollmentDrawer({ rows, className, onOpenChange, onDone }
             onDone={onDone}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

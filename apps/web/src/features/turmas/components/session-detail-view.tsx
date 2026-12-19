@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogFormFooter, RequiredMark } from "@/components/form";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { ListContainer, ListRow } from "@/components/shared/list";
 import { BeltBadge } from "@/components/shared/belt-badge";
@@ -105,6 +105,7 @@ import {
   type AttendanceDraft,
   type StoredAttendanceDraft,
 } from "../attendance-draft";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Saldo do pacote de quem paga a aula com pacote: "7 de 10 aulas", "Última
@@ -1258,17 +1259,10 @@ function AddStudentSessionDialog({
   // Drawer a direita, como os outros formularios (doc 07 §2.7; pedido de 31/10/2026).
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Adicionar aluno nesta aula</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            Aula de {format(parseISO(session.date), "EEEE, dd/MM", { locale: ptBR })}. Entra como {kindsText}.{noDropin}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Adicionar aluno nesta aula" description={<>Aula de {format(parseISO(session.date), "EEEE, dd/MM", { locale: ptBR })}. Entra como {kindsText}.{noDropin}</>} />
 
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogBody className="space-y-4">
@@ -1352,7 +1346,7 @@ function AddStudentSessionDialog({
           </DialogBody>
           <DialogFormFooter isPending={isPending} className="shrink-0 border-t border-border/40 bg-background p-6 pt-4" />
         </form>
-      </SheetContent>
+      </FormDrawerContent>
       <QuickClientDrawer
         open={quickOpen}
         onOpenChange={setQuickOpen}

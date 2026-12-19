@@ -10,7 +10,7 @@ import type {
 } from "@gestarahub/contracts";
 import { MAX_MEASUREMENT_NOTES_LENGTH, measureProgress, normalizeMeasureValue } from "@gestarahub/core/measurements";
 import { dateInSpace, isIsoDate } from "@gestarahub/core/date";
-import { apiError, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
+import { clone, apiError, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { getCurrentActor } from "@/services/world/actor";
 import { assertCanManageProgression, assertTeacherSeesStudent } from "../classes/teacherScope";
@@ -27,9 +27,6 @@ import { assertCanManageProgression, assertTeacherSeesStudent } from "../classes
 
 const NOT_FOUND = "Avaliação não encontrada.";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 /** Colecao do espaco (opcional no store: nasce no 1o uso, como as avaliacoes). */
 function measurementsStore(): StudentMeasurement[] {

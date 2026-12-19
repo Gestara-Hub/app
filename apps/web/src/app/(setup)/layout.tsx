@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/features/auth/get-current-user";
 import { getOrganizationTier } from "@/features/auth/get-subscription-tier";
 import { organizationModelById } from "@/mocks/store";
 import { SessionProvider } from "@/features/auth/session-provider";
-import { SupportHost } from "@/features/support/components/support-host";
+import { SupportHost } from "@/features/support";
 
 export default async function SetupLayout({
   children,

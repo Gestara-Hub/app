@@ -6,7 +6,7 @@ import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { AlertCircle, MessageCircle } from "lucide-react";
 import { paymentMethodLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { formatCents, formatDate, plural } from "@gestarahub/core/format";
+import { formatCents, formatDate, formatDayMonth, plural } from "@gestarahub/core/format";
 import type { ChargeKind, ChargeStatus, ChargeView, PlanPeriod } from "@gestarahub/contracts";
 import { withKind } from "@/lib/text";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -63,10 +63,9 @@ export const PERIOD_UNIT: Record<PlanPeriod, string> = {
   weekly: "semana",
 };
 
-export const shortDate = (iso: string) => format(parseISO(iso), "dd/MM");
 /** "dd/MM" no ano atual; de outro ano, "dd/MM/aaaa" (atrasos antigos). */
 const dueDateLabel = (iso: string) =>
-  iso.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(iso) : format(parseISO(iso), "dd/MM/yyyy");
+  iso.slice(0, 4) === String(new Date().getFullYear()) ? formatDayMonth(iso) : format(parseISO(iso), "dd/MM/yyyy");
 
 /** D8: pago online ou por Pix Automatico nao se desfaz (seria estorno). */
 export const isPaidOnline = (c: ChargeView) =>
@@ -382,7 +381,7 @@ export function RecurringLimitBadge({ limitCents }: { limitCents?: number }) {
 
 /** Periodo de uso que a cobranca paga, quando conhecido ("01/10 a 31/10"). */
 export function referenceLabel(c: ChargeView): string | null {
-  return c.periodStart && c.periodEnd ? `${shortDate(c.periodStart)} a ${shortDate(c.periodEnd)}` : null;
+  return c.periodStart && c.periodEnd ? `${formatDayMonth(c.periodStart)} a ${formatDayMonth(c.periodEnd)}` : null;
 }
 
 /** Avulsa, curso e pacote: cobrancas sem plano, que podem vir em parcelas. */
@@ -616,9 +615,9 @@ export function renderSubtitle(parts: SubtitlePart[]) {
 
 /** "venceu 10/11 · 3 dias" para a vencida (vermelho na lista); senao "vence 10/11". */
 export function duePart(c: ChargeView): SubtitlePart {
-  if (c.status !== "overdue") return { text: `${dueVerb(c.dueDate, c.status)} ${shortDate(c.dueDate)}` };
+  if (c.status !== "overdue") return { text: `${dueVerb(c.dueDate, c.status)} ${formatDayMonth(c.dueDate)}` };
   const days = Math.max(1, differenceInCalendarDays(parseISO(todayISO()), parseISO(c.dueDate)));
-  return { text: `venceu ${shortDate(c.dueDate)} · ${plural(days, "dia", "dias")}`, overdue: true };
+  return { text: `venceu ${formatDayMonth(c.dueDate)} · ${plural(days, "dia", "dias")}`, overdue: true };
 }
 
 export function cleanSingleSubtitle(c: ChargeView): SubtitlePart[] {
@@ -626,7 +625,7 @@ export function cleanSingleSubtitle(c: ChargeView): SubtitlePart[] {
   const push = (text: string) => parts.push({ text });
   if (c.kind === "dropin") {
     push(c.className ? `Aula avulsa · ${c.className}` : "Aula avulsa");
-    parts.push(c.status === "overdue" ? duePart(c) : { text: `aula em ${shortDate(c.dueDate)}` });
+    parts.push(c.status === "overdue" ? duePart(c) : { text: `aula em ${formatDayMonth(c.dueDate)}` });
   } else if (isInstallmentKind(c)) {
     const inst = installmentLabel(c);
     push(inst ? `${chargeSubject(c)} (${inst})` : chargeSubject(c));

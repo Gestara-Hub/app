@@ -4,11 +4,12 @@ import { useCallback, useState } from "react";
 import type { ClassGroupView, EnrollmentView, Id } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { classBillingMode } from "@gestarahub/core/billing";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useEnrollments } from "../hooks/use-turmas";
 import { CancelEnrollmentForm, RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Cancelar a turma (08/12/2026, doc product/11 "Cancelar turma"): a gaveta do
@@ -46,10 +47,7 @@ function CancelClassContent({ classGroup, onClose, onRefunds }: {
   }
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">Cancelar turma</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">{classGroup.name}</SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title="Cancelar turma" description={classGroup.name} />
       <div className="p-6">
         {enrollments.isError ? (
           <p className="text-sm text-destructive" role="alert">
@@ -80,9 +78,7 @@ export function CancelClassDrawer({ classGroup, onOpenChange }: CancelClassDrawe
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+        <FormDrawerContent
           onInteractOutside={(event) => event.preventDefault()}
         >
           {present && shown ? (
@@ -93,7 +89,7 @@ export function CancelClassDrawer({ classGroup, onOpenChange }: CancelClassDrawe
               onRefunds={setRefundQueue}
             />
           ) : null}
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
       <RefundQueue queue={refundQueue} onDone={nextRefund} />
     </>

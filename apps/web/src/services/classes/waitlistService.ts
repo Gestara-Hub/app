@@ -1,3 +1,4 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import { teacherSeesClassRoster } from "./teacherScope";
 import type {
   EnrollmentCourseChoice,
@@ -40,7 +41,7 @@ export const waitlistService = {
       const group = store.classGroups.find((g) => g.id === classGroupId);
       // Professor: so a turma dele ou a que substitui (revisao geral de 31/10/2026, achado S4).
       if (group && !teacherSeesClassRoster(group)) {
-        throw apiError("FORBIDDEN", "Você só vê as suas turmas.", { httpStatus: 403 });
+        throw forbiddenError("Você só vê as suas turmas.");
       }
       const rows = store.waitlist.filter(
         (w) => w.classGroupId === classGroupId && w.status === "waiting",

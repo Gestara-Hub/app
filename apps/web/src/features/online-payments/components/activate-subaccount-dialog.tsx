@@ -44,13 +44,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   ASAAS_FEES,
   PLATFORM_FEE_RULES,
@@ -67,6 +61,7 @@ import { useSetupGatewaySubaccount } from "../hooks/use-online-payments";
 import { useSubscriptionTier } from "@/features/auth";
 import { FINANCE_EMAIL_HINT, NEW_ASAAS_ACCOUNT_NOTICE, announceAsaasAccess } from "./asaas-access-guide";
 import { todayISO } from "@gestarahub/core/date";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 /**
  * Taxa do GestaraHub no contrato (26/11/2026, doc 13): percentual com minimo e
@@ -274,9 +269,7 @@ export function ActivateSubaccountDialog({
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+        <FormDrawerContent width="lg"
           onInteractOutside={(event) => event.preventDefault()}
         >
           <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
@@ -478,7 +471,7 @@ export function ActivateSubaccountDialog({
               />
             </form>
           </FormProvider>
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
 
       {/* Modal de Detalhes dos Termos Jurídicos Completos */}

@@ -2,14 +2,13 @@
 
 import { format, parseISO } from "date-fns";
 import type { ChargeView } from "@gestarahub/contracts";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth } from "@gestarahub/core/format";
 import { dateInSpace } from "@gestarahub/core/date";
 import { findChargeByTransactionCode } from "@/services/billing";
 import { PaymentDialog, type PaymentDialogResult } from "@/components/shared/payment-dialog";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { dueVerb } from "./charge-parts";
 
-const shortDate = (iso: string) => format(parseISO(iso), "dd/MM");
 
 interface RegisterPaymentDialogProps {
   charge: ChargeView | null;
@@ -32,7 +31,7 @@ export function RegisterPaymentDialog({
   const charge = useRetainedValue(current);
   const reference =
     charge?.periodStart && charge.periodEnd
-      ? `${shortDate(charge.periodStart)} a ${shortDate(charge.periodEnd)}`
+      ? `${formatDayMonth(charge.periodStart)} a ${formatDayMonth(charge.periodEnd)}`
       : null;
 
   return (
@@ -71,7 +70,7 @@ export function RegisterPaymentDialog({
               {charge.kind === "extra" || charge.kind === "course" || charge.kind === "package"
                 ? `${charge.description ?? ""}${(charge.cycleTotal ?? 1) > 1 ? ` (parcela ${charge.cycleIndex ?? 1} de ${charge.cycleTotal})` : ""} · `
                 : ""}
-              {dueVerb(charge.dueDate, charge.status)} {shortDate(charge.dueDate)}
+              {dueVerb(charge.dueDate, charge.status)} {formatDayMonth(charge.dueDate)}
               {reference ? ` · referente a ${reference}` : ""}
             </dd>
             <dt className="text-muted-foreground">Valor</dt>

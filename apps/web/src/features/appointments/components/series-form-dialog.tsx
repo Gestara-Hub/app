@@ -13,13 +13,7 @@ import {
 } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import { frequencyLabel } from "@/lib/labels";
 import type { CreateRecurrenceSeries, Frequency } from "@gestarahub/contracts";
@@ -28,6 +22,7 @@ import { useProfessionals } from "@/features/professionals";
 import { useServices } from "@/features/services";
 import { useCreateSeries } from "../hooks/use-recurrence";
 import { seriesFormSchema, type SeriesFormValues } from "../series-schema";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const FREQUENCY_OPTIONS = (["weekly", "biweekly", "monthly"] as Frequency[]).map(
   (value) => ({ value, label: frequencyLabel(value) }),
@@ -214,24 +209,17 @@ export function SeriesFormDialog({
 }: SeriesFormDialogProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-xl"
+      <FormDrawerContent width="xl"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Nova série recorrente</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            Repete um compromisso (mesmo cliente, profissional e serviço).
-            Ocorrências em conflito não são criadas.
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Nova série recorrente" description={<>Repete um compromisso (mesmo cliente, profissional e serviço).
+            Ocorrências em conflito não são criadas.</>} />
         <SeriesForm
           key={String(open)}
           formId="series-form"
           onSuccess={() => onOpenChange(false)}
         />
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

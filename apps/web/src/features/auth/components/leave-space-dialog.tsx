@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { getLeaveSpaceInfoAction, leaveSpaceAction, type LeaveSpaceInfo } from "@/services/users/leaveSpaceActions";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const CONFIRM_WORD = "REMOVER";
 
@@ -127,17 +128,12 @@ export function LeaveSpaceDialog({ open, onOpenChange }: { open: boolean; onOpen
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Remover meu acesso</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Você deixa de entrar neste espaço.</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Remover meu acesso" description="Você deixa de entrar neste espaço." />
         {present ? <LeaveSpaceForm onClose={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

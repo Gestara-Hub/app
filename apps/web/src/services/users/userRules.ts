@@ -16,9 +16,7 @@ import { getCurrentActor } from "@/services/world/actor";
  * Regras de usuarios: validacao, e-mail unico, profissional livre e protecao do ultimo dono.
  */
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export const NOT_FOUND = "Usuário não encontrado.";
 

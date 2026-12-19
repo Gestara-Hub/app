@@ -15,18 +15,13 @@ import {
   DialogBody,
   useReportDialogSaving,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useAddClassRecords } from "../hooks/use-clients";
 import { TONES, TONE_META, nextClassReminder } from "./progression-ui";
+import { FormDrawerHeader } from "@/components/shared/form-drawer";
 
 export interface ClassRecordsSession {
   sessionId: Id;
@@ -228,12 +223,7 @@ export function ClassRecordsDialog({
         className="w-full sm:max-w-xl md:max-w-2xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Registrar a aula</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {session ? `${session.classGroupName} · ${when} · ${plural(students.length, "presente", "presentes")}` : ""}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Registrar a aula" description={session ? `${session.classGroupName} · ${when} · ${plural(students.length, "presente", "presentes")}` : ""} />
         {present && session ? (
           <ClassRecordsForm session={session} students={students} onDone={() => onOpenChange(false)} />
         ) : null}

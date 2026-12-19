@@ -1,7 +1,8 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type { ClassGroup, Id } from "@gestarahub/contracts";
 import { can } from "@/lib/permissions";
 import { getCurrentActor } from "@/services/world/actor";
-import { apiError } from "@/services/world/ops";
+
 import { store } from "@/services/world/store";
 import { sessionChange, sessionsSubstitutedBy } from "./sessionCalendar";
 
@@ -71,7 +72,7 @@ export function teacherStudentIds(teacherId = actorTeacherId()): Set<Id> | undef
 }
 
 function forbidden(message: string) {
-  return apiError("FORBIDDEN", message, { httpStatus: 403 });
+  return forbiddenError(message);
 }
 
 /**

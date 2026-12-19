@@ -8,13 +8,7 @@ import type { MessageTemplate, MessageTrigger } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { Button } from "@/components/ui/button";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -25,6 +19,7 @@ import { useOrganization } from "@/features/settings";
 import { useUpdateTemplate, useWhatsAppConnection } from "../hooks/use-communication";
 import { TRIGGER_META, automationTiming, sampleValues, templatePreview, templateSubtitle } from "../message-meta";
 import { MessageBubble } from "./message-bubble";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const DAYS_OFFSET_CONFIG: Partial<
   Record<
@@ -245,19 +240,10 @@ export function EditTemplateDialog({
   const template = useRetainedValue(templateProp);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {template ? TRIGGER_META[template.trigger].label : "Mensagem"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {template ? templateSubtitle(template, official) : ""}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={template ? TRIGGER_META[template.trigger].label : "Mensagem"} description={template ? templateSubtitle(template, official) : ""} />
         {template ? (
           <TemplateConfigForm
             key={template.id}
@@ -266,7 +252,7 @@ export function EditTemplateDialog({
             onClose={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

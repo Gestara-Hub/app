@@ -11,7 +11,7 @@ import { Combobox } from "@/components/shared/combobox";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { useCategories } from "@/features/categories";
 import { useCan } from "@/features/auth";
@@ -21,6 +21,7 @@ import { resolveModalityTrack } from "@/lib/progression-tracks";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useClassGroups, useMoveStudents } from "../hooks/use-turmas";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * "Mudar de turma" (doc product/30 §2): um ou varios alunos saem desta turma e
@@ -130,13 +131,8 @@ function MoveStudentsForm({ from, students, onClose, onMoved }: Omit<MoveStudent
 
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">Mudar de turma</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">
-          {single ? `${students[0].name} sai de ${from.name}.` : `${plural(students.length, "aluno sai", "alunos saem")} de ${from.name}.`}{" "}
-          A matrícula fica como mudança, não como saída.
-        </SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title="Mudar de turma" description={<>{single ? `${students[0].name} sai de ${from.name}.` : `${plural(students.length, "aluno sai", "alunos saem")} de ${from.name}.`}{" "}
+          A matrícula fica como mudança, não como saída.</>} />
 
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <DialogBody className="space-y-4">
@@ -208,9 +204,7 @@ export function MoveStudentsDrawer({ open, onOpenChange, from, students, onMoved
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present && students.length > 0 ? (
@@ -222,7 +216,7 @@ export function MoveStudentsDrawer({ open, onOpenChange, from, students, onMoved
             onClose={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

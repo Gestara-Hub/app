@@ -31,6 +31,13 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("pt-BR");
 }
 
+/** ISO -> "27/06". Mesma regra de `formatDate` para a data pura (sem passar por UTC). */
+export function formatDayMonth(iso: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (day) return `${day[3]}/${day[2]}`;
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
 /** ISO -> "27/06/2026 09:15". */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("pt-BR", {

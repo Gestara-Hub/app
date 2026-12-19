@@ -8,11 +8,12 @@ import { isPossiblePhone } from "@gestarahub/core/phone";
 import { todayISO } from "@gestarahub/core/date";
 import { DateField, DialogFormFooter, InputPhone, InputText } from "@/components/form";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useCreateClient } from "../hooks/use-clients";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Cadastro rapido do aluno (09/11/2026): so o nome e obrigatorio. Abre por
@@ -97,17 +98,10 @@ export function QuickClientDrawer({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Cadastro rápido</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            Só o nome é obrigatório. O aluno já fica salvo em Alunos.
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Cadastro rápido" description="Só o nome é obrigatório. O aluno já fica salvo em Alunos." />
         {present ? (
           <QuickClientForm
             onCreated={(client) => {
@@ -117,7 +111,7 @@ export function QuickClientDrawer({
             onCancel={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

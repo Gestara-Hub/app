@@ -13,7 +13,7 @@ import {
   Ticket,
 } from "lucide-react";
 import type { OnlinePaymentMethod } from "@gestarahub/contracts";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDate } from "@gestarahub/core/format";
 import { formatCpf, isValidCpf } from "@gestarahub/core/payer";
 import { PixQrCode } from "@/components/shared/pix-qr-code";
 import { Button } from "@/components/ui/button";
@@ -218,9 +218,8 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => setActivePayment(null)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             Escolher outra forma de pagamento
           </Button>
@@ -242,7 +241,7 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
           {formatCents(invoice.amountCents)}
         </p>
         <p className="text-xs text-muted-foreground">
-          Aluno: <strong className="text-foreground">{invoice.studentName}</strong> · Vence em {invoice.dueDate.split("-").reverse().join("/")}
+          Aluno: <strong className="text-foreground">{invoice.studentName}</strong> · Vence em {formatDate(invoice.dueDate)}
         </p>
       </div>
 
@@ -374,7 +373,7 @@ export function ChargeInvoiceCheckout({ invoice }: { invoice: ChargeInvoiceView 
         type="button"
         disabled={isSubmitting}
         onClick={handleGeneratePayment}
-        className="w-full gap-2 text-sm font-semibold h-11"
+        className="w-full gap-2 text-sm font-semibold"
       >
         {isSubmitting ? (
           "Gerando pagamento..."

@@ -1,3 +1,4 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type {
   ApiErrorField,
   CreatePersonDocument,
@@ -23,7 +24,7 @@ import {
   isSelectableDocumentKind,
 } from "@gestarahub/core/person-documents";
 import { can } from "@/lib/permissions";
-import { apiError, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
+import { clone, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { getCurrentActor } from "@/services/world/actor";
 import { afterWorldCommit } from "@/services/world/effects";
@@ -47,10 +48,6 @@ import { getDocumentFileRemover } from "./personDocumentRules";
 
 const NOT_FOUND = "Documento não encontrado.";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
-
 function documentsStore(): PersonDocument[] {
   if (!store.personDocuments) store.personDocuments = [];
   return store.personDocuments;
@@ -62,7 +59,7 @@ function actorCan(permission: Permission): boolean {
 }
 
 function forbidden(message: string) {
-  return apiError("FORBIDDEN", message, { httpStatus: 403 });
+  return forbiddenError(message);
 }
 
 function ownerIdOf(doc: Pick<PersonDocument, "ownerKind" | "clientId" | "professionalId">): Id {

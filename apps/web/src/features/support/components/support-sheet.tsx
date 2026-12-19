@@ -10,7 +10,7 @@ import { getErrorMessage } from "@gestarahub/core/api-error";
 import { formatProtocol } from "@gestarahub/core/support-protocol";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { snapshotCrumbs } from "@/lib/breadcrumbs";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,8 @@ import {
   useSupportThreads,
 } from "../hooks/use-support";
 import { KIND_COPY, KIND_LABEL, REPLY_PROMISE, STATUS_LABEL, authorLabel, statusNote, supportIntro } from "../support-copy";
+import { wordPreview } from "@/lib/text";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 type View = { kind: "list" } | { kind: "new"; supportKind: SupportKind } | { kind: "chat"; threadId: string };
 
@@ -74,9 +76,7 @@ export function SupportSheet({
         onOpenChange(next);
       }}
     >
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
       >
         <SheetHeader className="shrink-0 border-b border-border/40 p-5 pb-4 pr-14 text-left">
           <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
@@ -112,7 +112,7 @@ export function SupportSheet({
             onCreated={(threadId) => setView({ kind: "chat", threadId })}
           />
         )}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }
@@ -165,7 +165,7 @@ function ThreadList({
                       <Badge className="shrink-0">{thread.unread} nova{thread.unread > 1 ? "s" : ""}</Badge>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 line-clamp-1 break-words text-xs text-muted-foreground">{thread.lastPreview}</p>
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground">{wordPreview(thread.lastPreview)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Protocolo {formatProtocol(thread.number)} · {thread.kind === "question" ? "" : `${KIND_LABEL[thread.kind]} · `}
                     {STATUS_LABEL[thread.status]} · {when(thread.lastMessageAt)}

@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Category } from "@gestarahub/contracts";
 import { useModalityVocabulary, useOrganization } from "@/features/settings";
 import { ModalityForm } from "./modality-form";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 interface ModalityFormDrawerProps {
   open: boolean;
@@ -34,21 +29,12 @@ export function ModalityFormDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="wide"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {isEdit ? "Editar modalidade" : "Nova modalidade"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {isEdit
+        <FormDrawerHeader title={isEdit ? "Editar modalidade" : "Nova modalidade"} description={isEdit
               ? `Configure o nome, a ${vocabulary.trackTitle.toLowerCase()} e a disponibilidade.`
-              : `Configure a modalidade e, se quiser, a ${vocabulary.trackTitle.toLowerCase()}.`}
-          </SheetDescription>
-        </SheetHeader>
+              : `Configure a modalidade e, se quiser, a ${vocabulary.trackTitle.toLowerCase()}.`} />
 
         {!isEdit && segmentPending ? (
           <div className="space-y-3 p-6 flex-1">
@@ -64,7 +50,7 @@ export function ModalityFormDrawer({
             onCancel={() => onOpenChange(false)}
           />
         )}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

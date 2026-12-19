@@ -1,4 +1,4 @@
-import { ClientsView } from "@/features/clients/components/clients-view";
+import { ClientsView } from "@/features/clients";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function ClientsPage() {

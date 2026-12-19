@@ -12,7 +12,7 @@ import { ListItemActionsMenu, type ListItemAction } from "@/components/shared/li
 import { ModuleEmptyGuide } from "@/components/shared/module-empty-guide";
 import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useCan } from "@/features/auth";
 import { useRemoveMeasurement, useStudentMeasurements } from "../hooks/use-measurements";
 import { MeasurementFormDialog } from "./measurement-form-dialog";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 const day = (iso: string) => format(parseISO(iso), "dd/MM/yyyy");
 
@@ -245,9 +246,7 @@ export function StudentMeasurementsDialog({
   if (!client) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
         <SheetHeader className="shrink-0 p-6 pb-3 pr-16 text-left border-b border-border/40">
@@ -259,7 +258,7 @@ export function StudentMeasurementsDialog({
             <MeasurementsContent studentId={client.id} studentName={client.name} initialModalityId={initialModalityId} />
           ) : null}
         </DialogBody>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

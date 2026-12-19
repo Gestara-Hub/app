@@ -1,4 +1,4 @@
-import { DashboardView } from "@/features/dashboard/components/dashboard-view";
+import { DashboardView } from "@/features/dashboard";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function DashboardPage() {

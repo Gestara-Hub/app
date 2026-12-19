@@ -9,13 +9,7 @@ import {
   DialogBody,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StudentMultiSelect, type StudentPickRow } from "@/components/shared/student-multi-select";
@@ -37,6 +31,7 @@ import {
   readCourseChoice,
   useCoursePaymentForm,
 } from "./course-payment-fields";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 
 interface EnrollStudentsDialogProps {
@@ -260,20 +255,13 @@ export function EnrollStudentsDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="wide"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Matricular alunos</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {turma.name} ·{" "}
+        <FormDrawerHeader title="Matricular alunos" description={<>{turma.name} ·{" "}
             {isFull
               ? "turma lotada"
-              : `${remaining} ${remaining === 1 ? "vaga livre" : "vagas livres"}`}
-          </SheetDescription>
-        </SheetHeader>
+              : `${remaining} ${remaining === 1 ? "vaga livre" : "vagas livres"}`}</>} />
 
         <DialogBody className="space-y-4">
         {isFull ? (
@@ -422,7 +410,7 @@ export function EnrollStudentsDialog({
                     : `Matricular ${selected.size} alunos`}
           </Button>
         </DialogFooter>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

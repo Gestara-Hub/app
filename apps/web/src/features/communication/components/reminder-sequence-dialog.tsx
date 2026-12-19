@@ -5,12 +5,13 @@ import { CheckCircle2, MessageCircle } from "lucide-react";
 import { plural } from "@gestarahub/core/format";
 import { Button } from "@/components/ui/button";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { whatsappNumber } from "@/lib/whatsapp";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useWhatsAppSend } from "../hooks/use-communication";
 import type { ReminderGroup, ReminderItem } from "../reminders";
 import { MessageBubble } from "./message-bubble";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Envio em sequencia (doc product/25): os pendentes de um grupo, um por vez,
@@ -31,19 +32,14 @@ export function ReminderSequenceDialog({
   const group = useRetainedValue(groupProp);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+      <FormDrawerContent width="lg"
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Enviar em sequência</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{group?.title ?? ""}</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Enviar em sequência" description={group?.title ?? ""} />
         {group ? (
           // Fila nova a cada abertura (a chave muda com o grupo e o "aberto").
           <SequenceBody key={`${group.key}-${open}`} group={group} onClose={() => onOpenChange(false)} />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

@@ -9,7 +9,7 @@ import {
   type UserProfile,
 } from "@gestarahub/contracts";
 import { getCurrentActor } from "@/services/world/actor";
-import { newId, nowIso, readOp, textIncludes } from "@/services/world/ops";
+import { clone, newId, nowIso, readOp, textIncludes } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { realAccountInBrowser } from "../world/delegate";
 import { listAuditLogPage, recordAuditLogInDb } from "./auditLogBackend";
@@ -19,9 +19,6 @@ import { endOfDayInSpace, startOfDayInSpace } from "@gestarahub/core/date";
 /** Eventos por pagina na tela de auditoria. */
 export const AUDIT_PAGE_SIZE = 50;
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 // Ator de fallback: mutacoes fora de uma sessao (ex.: seed/scripts) nao devem
 // crashar a auditoria. Na pratica o SessionProvider ja publicou o ator logado.

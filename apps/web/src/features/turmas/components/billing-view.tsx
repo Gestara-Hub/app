@@ -35,7 +35,7 @@ import { paymentMethodLabel } from "@/lib/labels";
 import { normalizeText } from "@/lib/text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { formatCents, plural } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth, plural } from "@gestarahub/core/format";
 import type { ChargeFilter, ChargeKind, ChargeStatus, ChargeView } from "@gestarahub/contracts";
 import { useCan, useCurrentUser } from "@/features/auth";
 import { useUserPreferences } from "@/features/preferences";
@@ -66,7 +66,6 @@ import {
   isStatusFilterValue,
   isSystemCanceled,
   matchesStatusFilter,
-  shortDate,
   type StatusFilterValue,
   type SubtitlePart,
   cleanSingleSubtitle,
@@ -233,7 +232,7 @@ function cleanGroupSubtitle(g: StudentConsolidatedGroup): SubtitlePart[] {
   const shown = g.charges.filter((c) => c.status !== "canceled" && c.status !== "waived" && c.status !== "refunded");
   // Vencidas e por vencer separadas (11/11/2026): "venceu 04/11" em vermelho e
   // "vence 25/11" normal. Antes um "vence" so cobria as duas e escondia o atraso.
-  const datesOf = (list: ChargeView[]) => Array.from(new Set(list.map((c) => shortDate(c.dueDate))));
+  const datesOf = (list: ChargeView[]) => Array.from(new Set(list.map((c) => formatDayMonth(c.dueDate))));
   const datesText = (verb: string, dates: string[]) =>
     dates.length === 0
       ? null
@@ -1078,9 +1077,9 @@ export function BillingView() {
                                       {c.status === "overdue" ? (
                                         <span className="text-overdue">{duePart(c).text}</span>
                                       ) : c.kind === "dropin" ? (
-                                        `aula em ${shortDate(c.dueDate)}`
+                                        `aula em ${formatDayMonth(c.dueDate)}`
                                       ) : (
-                                        `${dueVerb(c.dueDate, c.status)} ${shortDate(c.dueDate)}`
+                                        `${dueVerb(c.dueDate, c.status)} ${formatDayMonth(c.dueDate)}`
                                       )}
                                       {c.status === "paid" && c.method ? ` · ${paymentMethodLabel(c.method)}` : ""}
                                     </span>

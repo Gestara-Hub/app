@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BalanceBlock, BalanceBlockReason, CommercialInfoExpiration } from "@gestarahub/contracts";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDate } from "@gestarahub/core/format";
 import { balanceBlockCopy, commercialInfoCopy, type AccountNoticeCopy } from "@/lib/account-notice-copy";
 import { logWarn } from "@/lib/log";
 import { notifyPlanManagers, planEmailAppUrl } from "../server/planEmails";
@@ -98,7 +98,7 @@ export async function recordCommercialInfoExpiration(
     target: { type: "settings", id: organizationId, label: "Recebimentos online" },
     predicate: expired
       ? "avisou que os dados da conta de recebimento venceram: o Pix e o link de pagamento param até confirmar"
-      : `pediu para confirmar os dados da conta de recebimento até ${String((notice as CommercialInfoExpiration).scheduledDate).split("-").reverse().join("/")}`,
+      : `pediu para confirmar os dados da conta de recebimento até ${formatDate(String((notice as CommercialInfoExpiration).scheduledDate))}`,
     security: true,
     ...(expired ? { failed: true } : {}),
   });

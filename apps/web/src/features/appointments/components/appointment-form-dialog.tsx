@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { AppointmentView } from "@gestarahub/contracts";
 import { AppointmentForm } from "./appointment-form";
+import { FormDrawerHeader } from "@/components/shared/form-drawer";
 
 export interface AppointmentFormDialogProps {
   open: boolean;
@@ -42,14 +37,7 @@ export function AppointmentFormDialog({
         className="w-full sm:max-w-xl md:max-w-2xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {isEdit ? "Editar agendamento" : "Novo agendamento"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            Selecione cliente, profissional, serviço, data e horário.
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={isEdit ? "Editar agendamento" : "Novo agendamento"} description="Selecione cliente, profissional, serviço, data e horário." />
         <AppointmentForm
           key={`${appointment?.id ?? "new"}-${defaultProfessionalId ?? ""}-${defaultDate ?? ""}-${defaultStart ?? ""}-${String(open)}`}
           appointment={appointment}

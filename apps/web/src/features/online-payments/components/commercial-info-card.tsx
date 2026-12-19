@@ -13,12 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { commercialInfoCopy } from "@/lib/account-notice-copy";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { cn } from "@/lib/utils";
 import { useCommercialInfo, useConfirmCommercialInfo } from "../hooks/use-online-payments";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Confirmacao anual dos dados da conta de recebimento (19/12/2026, doc
@@ -94,12 +95,7 @@ function ConfirmForm({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">Confirmar dados da conta</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">
-          O parceiro de pagamentos pede todo ano.
-        </SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title="Confirmar dados da conta" description="O parceiro de pagamentos pede todo ano." />
       <FormProvider {...form}>
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogBody className="space-y-4">
@@ -159,13 +155,11 @@ function ConfirmDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present ? <ConfirmForm onClose={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

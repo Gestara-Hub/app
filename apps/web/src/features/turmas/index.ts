@@ -33,7 +33,6 @@ export {
   installmentLabel,
   matchesStatusFilter,
   renderSubtitle,
-  shortDate,
   statusLabelOf,
   statusRepeatsTab,
   type StatusFilterValue,

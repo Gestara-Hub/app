@@ -112,6 +112,7 @@ export const queryKeys = {
     all: ["classes"] as const,
     list: (filter?: ClassGroupFilter) => ["classes", "list", filter] as const,
     detail: (id: Id) => ["classes", "detail", id] as const,
+    allEnrollments: ["classes", "enrollments"] as const,
     enrollments: (classGroupId: Id) =>
       ["classes", "enrollments", classGroupId] as const,
     sessions: (range: { classGroupId?: Id; dateFrom: DateISO; dateTo: DateISO }) =>
@@ -259,5 +260,12 @@ export const queryKeys = {
     catalog: ["reports", "catalog"] as const,
     data: (type: string, filter?: Record<string, unknown>) =>
       ["reports", "data", type, filter] as const,
+  },
+  /** Comunicados da plataforma (faixa no topo). */
+  announcements: ["announcements"] as const,
+  /** Textos e pausas que o painel admin define para todos os espacos. */
+  platform: {
+    texts: ["platform", "texts"] as const,
+    paused: ["platform", "paused"] as const,
   },
 } as const;

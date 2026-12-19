@@ -4,7 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Eye } from "lucide-react";
 import { dayInMonth, resolveMembershipTerms, upcomingCharges } from "@gestarahub/core/billing";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth } from "@gestarahub/core/format";
 
 const EXAMPLE_PRICE_CENTS = 15000;
 const EXAMPLE_START_DAY = 20;
@@ -15,7 +15,6 @@ interface BillingRulesPreviewProps {
   defaultDueDay: number;
 }
 
-const shortDate = (iso: string) => format(parseISO(iso), "dd/MM");
 
 /**
  * Simula as duas primeiras cobrancas de um aluno que entra no dia 20 do mes
@@ -28,7 +27,7 @@ function simulate({ billingTiming, midMonthStrategy, defaultDueDay }: BillingRul
     { billingTiming, midMonthStrategy, defaultDueDay },
   );
   const charges = upcomingCharges(terms, 2).map((c, idx) => {
-    const range = `${shortDate(c.periodStart)} a ${shortDate(c.periodEnd)}`;
+    const range = `${formatDayMonth(c.periodStart)} a ${formatDayMonth(c.periodEnd)}`;
     const monthName = format(parseISO(c.periodStart), "MMMM", { locale: ptBR });
     const dueOnEnrollment = c.dueDate === start;
 
@@ -36,8 +35,8 @@ function simulate({ billingTiming, midMonthStrategy, defaultDueDay }: BillingRul
       ...c,
       orderLabel: `${idx + 1}ª mensalidade`,
       dueLabel: dueOnEnrollment
-        ? `${shortDate(c.dueDate)} (na matrícula)`
-        : shortDate(c.dueDate),
+        ? `${formatDayMonth(c.dueDate)} (na matrícula)`
+        : formatDayMonth(c.dueDate),
       reference: c.isProrated
         ? `${range} (${c.proratedDays} dias)`
         : midMonthStrategy === "prorated"
@@ -68,7 +67,7 @@ export function BillingRulesPreview(props: BillingRulesPreviewProps) {
         <Eye className="size-3.5 shrink-0" />
         <span>
           Simulação: aluno matriculado em{" "}
-          <strong className="font-semibold text-foreground">{shortDate(result.start)}</strong> no
+          <strong className="font-semibold text-foreground">{formatDayMonth(result.start)}</strong> no
           plano de{" "}
           <strong className="font-semibold text-foreground">
             {formatCents(EXAMPLE_PRICE_CENTS)}

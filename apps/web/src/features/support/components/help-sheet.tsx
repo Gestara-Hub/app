@@ -7,7 +7,7 @@ import { ArrowRight, ChevronDown, CircleHelp, LifeBuoy, PlayCircle, Search, Thum
 import { canAccessRoute } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentUser, useModel } from "@/features/auth";
 import { cn } from "@/lib/utils";
 import { screenName } from "@/lib/support/screen-names";
@@ -15,6 +15,7 @@ import { HELP_CHUNKS, describeChunk, helpForRoute, parseHelpLinks, routePath, se
 import { replayTour, startGuide } from "../help-events";
 import { useLogHelpEvent } from "../hooks/use-help-events";
 import { openSupport } from "../support-events";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 const FALLBACK_ARTICLE = "Primeiros passos";
 
@@ -89,7 +90,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         onOpenChange(next);
       }}
     >
-      <SheetContent side="right" className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md">
+      <FormDrawerContent>
         <SheetHeader className="shrink-0 border-b border-border/40 p-5 pb-4 pr-14 text-left">
           <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
             <CircleHelp className="size-5 text-primary" /> Ajuda
@@ -167,7 +168,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
             </Button>
           ) : null}
         </div>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

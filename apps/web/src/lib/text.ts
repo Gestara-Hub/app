@@ -76,3 +76,15 @@ export function singularLabel(pluralLabel: string): string {
         : first;
   return [singular, ...rest].join(" ");
 }
+
+/**
+ * Resumo de uma linha sem cortar palavra: corta no ultimo espaco antes de `max`
+ * e poe "…" (regra do doc frontend/07: nada de `line-clamp` no meio da palavra).
+ */
+export function wordPreview(text: string, max = 90): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : flat.slice(0, max)).replace(/[\s.,;:!?-]+$/, "")}…`;
+}

@@ -10,7 +10,7 @@ import type { ClassSessionDetail } from "@gestarahub/contracts";
 import { InputText, SelectField, TimeField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { useProfessionals } from "@/features/professionals";
 import { useTeamWords } from "@/features/settings";
 import { handleFormApiError } from "@/lib/form-errors";
@@ -19,6 +19,7 @@ import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { substituteLabel, substituteOptions } from "../substitutes";
 import { useChangeSession, useUndoSessionChange } from "../hooks/use-turmas";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * "Alterar aula" (doc product/32, etapa 2, 19/12/2026): outro horario e/ou
@@ -95,10 +96,7 @@ function ChangeSessionForm({ session, onClose }: { session: ClassSessionDetail; 
   // Drawer a direita, como os outros formularios (doc 07 §2.7).
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">Alterar aula</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">Só nesta data. As outras aulas não mudam.</SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title="Alterar aula" description="Só nesta data. As outras aulas não mudam." />
 
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -173,9 +171,7 @@ export function ChangeSessionDialog({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present ? (
@@ -185,7 +181,7 @@ export function ChangeSessionDialog({
             onClose={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

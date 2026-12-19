@@ -1,5 +1,6 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type { GeneratedReportData, ReportFilter, ReportMetadata, ReportType } from "@gestarahub/contracts";
-import { apiError, notFoundError, readOp } from "@/services/world/ops";
+import { notFoundError, readOp } from "@/services/world/ops";
 import { delegateAll } from "../world/delegate";
 import { CATALOG, REPORT_PERMISSION, actorCanSee } from "./reportCatalog";
 import { buildAttendanceSheet, buildMonthlyBirthdays, buildStudentsRoster } from "./operationalReports";
@@ -27,7 +28,7 @@ export const reportsServiceImpl = {
   generateReport(type: ReportType, filter: ReportFilter = {}): Promise<GeneratedReportData> {
     return readOp(async () => {
       if (!actorCanSee(type)) {
-        throw apiError("FORBIDDEN", "Você não tem permissão para ver este relatório.", { httpStatus: 403 });
+        throw forbiddenError("Você não tem permissão para ver este relatório.");
       }
       // Mes local (toISOString daria o mes seguinte depois das 21h no Brasil).
       const competence = filter.competence || dateInSpace().slice(0, 7);

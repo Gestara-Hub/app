@@ -16,13 +16,14 @@ import {
 } from "@gestarahub/core/person-documents";
 import { DateField, DialogFormFooter, FileDropField, InputText, SelectField, TextArea } from "@/components/form";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { PERSON_DOCUMENT_FILE_RULES, formatBytes, uploadedAttachments, uploadsSchema, type UploadItem } from "@/lib/files";
 import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCreatePersonDocument, useUpdatePersonDocument } from "../hooks/use-person-documents";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 interface Values {
   /** Categoria (so do formulario): filtra o segundo campo, o tipo. */
@@ -240,17 +241,10 @@ export function PersonDocumentFormDrawer({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 p-6 pb-4 border-b border-border/40 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {document ? "Editar documento" : "Novo documento"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{ownerName}</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={document ? "Editar documento" : "Novo documento"} description={ownerName} />
         {present ? (
           <DocumentForm
             key={document?.id ?? "new"}
@@ -260,7 +254,7 @@ export function PersonDocumentFormDrawer({
             onDone={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

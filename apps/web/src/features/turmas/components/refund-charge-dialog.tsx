@@ -12,7 +12,7 @@ import { DateField, FileDropField, InputText, PaymentMethodField, SegmentedChoic
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { RECEIPT_FILE_RULES, uploadedAttachments, uploadsSchema } from "@/lib/files";
 import { paymentMethodLabel } from "@/lib/labels";
 import { handleFormApiError } from "@/lib/form-errors";
@@ -31,6 +31,7 @@ import {
   useRefundCharge,
 } from "../hooks/use-billing";
 import { getCycleTitle, isPaidOnline } from "./charge-parts";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Devolver o pagamento de uma cobranca paga (26/11/2026, doc product/15
@@ -215,19 +216,12 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
   return (
     <>
       <Sheet open={open} onOpenChange={handleOpenChange}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+        <FormDrawerContent
           onInteractOutside={(event) => event.preventDefault()}
         >
           {/* A confirmacao do estorno abre de dentro da gaveta (aberta fora dela, ficava por tras e o botao parecia nao responder). */}
           {confirmDialog}
-          <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-            <SheetTitle className="text-lg font-semibold text-foreground">{title}</SheetTitle>
-            <SheetDescription className="text-sm text-muted-foreground">
-              {charge ? `${charge.studentName} · ${getCycleTitle(charge)}` : null}
-            </SheetDescription>
-          </SheetHeader>
+          <FormDrawerHeader title={title} description={charge ? `${charge.studentName} · ${getCycleTitle(charge)}` : null} />
 
           {awaitingConfirmation ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="refund-awaiting-confirmation">
@@ -413,7 +407,7 @@ export function RefundChargeDialog({ charge: current, onOpenChange }: RefundChar
             </form>
           </FormProvider>
           )}
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
     </>
   );

@@ -10,19 +10,14 @@ import { ArrowUpRight, ExternalLink, ShieldCheck } from "lucide-react";
 import { InputCurrency, InputText, DialogFormFooter } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatCents } from "@gestarahub/core/format";
 import { useRequestSubaccountTransfer } from "../hooks/use-online-payments";
 import { startMoneyOutCodeAction, type MoneyOutConfirmation } from "@/services/onlinePayments/actions";
 import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "./money-out-code-step";
 import { newId } from "@/lib/new-id";
 import { ASAAS_LOGIN_URL } from "./account-readiness-card";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 const schema = z.object({
   amountCents: z
@@ -161,9 +156,7 @@ export function SubaccountTransferDialog({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
@@ -285,7 +278,7 @@ export function SubaccountTransferDialog({
           </form>
         </FormProvider>
         )}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

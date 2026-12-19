@@ -217,7 +217,7 @@ Aplicado em 21/10/2026 em: detalhe e remarcação do agendamento, detalhe da aud
 ### 2.7. Formulário em drawer: rodapé sempre no fim (22/10/2026)
 
 Formulário de cadastro e edição abre em drawer (`Sheet` à direita). O rodapé fica preso no fim do drawer, mesmo com poucos campos; nunca logo abaixo dos inputs.
-- `SheetContent` com `flex h-full flex-col gap-0 overflow-hidden p-0`; o `<form>` é filho direto, com `flex min-h-0 flex-1 flex-col overflow-hidden`.
+- **Casca comum (19/12/2026):** `FormDrawerContent` (dentro do `<Sheet>`, largura `md` padrão, `lg`, `xl` ou `wide`) e `FormDrawerHeader` (título e descrição) de `@/components/shared/form-drawer`. Trocaram a mesma lista de classes repetida em 50 gavetas; gaveta nova usa os dois. O `<form>` é filho direto, com `flex min-h-0 flex-1 flex-col overflow-hidden`.
 - Campos dentro de `<DialogBody className="space-y-4">` (só eles rolam).
 - Rodapé (`DialogFormFooter` ou `DialogFooter`) com `shrink-0 border-t border-border/40 bg-background p-6 pt-4`, fora do `DialogBody`.
 - **Feedback enquanto salva (16/11/2026):** o drawer continua aberto até a resposta do servidor, com barra indeterminada fina no topo (`.dialog-saving-bar` em `SheetContent` / `DialogContent`, sem o atraso de 250 ms das listas), overlay translúcido com `inert` sobre o `DialogBody` para bloquear alterações e trava do fechamento (`X`, `Esc`, clique fora e `Cancelar`). `DialogFormFooter` liga automático pelo `isPending`; rodapés próprios passam `saving={pending}` no `DialogFooter` ou usam `useReportDialogSaving(pending)`.

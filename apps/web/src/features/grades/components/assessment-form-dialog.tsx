@@ -22,18 +22,13 @@ import {
 import {
   DialogBody,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { handleFormApiError } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import { useModalityVocabulary } from "@/features/settings";
 import { useCreateAssessment, useUpdateAssessment } from "../hooks/use-grades";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const NAME_SUGGESTIONS = ["Prova", "Trabalho", "Prova prática", "Exame final"] as const;
 
@@ -301,17 +296,10 @@ export function AssessmentFormDialog({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 p-6 pb-4 border-b border-border/40 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {assessment ? "Editar avaliação" : "Nova avaliação"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{classGroupName}</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={assessment ? "Editar avaliação" : "Nova avaliação"} description={classGroupName} />
         {present ? (
           <AssessmentForm
             key={assessment?.id ?? "new"}
@@ -323,7 +311,7 @@ export function AssessmentFormDialog({
             onDone={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

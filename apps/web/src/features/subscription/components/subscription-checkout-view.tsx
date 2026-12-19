@@ -758,7 +758,7 @@ export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?
                             >
                               <Input
                                 id="custName"
-                                placeholder="Ex: Studio Viva Bem Ltda"
+                                placeholder="Informe o nome que vai na nota"
                                 className="text-base md:text-sm"
                                 value={field.value}
                                 onChange={field.onChange}

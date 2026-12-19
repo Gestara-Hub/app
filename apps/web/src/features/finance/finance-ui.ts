@@ -1,15 +1,7 @@
 import type { ChargeKind, FinanceOverdueToDate, FinancialEntryDisplayStatus } from "@gestarahub/contracts";
 
-/** "2026-09-10" -> "10/09" (sem Date, evita o bug de UTC). */
-export function shortDate(date: string): string {
-  const [, month, day] = date.split("-");
-  return `${day}/${month}`;
-}
-
-/** "2026-09-10" -> "10/09/2026". */
-export function fullDate(date: string): string {
-  return date.split("-").reverse().join("/");
-}
+// "10/09" e "10/09/2026": `formatDayMonth` e `formatDate` de @gestarahub/core/format.
+export { formatDate as fullDate, formatDayMonth as shortDate } from "@gestarahub/core/format";
 
 /**
  * Link para Cobrancas na competencia (e, opcional, no status/kind).

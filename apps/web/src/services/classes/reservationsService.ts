@@ -1,5 +1,5 @@
 import type { Charge, ClassReservation, Id, ReservationKind, ReservationView } from "@gestarahub/contracts";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDate } from "@gestarahub/core/format";
 import { apiError, newId, notFoundError, nowIso, writeOp, validationError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { auditLogService } from "../audit/auditLogService";
@@ -146,7 +146,7 @@ export const reservationsService = {
       auditLogService.record({
         action: "created",
         target: { type: "enrollment", id: reservation.id, label: `${studentName(input.studentId)} em ${g.name}` },
-        predicate: `inscreveu ${studentName(input.studentId)} na aula de ${sessionDate.split("-").reverse().join("/")} da turma ${g.name}${chargeId ? ` (cobrança avulsa de ${formatCents(price)})` : kind === "package" ? " (usa 1 aula do pacote)" : ""}`,
+        predicate: `inscreveu ${studentName(input.studentId)} na aula de ${formatDate(sessionDate)} da turma ${g.name}${chargeId ? ` (cobrança avulsa de ${formatCents(price)})` : kind === "package" ? " (usa 1 aula do pacote)" : ""}`,
       });
 
       return clone({
