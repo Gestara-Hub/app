@@ -10,12 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { readActivationSettings } from "@/lib/server/activation-emails";
 import { requireAdmin } from "@/lib/server/context";
 import { getEnv } from "@/lib/server/env";
-import { readFlags, readPlatformLinks, readPlatformTexts, readRollouts, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
+import { readFlags, readPlatformLinks, readPlatformTexts, readRollouts, readSupportParams, readSwitches, ROLLOUT_LABEL } from "@/lib/server/platform-settings";
 import { ActivationSenderForm } from "./activation-sender-form";
 import { ActivationPreviews } from "./activation-previews";
 import { AddPilotForm } from "./add-pilot-form";
 import { PlatformLinkForm } from "./platform-link-form";
 import { PlatformTextForm } from "./platform-text-form";
+import { SupportParamForm } from "./support-param-form";
 import { removePilotSpaceAction, setActivationEmailsAction, setFlagAction, setRolloutModeAction, setSwitchAction } from "./actions";
 
 export const metadata: Metadata = { title: "Configurações" };
@@ -62,13 +63,14 @@ const MODE_LABEL: Record<FeatureRolloutMode, string> = { off: "Ninguém", pilot:
 
 export default async function SettingsPage() {
   await requireAdmin("settings:manage");
-  const [switches, rollouts, links, flags, texts, activation] = await Promise.all([
+  const [switches, rollouts, links, flags, texts, activation, supportParams] = await Promise.all([
     readSwitches(),
     readRollouts(),
     readPlatformLinks(),
     readFlags(),
     readPlatformTexts(),
     readActivationSettings(),
+    readSupportParams(),
   ]);
   const webUrl = getEnv().WEB_APP_URL.replace(/\/+$/, "");
 
@@ -308,6 +310,34 @@ export default async function SettingsPage() {
                   value={value}
                   defaultValue={def.defaultValue}
                   inputMode={def.kind === "email" ? "email" : def.kind === "count" ? "numeric" : "url"}
+                />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Suporte</CardTitle>
+            <CardDescription>Meta de resposta, avisos e limites do assistente.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {supportParams.map(({ def, value, updatedAt }) => (
+              <div key={def.key} className="space-y-2">
+                <p className="text-sm font-medium">{def.label}</p>
+                <p className="break-words text-sm text-muted-foreground">
+                  {def.usedIn}
+                  {updatedAt ? (
+                    <>
+                      {" "}Mudou <RelativeTime date={updatedAt} />.
+                    </>
+                  ) : null}
+                </p>
+                <SupportParamForm
+                  paramKey={def.key}
+                  label={def.label}
+                  kind={def.kind === "email" ? "email" : def.money ? "money" : "int"}
+                  value={def.money ? (Number(value) / 100).toFixed(2).replace(".", ",") : String(value)}
                 />
               </div>
             ))}

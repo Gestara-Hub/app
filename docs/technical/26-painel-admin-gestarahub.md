@@ -239,7 +239,8 @@ A janela do chat diz ao cliente "Respondemos em até 2 dias úteis". **Sem horá
 - **Respostas prontas** do suporte e **modelos de comunicado**.
 - **Modo de manutenção:** liga uma faixa no app dos clientes (via comunicado urgente).
 - **Chaves e integrações:** só mostra se estão configuradas (sim/não); nunca exibe segredo.
-- **Feito em 07/12/2026:** botões de emergência e liberação por espaço (seção 22). Os parâmetros, o modo de manutenção e a lista de chaves configuradas seguem para depois.
+- **Feito em 07/12/2026:** botões de emergência e liberação por espaço (seção 22).
+- **Feito em 19/12/2026:** cartão "Suporte" em Configurações com a meta de resposta (dias úteis, vale no selo do prazo, no Início, na caixa de entrada e no resumo diário), o e-mail que recebe os avisos do suporte (vazio: ninguém) e os limites do assistente (mensagens por pessoa e por espaço por dia, orçamento do mês em reais). Grava em `platform.settings` como número (as funções do banco leem `(value)::int`), com auditoria "Mudou um parâmetro do suporte" (`SUPPORT_PARAMS` em `lib/server/platform-settings.ts`). O modo de manutenção e a lista de chaves configuradas seguem para depois.
 
 ## 7. Telas e navegação
 
@@ -410,7 +411,9 @@ Tudo na branch `painel-admin`, sem commit nas fases 1 a 8. Migrações `…051` 
 - Convite só pelo proprietário; o link do convite nunca é gravado nem registrado em log.
 - Aviso urgente não pode ser dispensado; os outros, só pela pessoa que dispensa.
 
-**Ainda não feito** (também em [pendencias](../pendencias.md)): "sugerir resposta" por IA na caixa de entrada, imagens no chat, reenviar cobrança e cancelar assinatura no parceiro pelo painel, rodar uma rotina de novo, resumo diário de erros do web ignorar "erro conhecido", resposta por e-mail do cliente voltar para a conversa, WhatsApp como canal (fase 1C, depende de conta Meta), exclusão definitiva de espaço, os parâmetros da seção 6.11 e o e2e do painel no CI. Os termos aceitos aparecem na aba Resumo do espaço (conferido em 07/12/2026); os botões de emergência e a liberação por espaço ficaram prontos em 07/12/2026 (seção 22).
+**Feito em 19/12/2026:** "Rodar de novo" nas rotinas (Saúde > Rotinas, só o proprietário, com confirmação e auditoria; função `platform.rerun_routine`, migração 134, que faz a mesma chamada do Supabase Cron com a URL e o segredo do Vault, e só aceita `cron.daily` e `cron.online-payments`); resumo diário de erros do web sem os "erros conhecidos" (migração 133, doc [21](21-registro-de-erros.md) §5); os parâmetros do suporte da seção 6.11; e o e2e do painel no CI (job `e2e-admin` em `.github/workflows/ci.yml`, nas mesmas regras do e2e completo do app: PR para a `main`, push na `main` e à mão).
+
+**Ainda não feito** (também em [pendencias](../pendencias.md)): "sugerir resposta" por IA na caixa de entrada, imagens no chat, reenviar cobrança e cancelar assinatura no parceiro pelo painel, resposta por e-mail do cliente voltar para a conversa, WhatsApp como canal (fase 1C, depende de conta Meta) e exclusão definitiva de espaço. Os termos aceitos aparecem na aba Resumo do espaço (conferido em 07/12/2026); os botões de emergência e a liberação por espaço ficaram prontos em 07/12/2026 (seção 22).
 
 ## 18. Proposta (24/10/2026): lançar o suporte sem LLM
 

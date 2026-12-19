@@ -53,7 +53,7 @@ const code = await reportError("cron.daily.mensalidades", err, { source: "cron",
 
 ## 5. Resumo diário por e-mail
 
-Na rotina diária: os erros **novos ou que voltaram** nas últimas 24 horas (no máximo 30 no corpo, mais o total), com contagem, origem, evento, espaço e código. Vai para `ERROR_DIGEST_EMAIL` (vazio = não envia). Cada erro sai uma vez; se acontecer de novo depois do aviso, entra no próximo resumo.
+Na rotina diária: os erros **novos ou que voltaram** nas últimas 24 horas (no máximo 30 no corpo, mais o total), com contagem, origem, evento, espaço e código. Vai para `ERROR_DIGEST_EMAIL` (vazio = não envia). Cada erro sai uma vez; se acontecer de novo depois do aviso, entra no próximo resumo. Desde 19/12/2026, erro marcado como **conhecido** no painel (Saúde > Erros) fica fora do resumo: o servidor do app lê as impressões digitais pela função `public.known_error_fingerprints()` (migração 133; o schema `platform` não sai pela API).
 
 ## 5.1. O que cada erro guarda (25/10/2026)
 

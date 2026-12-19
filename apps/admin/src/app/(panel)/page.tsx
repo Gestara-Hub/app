@@ -18,6 +18,7 @@ import { errorTotals } from "@/lib/server/health";
 import { overdueSpaces } from "@/lib/server/plans";
 import { gatewayClosureRequests, spaceDeletionCounts, requestCounts } from "@/lib/server/privacy";
 import { threadCounts } from "@/lib/server/support";
+import { readReplyTargetDays } from "@/lib/server/platform-settings";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -34,8 +35,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // O que pede ação hoje, só do que o papel enxerga.
   const attention: { href: string; label: string; value: number; detail: string; tone: "default" | "warning" | "danger" }[] = [];
   if (can(admin.role, "support:view")) {
-    const t = await threadCounts();
-    attention.push({ href: "/support", label: "Conversas esperando resposta", value: t.attention, detail: t.urgent > 0 ? `${t.urgent} urgente${t.urgent > 1 ? "s" : ""}` : "Meta: até 2 dias úteis", tone: t.urgent > 0 ? "danger" : "warning" });
+    const [t, targetDays] = await Promise.all([threadCounts(), readReplyTargetDays()]);
+    attention.push({ href: "/support", label: "Conversas esperando resposta", value: t.attention, detail: t.urgent > 0 ? `${t.urgent} urgente${t.urgent > 1 ? "s" : ""}` : `Meta: até ${targetDays} ${targetDays === 1 ? "dia útil" : "dias úteis"}`, tone: t.urgent > 0 ? "danger" : "warning" });
   }
   if (can(admin.role, "health:view")) {
     const e = await errorTotals();

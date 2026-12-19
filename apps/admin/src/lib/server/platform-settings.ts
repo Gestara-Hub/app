@@ -178,3 +178,59 @@ export async function writePlatformText(key: PlatformTextKey, value: string): Pr
     insert into platform.settings (key, value, updated_at) values (${key}, ${sql().json(value)}, now())
     on conflict (key) do update set value = excluded.value, updated_at = now()`;
 }
+
+/**
+ * Parametros do suporte (doc technical/26 §6.11, 19/12/2026): ate aqui so
+ * mudavam por SQL. Numeros ficam como numero no jsonb (as funcoes do banco leem
+ * `(value)::int`); o e-mail, como texto.
+ */
+export interface SupportParamDef {
+  key: string;
+  label: string;
+  usedIn: string;
+  kind: "int" | "email";
+  min?: number;
+  max?: number;
+  defaultValue: number | string;
+  /** Mostrado e digitado em reais; guardado em centavos. */
+  money?: boolean;
+}
+
+export const SUPPORT_PARAMS: readonly SupportParamDef[] = [
+  { key: "support.reply_target_business_days", label: "Meta de resposta (dias úteis)", usedIn: "Selo do prazo nas conversas e resumo diário do suporte.", kind: "int", min: 1, max: 10, defaultValue: 2 },
+  { key: "support.notify_email", label: "E-mail que recebe os avisos do suporte", usedIn: "Conversa nova, pedido de pessoa e resumo diário. Vazio: ninguém recebe.", kind: "email", defaultValue: "" },
+  { key: "support.bot_daily_messages_per_user", label: "Mensagens ao assistente por pessoa, por dia", usedIn: "Depois disso a pessoa fala com a equipe.", kind: "int", min: 1, max: 1000, defaultValue: 30 },
+  { key: "support.bot_daily_messages_per_space", label: "Mensagens ao assistente por espaço, por dia", usedIn: "Soma de todas as pessoas do espaço.", kind: "int", min: 1, max: 10000, defaultValue: 150 },
+  { key: "support.bot_monthly_budget_cents", label: "Orçamento do assistente por mês (R$)", usedIn: "Passou disso, o assistente para até o mês seguinte.", kind: "int", min: 0, max: 10_000_000, defaultValue: 15000, money: true },
+];
+
+export function supportParamDef(key: string): SupportParamDef | undefined {
+  return SUPPORT_PARAMS.find((p) => p.key === key);
+}
+
+/** Valor guardado (se valido) ou o padrao. */
+function resolveSupportParam(def: SupportParamDef, stored: unknown): number | string {
+  if (def.kind === "email") return typeof stored === "string" ? stored.trim() : String(def.defaultValue);
+  const n = typeof stored === "number" ? stored : Number(stored);
+  return Number.isInteger(n) && n >= (def.min ?? 0) && n <= (def.max ?? Number.MAX_SAFE_INTEGER) ? n : def.defaultValue;
+}
+
+export async function readSupportParams(): Promise<{ def: SupportParamDef; value: number | string; updatedAt: Date | null }[]> {
+  const rows = await readSettingRows();
+  return SUPPORT_PARAMS.map((def) => {
+    const row = rows.find((r) => r.key === def.key);
+    return { def, value: resolveSupportParam(def, row?.value), updatedAt: row?.updated_at ?? null };
+  });
+}
+
+/** Meta de resposta do suporte em dias uteis (padrao 2). */
+export async function readReplyTargetDays(): Promise<number> {
+  const found = (await readSupportParams()).find((p) => p.def.key === "support.reply_target_business_days");
+  return Number(found?.value ?? 2);
+}
+
+export async function writeSupportParam(key: string, value: number | string): Promise<void> {
+  await sql()`
+    insert into platform.settings (key, value, updated_at) values (${key}, ${sql().json(value)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}

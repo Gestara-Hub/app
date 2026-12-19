@@ -12,6 +12,7 @@ export function StatCard({
   sub,
   tone = "default",
   icon,
+  action,
   className,
 }: {
   label: string;
@@ -19,6 +20,8 @@ export function StatCard({
   sub?: ReactNode;
   tone?: "default" | "warning" | "danger" | "success";
   icon?: ReactNode;
+  /** Botao abaixo do numero (ex.: "Rodar de novo" de uma rotina). */
+  action?: ReactNode;
   className?: string;
 }) {
   return (
@@ -39,6 +42,7 @@ export function StatCard({
           {value}
         </div>
         {sub ? <div className="min-w-0 break-words text-xs text-muted-foreground">{sub}</div> : null}
+        {action ? <div className="pt-2">{action}</div> : null}
       </CardContent>
     </Card>
   );

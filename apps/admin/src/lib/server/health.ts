@@ -223,6 +223,19 @@ export async function markKnown(input: { fingerprint: string; adminId: string; a
               on conflict (fingerprint) do nothing`;
 }
 
+/** Rotinas que o painel deixa rodar de novo (Saude > Rotinas). */
+export const RERUNNABLE_JOBS = ["cron.daily", "cron.online-payments"] as const;
+export type RerunnableJob = (typeof RERUNNABLE_JOBS)[number];
+
+/**
+ * Pede a rotina de novo pela mesma chamada do Supabase Cron. Devolve `false`
+ * quando o Vault do ambiente nao tem a URL do app ou o segredo (nada e chamado).
+ */
+export async function rerunRoutine(job: RerunnableJob): Promise<boolean> {
+  const [row] = await sql()<{ request: string | null }[]>`select platform.rerun_routine(${job})::text as request`;
+  return row?.request != null;
+}
+
 export async function unmarkKnown(fingerprint: string): Promise<void> {
   await sql()`delete from platform.known_errors where fingerprint = ${fingerprint}`;
 }

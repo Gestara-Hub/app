@@ -243,9 +243,18 @@ describe("saúde", () => {
     const mine = async (input: Partial<Parameters<typeof health.listErrors>[0]>) =>
       (await health.listErrors({ period: "24h", q: tag, page: 1, ...input })).rows.map((r) => r.fingerprint.replace(`-${tag}`, ""));
     // O texto do codigo e do fingerprint nao casa com `q`; busca pelo evento.
-    const all = (await health.listErrors({ period: "30d", page: 1 })).rows.filter((r) => r.fingerprint.endsWith(tag));
+    // Le todas as paginas: o banco local acumula erros de outros testes.
+    const everyPage = async (period: "24h" | "30d") => {
+      const rows = [];
+      for (let page = 1; ; page++) {
+        const result = await health.listErrors({ period, page });
+        rows.push(...result.rows);
+        if (!result.hasNext) return rows;
+      }
+    };
+    const all = (await everyPage("30d")).filter((r) => r.fingerprint.endsWith(tag));
     expect(all.map((r) => r.fingerprint.replace(`-${tag}`, "")).sort()).toEqual(["fp-antigo", "fp-cron", "fp-livre"]);
-    const day = (await health.listErrors({ period: "24h", page: 1 })).rows.filter((r) => r.fingerprint.endsWith(tag));
+    const day = (await everyPage("24h")).filter((r) => r.fingerprint.endsWith(tag));
     expect(day.map((r) => r.fingerprint.replace(`-${tag}`, "")).sort()).toEqual(["fp-cron", "fp-livre"]);
     expect((await health.listErrors({ period: "24h", source: "cron", page: 1 })).rows.some((r) => r.fingerprint === `fp-cron-${tag}`)).toBe(true);
     expect((await health.listErrors({ period: "24h", level: "warn", page: 1 })).rows.every((r) => r.level === "warn")).toBe(true);

@@ -16,6 +16,7 @@ import { pageInfo, parsePage, rangeLabel } from "@/lib/pagination";
 import { requireAdmin } from "@/lib/server/context";
 import { THREAD_PERIODS, listThreads, threadCounts, type ThreadOrder, type ThreadPeriod } from "@/lib/server/support";
 import { FILTERS, KIND_FILTERS, isThreadFilter, isThreadKind } from "@/lib/support-types";
+import { readReplyTargetDays } from "@/lib/server/platform-settings";
 
 export const metadata: Metadata = { title: "Suporte" };
 
@@ -36,6 +37,8 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const info = pageInfo(page, list.total);
   const hasFilters = Boolean(q || kind || urgent || period || order);
   const now = new Date();
+  const targetDays = await readReplyTargetDays();
+  const targetLabel = `${targetDays} ${targetDays === 1 ? "dia útil" : "dias úteis"}`;
   const link = (nextFilter: string, nextPage = 1) => {
     const usp = new URLSearchParams({ filter: nextFilter });
     if (kind) usp.set("kind", kind);
@@ -49,14 +52,14 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Suporte" description="Conversas do Fale com a gente. A meta é responder em até 2 dias úteis.">
+      <PageHeader title="Suporte" description={`Conversas do Fale com a gente. A meta é responder em até ${targetLabel}.`}>
         <Button asChild variant="outline">
           <Link href="/support/help">Uso da ajuda</Link>
         </Button>
       </PageHeader>
 
       <StatGrid>
-        <StatCard label="Precisam de resposta" value={counts.attention} tone={counts.attention > 0 ? "warning" : "default"} sub="Meta: até 2 dias úteis" />
+        <StatCard label="Precisam de resposta" value={counts.attention} tone={counts.attention > 0 ? "warning" : "default"} sub={`Meta: até ${targetLabel}`} />
         <StatCard label="Urgentes" value={counts.urgent} tone={counts.urgent > 0 ? "danger" : "default"} />
         <StatCard label="Aguardando o cliente" value={counts.waitingCustomer} />
       </StatGrid>
@@ -120,7 +123,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                     <RegressionBadge regressed={row.regressed} />
                     <StatusBadge status={row.status} />
                     {row.urgent ? <UrgentBadge /> : null}
-                    <SlaBadge status={row.status} since={row.lastCustomerMessageAt ?? row.createdAt} now={now} />
+                    <SlaBadge status={row.status} since={row.lastCustomerMessageAt ?? row.createdAt} now={now} targetDays={targetDays} />
                   </div>
                 </div>
                 <RelativeTime date={row.lastMessageAt} className="shrink-0 text-xs text-muted-foreground" />
