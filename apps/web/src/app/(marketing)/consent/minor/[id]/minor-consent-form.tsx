@@ -300,7 +300,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="w-full gap-2 font-semibold text-sm h-11"
+          className="w-full gap-2 font-semibold text-sm"
         >
           {isSubmitting ? (
             <>

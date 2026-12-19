@@ -321,7 +321,7 @@ export function ConnectionSettingsTab() {
                 <Info className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>Cadastre o telefone do espaço em Configurações antes de conectar.</span>
               </div>
-              <Button asChild size="sm" variant="outline" className="h-7 text-xs shrink-0 font-medium gap-1 border-amber-500/40 bg-background/60 hover:bg-background">
+              <Button asChild variant="outline" className="shrink-0 font-medium gap-1 border-amber-500/40 bg-background/60 hover:bg-background">
                 <Link href="/settings">
                   Cadastrar telefone agora
                   <ArrowUpRight className="size-3.5" />

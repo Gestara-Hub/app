@@ -527,7 +527,7 @@ function ProActivationBanner() {
           </div>
         </div>
         <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-          <Button asChild size="sm" className="gap-1.5 font-bold text-xs shadow-xs">
+          <Button asChild className="gap-1.5 font-bold shadow-xs">
             <Link href="/communication?tab=connection">
               <Smartphone className="size-3.5" />
               Conectar agora

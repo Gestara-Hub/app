@@ -414,7 +414,7 @@ export function CommunicationView() {
             </div>
           </div>
           {canViewClients ? (
-            <Button type="button" variant="outline" size="sm" className="shrink-0 self-start sm:self-center" asChild>
+            <Button type="button" variant="outline" className="shrink-0 self-start sm:self-center" asChild>
               <Link href="/clients">Revisar em Alunos</Link>
             </Button>
           ) : null}
