@@ -118,14 +118,24 @@ describe("mais fluxos de turmas no servidor (doc 15, fatia 2)", () => {
     const { data: dropin } = await admin.from("charges").select("kind, amount_cents").eq("student_id", visitor.id);
     expect(dropin).toEqual([{ kind: "dropin", amount_cents: 4000 }]);
 
-    // Substituto na aula.
+    // Substituto na aula: vira "aula alterada" so na pessoa (doc product/32, etapa 2).
     await call("turmas.substituteInstructor", sessionId, { instructorId: substitute.id, reason: "Viagem" });
-    const { data: override } = await admin
-      .from("class_session_overrides")
-      .select("instructor_id")
-      .eq("session_id", sessionId)
+    // E o horario muda so nesta data: a aula segue com o id da grade.
+    await call("turmas.changeSession", sessionId, { start: "19:00", end: "20:00", instructorId: substitute.id, reason: "Viagem" });
+    const { data: change } = await admin
+      .from("schedule_exceptions")
+      .select("kind, scope, session_start, changed_start, changed_end, instructor_id")
+      .eq("class_group_id", group.id)
+      .eq("kind", "changed")
       .single();
-    expect(override?.instructor_id).toBe(substitute.id);
+    expect(change).toEqual({
+      kind: "changed",
+      scope: "session",
+      session_start: "18:00",
+      changed_start: "19:00",
+      changed_end: "20:00",
+      instructor_id: substitute.id,
+    });
 
     // Curso parcelado.
     const course = await call<ClassGroupView>("turmas.create", {

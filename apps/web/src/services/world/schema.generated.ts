@@ -2379,6 +2379,16 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "timestamptz",
         "nullable": false,
         "hasDefault": true
+      },
+      "changed_start": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "changed_end": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },

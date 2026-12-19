@@ -452,8 +452,13 @@ export function TurmasCalendarView() {
                                 </span>
                               </p>
                             </div>
-                            <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                            <span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground">
                               {s.start}–{s.end}
+                              {s.isChanged && !s.isCanceled ? (
+                                <span className="block text-xs font-medium text-sky-700 dark:text-sky-400">
+                                  {s.changedFrom ? `Alterada, antes ${s.changedFrom}` : "Alterada"}
+                                </span>
+                              ) : null}
                             </span>
                           </div>
                         </ListItemCard>

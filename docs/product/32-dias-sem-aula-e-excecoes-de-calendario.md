@@ -1,6 +1,6 @@
 # Dias sem aula e exceções de calendário
 
-Data: 10/12/2026 · Status: Feito (etapa 1 em 10/12/2026); etapas 2 e 3 propostas · Código: `packages/contracts/src/schedule-exception.ts`, `packages/core/src/schedule-exceptions.ts` (regra e feriados), `services/classes/sessionCalendar.ts` (leitura única), `services/classes/scheduleExceptionsService.ts` (prévia, gravar, remover, reativar), `features/turmas/components/schedule-exception-drawer.tsx` (gaveta única), `features/turmas/components/schedule-exceptions-card.tsx` (lista em Configurações > Horários e na turma), `features/turmas/components/session-detail-view.tsx` (aula cancelada), migração `20261210000117_schedule_exceptions.sql` · Testes: `packages/core/test/schedule-exceptions.test.ts`, `services/__tests__/schedule-exceptions.test.ts`, `packages/core/test/certificate.test.ts` (aula cancelada no certificado), `services/world/__tests__/flows2.db.test.ts` (dias sem aula no banco)
+Data: 10/12/2026 · Status: Feito (etapa 1 em 10/12/2026, etapa 2 em 19/12/2026); etapa 3 proposta · Código: `packages/contracts/src/schedule-exception.ts`, `packages/core/src/schedule-exceptions.ts` (regra e feriados), `services/classes/sessionCalendar.ts` (leitura única), `services/classes/scheduleExceptionsService.ts` (prévia, gravar, remover, reativar), `features/turmas/components/schedule-exception-drawer.tsx` (gaveta única), `features/turmas/components/schedule-exceptions-card.tsx` (lista em Configurações > Horários e na turma), `features/turmas/components/session-detail-view.tsx` (aula cancelada e alterada), `services/classes/sessionOverridesService.ts` e `features/turmas/components/change-session-dialog.tsx` (aula alterada), migrações `20261210000117_schedule_exceptions.sql` e `20261219000132_session_changes.sql` · Testes: `packages/core/test/schedule-exceptions.test.ts`, `services/__tests__/schedule-exceptions.test.ts`, `packages/core/test/certificate.test.ts` (aula cancelada no certificado), `services/__tests__/session-change.test.ts` (aula alterada), `services/world/__tests__/flows2.db.test.ts` (dias sem aula e aula alterada no banco)
 
 ## Decisão
 
@@ -51,9 +51,19 @@ Em 08/12/2026 entrou "Cancelar turma" e a pergunta seguinte foi "e cancelar uma 
   - **Configurações > Horários** ("Dias sem aula"): lista de tudo que está por vir, "Adicionar" (espaço todo, uma turma ou um professor) e os próximos feriados para fechar com um toque.
 - **Calendário:** lista e grade mostram a aula riscada com "Cancelada". O Painel já contava as canceladas do dia.
 
-### Etapa 2 (proposta): "Aula alterada"
+### Etapa 2 (feita em 19/12/2026): "Aula alterada"
 
-Outro horário, outra sala ou outra pessoa só naquela data. Absorve o substituto de hoje (`sessionOverrides`), que passa a ser uma exceção de aula do tipo "alterada", na mesma gaveta. A leitura única já é o ponto de troca.
+Outro horário e/ou outra pessoa só naquela data. O app não tem sala, então a sala fica para quando houver cadastro de salas. Decisões do dono (19/12/2026), todas na recomendação:
+
+- **Modelo:** exceção `kind: "changed"`, sempre `scope: "session"`, com o horário da grade em `sessionStart`, o novo em `changedStart`/`changedEnd` e a pessoa em `instructorId` (ausentes = como na grade). A alteração **não decide se a aula acontece**: a aula pode ter uma linha de situação (cancelada ou mantida) e uma de alteração (índices únicos separados, migração 132). Assim, cancelar e reativar não apagam a alteração, e um feriado posto depois cancela a aula alterada como qualquer outra.
+- **A aula continua sendo a mesma:** o id segue o horário da grade. Chamada, reservas, avulsas e pacote não mudam. A leitura única (`calendarSessions`) devolve `start`/`end` e `instructorId` de fato; calendário, chamada, lembrete de chamada em aberto, pagamento por aula e conflito de quem dá a aula usam esses.
+- **Só naquela data.** Mudar uma turma por um período e levar a aula para outro dia ficam para depois (outro dia é quase reposição, etapa 3).
+- **Conflitos:** recusa o horário que bate com outra aula da mesma turma no dia e confere se quem dá a aula está livre no horário novo (também o titular, quando só o horário muda). Aula cancelada não se altera, a não ser que a troca a tire do alcance: professor ausente e outra pessoa assume, a aula acontece.
+- **O substituto virou alteração:** "Trocar professor" deu lugar a "Alterar aula" (horário, quem dá a aula e motivo) e "Restaurar titular" a "Desfazer alteração". A migração 132 copia os substitutos de `class_session_overrides` para cá; a tabela antiga não é mais lida e fica parada até uma limpeza. Salvar com o horário da grade e o titular desfaz.
+- **Na tela:** selo "Alterada" e "antes 19:00" na aula e no calendário (lista e grade), "Substitui {titular}" quando a pessoa mudou.
+- **Aviso:** nada é enviado sozinho. "A aula de hoje mudou para 20:00" pede modelo novo aprovado na Meta (fica para depois, com os outros avisos com data).
+- **Quem pode:** quem gerencia turmas (`classes:manage`). O professor vê a aula alterada e, se for o substituto, faz a chamada dela.
+- **Auditoria:** "alterou a aula de 29/09/2026 às 15:00 da turma Judô: 15:00 para 18:00, com Ana" e "desfez a alteração da aula...".
 
 ### Etapa 3 (proposta, depende de decisão): "Aula extra"
 

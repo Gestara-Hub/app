@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogFormFooter, RequiredMark } from "@/components/form";
@@ -81,10 +82,10 @@ import {
   useClassSession,
   useReserveSession,
   useSaveAttendance,
-  useRestorePrimaryInstructor,
+  useUndoSessionChange,
   useRestoreSession,
 } from "../hooks/use-turmas";
-import { SubstituteInstructorDialog } from "./substitute-instructor-dialog";
+import { ChangeSessionDialog } from "./change-session-dialog";
 import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
 import { requestScheduleNotice } from "../schedule-notice";
 import { calendarHrefFor } from "../calendar-filters";
@@ -181,7 +182,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const currentUser = useCurrentUser();
   const reserveMut = useReserveSession();
   const cancelReservationMut = useCancelReservation();
-  const restoreMut = useRestorePrimaryInstructor();
+  const undoChangeMut = useUndoSessionChange();
   const restoreSessionMut = useRestoreSession();
   const [cancelOpen, setCancelOpen] = useState(false);
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
@@ -222,7 +223,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const [addOpen, setAddOpen] = useState(false);
   // Cada abertura comeca do zero (aluno e tipo da inscricao anterior nao ficam).
   const [addKey, setAddKey] = useState(0);
-  const [substituteOpen, setSubstituteOpen] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
   // Chamada com botao "Salvar" (12/11/2026): os toques ficam so na tela (e num
   // rascunho no aparelho) ate salvar ou concluir; sair antes pergunta.
   const [draft, setDraft] = useState<AttendanceDraft>(new Map());
@@ -467,12 +468,12 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     setStoredResolved(true);
   };
 
-  const restorePrimary = async () => {
+  const undoChange = async () => {
     try {
-      await restoreMut.mutateAsync(session.id);
-      toast.success(`${team.title} titular restaurado com sucesso.`);
+      await undoChangeMut.mutateAsync(session.id);
+      toast.success("A aula voltou ao normal.");
     } catch (err) {
-      toast.error(getErrorMessage(err, "Erro ao restaurar titular."));
+      toast.error(getErrorMessage(err, "Não foi possível desfazer a alteração."));
     }
   };
 
@@ -583,21 +584,21 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     ...(canManage && !isCanceled
       ? [
           {
-            key: "substitute",
-            label: session.isSubstitute ? "Alterar substituto" : `Trocar ${team.lower}`,
+            key: "change",
+            label: "Alterar aula",
             icon: <UserCheck className="size-4" />,
-            onSelect: () => setSubstituteOpen(true),
+            onSelect: () => setChangeOpen(true),
           },
         ]
       : []),
-    ...(canManage && session.isSubstitute && !isCanceled
+    ...(canManage && session.change && !isCanceled
       ? [
           {
-            key: "restore",
-            label: "Restaurar titular",
+            key: "undo-change",
+            label: "Desfazer alteração",
             icon: <RotateCcw className="size-4" />,
-            disabled: restoreMut.isPending,
-            onSelect: () => void restorePrimary(),
+            disabled: undoChangeMut.isPending,
+            onSelect: () => void undoChange(),
           },
         ]
       : []),
@@ -646,10 +647,15 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
               {session.instructorName}
             </span>
           </p>
-          {session.isSubstitute ? (
-            <p className="text-xs text-muted-foreground">
-              Substitui {session.primaryInstructorName}
-              {session.substitutionReason ? ` · ${session.substitutionReason}` : ""}
+          {/* Aula alterada so nesta data (doc product/32, etapa 2). */}
+          {session.change ? (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <Badge variant="outline" className="border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300">
+                Alterada
+              </Badge>
+              {session.change.originalStart ? <span>antes {session.change.originalStart}</span> : null}
+              {session.isSubstitute ? <span>Substitui {session.primaryInstructorName}</span> : null}
+              {session.change.reason ? <span className="min-w-0 break-words">{session.change.reason}</span> : null}
             </p>
           ) : null}
         </div>
@@ -1039,7 +1045,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
             ? {
                 scope: "session",
                 classGroupId: session.classGroupId,
-                sessionStart: session.start,
+                // A aula e identificada pelo horario da grade, mesmo alterada.
+                sessionStart: session.change?.originalStart ?? session.start,
                 startDate: session.date,
                 endDate: session.date,
                 subtitle: `${session.className} · ${whenLabel}`,
@@ -1104,12 +1111,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
         isPending={reserveMut.isPending}
       />
 
-      {/* Diálogo para Trocar Instrutor (Substituto) */}
-      <SubstituteInstructorDialog
-        open={substituteOpen}
-        onOpenChange={setSubstituteOpen}
-        session={session}
-      />
+      {/* "Alterar aula": horário e quem dá a aula, só nesta data. */}
+      <ChangeSessionDialog open={changeOpen} onOpenChange={setChangeOpen} session={session} />
     </>
   );
 }

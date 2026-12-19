@@ -46,7 +46,6 @@ export const personDocumentSlices: Record<string, MethodSlice> = {
       load.all("classGroups"),
       load.all("enrollments"),
       load.all("reservations"),
-      load.all("sessionOverrides"),
       load.all("scheduleExceptions"),
       load.where("clients", "id", clientIds),
     ]);

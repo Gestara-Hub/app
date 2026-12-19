@@ -24,7 +24,7 @@ async function catalog(load: SliceLoader): Promise<void> {
   ]);
 }
 
-/** Tudo de uma aula: matriculas da turma, marcacoes, reservas, substituicao e os alunos. */
+/** Tudo de uma aula: matriculas da turma, marcacoes, reservas e os alunos (a alteracao vem no catalogo). */
 async function session(sessionId: Id, load: SliceLoader, extraStudents: Id[] = []): Promise<void> {
   const parsed = parseSessionId(sessionId);
   await catalog(load);
@@ -35,7 +35,6 @@ async function session(sessionId: Id, load: SliceLoader, extraStudents: Id[] = [
     load.where("reservations", "sessionId", [sessionId]),
     // Pacotes em uso: candidatos a entrar na aula pelo pacote.
     load.where("studentPackages", "status", ["active"]),
-    load.where("sessionOverrides", "sessionId", [sessionId]),
   ]);
   const students = [
     ...enrollments.map((e) => e.studentId),
@@ -64,7 +63,6 @@ async function classGroup(classGroupId: Id, load: SliceLoader): Promise<void> {
   const [enrollments, waitlist] = await Promise.all([
     load.where("enrollments", "classGroupId", [classGroupId]),
     load.where("waitlist", "classGroupId", [classGroupId]),
-    load.all("sessionOverrides"),
   ]);
   await load.where("clients", "id", [...enrollments, ...waitlist].map((row) => row.studentId as string));
   load.none("auditLog");
@@ -100,7 +98,6 @@ async function sessionsInRange(filter: { classGroupId?: Id; dateFrom: DateISO; d
     load.all("enrollments"),
     load.all("clients"),
     load.all("studentPackages"),
-    load.all("sessionOverrides"),
     load.where("attendances", "sessionId", ids),
     load.where("reservations", "sessionId", ids),
   ]);
@@ -118,7 +115,6 @@ export async function classWithStudents(classGroupId: Id, load: SliceLoader): Pr
     load.where("waitlist", "classGroupId", [classGroupId]),
     load.where("reservations", "classGroupId", [classGroupId]),
     load.where("charges", "classGroupId", [classGroupId]),
-    load.all("sessionOverrides"),
   ]);
   const students = [...enrollments, ...waitlist, ...reservations].map((row) => row.studentId as string);
   const [, , charges] = await Promise.all([
@@ -167,12 +163,10 @@ export const classSlices: Record<string, MethodSlice> = {
   saveAttendance: sessionOfInput,
   reserveSession: sessionWithStudent,
   cancelReservation: sessionWithStudent,
-  // Professor ocupado: confere as substituicoes de todas as turmas no mesmo dia (sao poucas).
-  substituteInstructor: async ([id], load) => {
-    await session(id as Id, load);
-    await load.all("sessionOverrides");
-  },
-  restorePrimaryInstructor: sessionOf,
+  // "Alterar aula" (doc product/32, etapa 2): a aula; as alteracoes das outras
+  // turmas (quem esta ocupado) vem no catalogo, com as excecoes.
+  changeSession: sessionOf,
+  undoSessionChange: sessionOf,
   getById: async ([id], load) => classGroup(id as Id, load),
   listWaitlist: async ([id], load) => classGroup(id as Id, load),
   listEnrollments: async ([id], load) => classWithStudents(id as Id, load),

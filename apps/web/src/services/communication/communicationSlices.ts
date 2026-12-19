@@ -39,7 +39,6 @@ const reminderSources: MethodSlice = async (_args, load) => {
     load.where("attendances", "sessionId", ids),
     load.where("messageLogs", "trigger", REMINDER_TRIGGERS),
     load.all("messageTemplates"),
-    load.all("sessionOverrides"),
     load.all("scheduleExceptions"),
     // Experimentais sem voltar: as reservas `trial` (matriculas e pacotes ja vem com o resto).
     load.where("reservations", "kind", ["trial"]),
@@ -62,7 +61,6 @@ const composerContext: MethodSlice = async (_args, load) => {
     load.all("classGroups"),
     load.all("enrollments"),
     load.all("reservations"),
-    load.all("sessionOverrides"),
     load.all("scheduleExceptions"),
   ]);
 };

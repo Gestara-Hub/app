@@ -276,6 +276,9 @@ export function TurmasWeekGrid({ days, entries, colors }: TurmasWeekGridProps) {
                                 {/* Ocupacao + horario; ambar quando a turma ou o evento esta lotado. */}
                                 <p className="min-w-0 break-words text-[0.7rem] leading-tight text-muted-foreground">
                                   {entry.start}–{entry.end}
+                                  {entry.isChanged && !entry.isCanceled ? (
+                                    <span className="font-medium text-sky-700 dark:text-sky-400"> · Alterada</span>
+                                  ) : null}
                                   <span
                                     className={cn(
                                       entry.isFull && "font-medium text-amber-700 dark:text-amber-400",

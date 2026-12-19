@@ -219,38 +219,39 @@ test.describe("cadastro de turma", () => {
 });
 
 test.describe("aula", () => {
-  test("trocar o instrutor só nesta aula e restaurar o titular", async ({ page }) => {
+  test("alterar a aula só nesta data (horário e instrutor) e desfazer", async ({ page }) => {
     await seedClasses(page);
     await page.goto(SESSION_PAST);
     await expect(page.getByRole("main")).toContainText("Segunda-feira, 21 de setembro, 17:00 · Carlos Silva");
-    await pageAction(page, "Mais ações da aula", "Trocar instrutor");
-    const dialog = page.getByRole("dialog", { name: "Trocar instrutor desta aula" });
+    await pageAction(page, "Mais ações da aula", "Alterar aula");
+    const dialog = page.getByRole("dialog", { name: "Alterar aula" });
     await expect(dialog).toContainText("21/09/2026");
-    // Sem escolher: o botao valida e o erro aparece no campo (27/11/2026, doc 07 §2.10).
-    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
-    await expect(dialog.getByRole("alert")).toContainText("substituto");
-    await dialog.getByRole("combobox", { name: "Instrutor substituto" }).click();
+    // Fim antes do inicio: o botao valida e o erro aparece no campo (doc 07 §2.10).
+    await dialog.getByLabel("Fim").fill("16:00");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(dialog.getByText("O fim vem depois do início.")).toBeVisible();
+    await dialog.getByLabel("Início").fill("18:00");
+    await dialog.getByLabel("Fim").fill("19:00");
+    await dialog.getByRole("combobox", { name: "Quem dá a aula" }).click();
     await page.getByRole("option", { name: /Paula Souza/ }).click();
-    await dialog.getByLabel("Motivo (opcional)").fill("Carlos em viagem");
-    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
-    await expect(page.getByText("Instrutor da aula atualizado com sucesso.")).toBeVisible();
-    // O cabecalho diz quem da a aula e quem ele substitui.
-    await expect(page.getByRole("main")).toContainText("17:00 · Paula Souza");
-    await expect(page.getByText("Substitui Carlos Silva · Carlos em viagem")).toBeVisible();
+    await dialog.getByLabel("Motivo").fill("Carlos em viagem");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText("Aula alterada.")).toBeVisible();
+    // O cabecalho diz o horario novo, quem da a aula e o que mudou.
+    await expect(page.getByRole("main")).toContainText("18:00 · Paula Souza");
+    await expect(page.getByText("antes 17:00")).toBeVisible();
+    await expect(page.getByText("Substitui Carlos Silva")).toBeVisible();
 
-    // As outras aulas seguem com o titular.
+    // As outras aulas seguem como na grade.
     await page.goto(`/classes/sessions/${encodeURIComponent("cg-1~2026-09-22~17:00")}`);
     await expect(page.getByRole("main")).toContainText("Hoje, 17:00 · Carlos Silva");
     await expect(page.getByText(/Substitui /)).toHaveCount(0);
 
     await page.goto(SESSION_PAST);
-    await page.getByRole("button", { name: "Mais ações da aula", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: "Alterar substituto", exact: true })).toBeVisible();
-    await page.getByRole("menuitem", { name: "Restaurar titular", exact: true }).click();
-    await expect(page.getByText("Instrutor titular restaurado com sucesso.")).toBeVisible();
+    await pageAction(page, "Mais ações da aula", "Desfazer alteração");
+    await expect(page.getByText("A aula voltou ao normal.")).toBeVisible();
     await expect(page.getByRole("main")).toContainText("17:00 · Carlos Silva");
     await expect(page.getByText(/Substitui /)).toHaveCount(0);
-    await expect(page.getByText(/^Substitui /)).toHaveCount(0);
   });
 
   test("chamada: presente, falta, justificada e desmarcar", { tag: "@smoke" }, async ({ page }) => {

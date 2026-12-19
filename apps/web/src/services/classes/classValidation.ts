@@ -304,7 +304,8 @@ function instructorSessionsOn(
   // Aula cancelada nao ocupa quem da a aula.
   return heldSessions(store.classGroups.filter((g) => g.status === "active"), date, date)
     .filter((s) => s.id !== excludeSessionId && s.instructorId === instructorId)
-    .map((s) => ({ group: s.g, slot: s.slot }));
+    // Aula alterada ocupa o horario novo (doc product/32, etapa 2).
+    .map((s) => ({ group: s.g, slot: { ...s.slot, start: s.start, end: s.end } }));
 }
 
 // Substituto nao pode estar em outra aula sobreposta na mesma data.

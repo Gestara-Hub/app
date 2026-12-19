@@ -1189,7 +1189,7 @@
     "article": "Configurações do espaço",
     "title": "Feriado, recesso e dias sem aula",
     "route": "/settings",
-    "text": "Em [Configurações > Horários](/settings?tab=horarios), em \"Dias sem aula\". \"Adicionar\" fecha o espaço todo, uma turma ou as aulas de uma pessoa (com substituto, a aula acontece), por um dia ou por um período. Antes de confirmar, a janela mostra quantas aulas saem e o que acontece com reservas, aulas avulsas e chamada. O sistema sugere os próximos feriados nacionais: toque em um para fechar o espaço na data. Nada fecha sozinho. Uma turma abre no feriado? Abra a aula dela no Calendário e use \"Reativar aula\". Para desfazer, use \"Remover\" no menu ⋮ do dia: as aulas voltam a acontecer. A mensalidade e o curso não mudam.",
+    "text": "Em [Configurações > Horários](/settings?tab=horarios), em \"Dias sem aula\". \"Adicionar\" fecha o espaço todo, uma turma ou as aulas de uma pessoa (com substituto, posto em \"Alterar aula\", a aula acontece), por um dia ou por um período. Antes de confirmar, a janela mostra quantas aulas saem e o que acontece com reservas, aulas avulsas e chamada. O sistema sugere os próximos feriados nacionais: toque em um para fechar o espaço na data. Nada fecha sozinho. Uma turma abre no feriado? Abra a aula dela no Calendário e use \"Reativar aula\". Para desfazer, use \"Remover\" no menu ⋮ do dia: as aulas voltam a acontecer. A mensalidade e o curso não mudam.",
     "summary": "Feche o espaço numa data ou num período; as aulas não acontecem.",
     "guide": {
       "route": "/settings?tab=horarios",
@@ -3453,11 +3453,12 @@
     }
   },
   {
-    "id": "turmas-e-matriculas#trocar-a-pessoa-de-uma-aula",
+    "id": "turmas-e-matriculas#alterar-uma-aula-horario-ou-quem-da-a-aula",
     "article": "Turmas e matrículas",
-    "title": "Trocar a pessoa de uma aula",
+    "title": "Alterar uma aula (horário ou quem dá a aula)",
     "route": "/classes",
-    "text": "Na aula do dia, use \"Trocar instrutor\" (ou \"Trocar professor\") para colocar um substituto só naquela data. As outras aulas seguem com o titular. Para voltar atrás, use \"Restaurar titular\" na mesma janela.",
+    "text": "Só aquela data muda; as outras aulas seguem a grade. Chamada, reservas e avulsas continuam na aula. O calendário mostra \"Alterada\" e o horário de antes. O sistema não deixa a aula bater com outra aula da turma ou de quem dá a aula. Para voltar ao normal, use \"Desfazer alteração\" no menu da aula. É aqui que fica o antigo \"Trocar instrutor\" (ou professor).",
+    "summary": "Mude o horário ou troque quem dá a aula (substituto) só naquela data.",
     "guide": {
       "route": "/classes",
       "steps": [
@@ -3469,7 +3470,7 @@
         {
           "kind": "botão",
           "label": "Próxima aula",
-          "text": "Abra a aula do dia que terá substituto."
+          "text": "Abra a aula que vai mudar."
         },
         {
           "kind": "botão",
@@ -3478,18 +3479,18 @@
         },
         {
           "kind": "item",
-          "label": "Trocar|Alterar substituto",
-          "text": "Escolha esta opção para pôr um substituto."
+          "label": "Alterar aula",
+          "text": "Escolha esta opção para mudar a aula."
         },
         {
           "kind": "campo",
-          "label": "substituto",
+          "label": "Quem dá a aula",
           "text": "Escolha quem dá a aula nesta data."
         },
         {
           "kind": "botão",
-          "label": "Confirmar alteração",
-          "text": "Clique aqui para guardar a troca."
+          "label": "Salvar",
+          "text": "Clique aqui para guardar a alteração."
         }
       ]
     }

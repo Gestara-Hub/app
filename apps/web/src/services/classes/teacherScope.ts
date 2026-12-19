@@ -3,7 +3,7 @@ import { can } from "@/lib/permissions";
 import { getCurrentActor } from "@/services/world/actor";
 import { apiError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
-import { parseSessionId } from "./classShared";
+import { sessionChange, sessionsSubstitutedBy } from "./sessionCalendar";
 
 /**
  * Escopo do professor (decisao de 18/10/2026): ve e age (chamada, registros,
@@ -24,8 +24,9 @@ export function actorTeacherId(): Id | undefined {
   return store.users.find((u) => u.id === actor.userId)?.professionalId || UNLINKED;
 }
 
+/** Quem da esta aula no lugar do titular ("Alterar aula", doc product/32 etapa 2). */
 function substituteOf(sessionId: Id): Id | undefined {
-  return (store.sessionOverrides ?? []).find((o) => o.sessionId === sessionId)?.instructorId;
+  return sessionChange(sessionId)?.instructorId;
 }
 
 /** O professor ve a turma: e o titular dela. */
@@ -62,11 +63,7 @@ export function teacherTeachesStudent(studentId: Id, teacherId = actorTeacherId(
 export function teacherStudentIds(teacherId = actorTeacherId()): Set<Id> | undefined {
   if (teacherId === undefined) return undefined;
   const classIds = new Set(store.classGroups.filter((g) => g.instructorId === teacherId).map((g) => g.id));
-  for (const o of store.sessionOverrides ?? []) {
-    if (o.instructorId !== teacherId) continue;
-    const parsed = parseSessionId(o.sessionId);
-    if (parsed) classIds.add(parsed.classGroupId);
-  }
+  for (const s of sessionsSubstitutedBy(teacherId)) classIds.add(s.classGroupId);
   const ids = new Set<Id>();
   for (const e of store.enrollments) if (classIds.has(e.classGroupId) && e.status === "active") ids.add(e.studentId);
   for (const r of store.reservations ?? []) if (classIds.has(r.classGroupId)) ids.add(r.studentId);
@@ -92,9 +89,7 @@ export function assertTeacherSeesStudent(studentId: Id, message = "Você só vê
  */
 export function teacherSeesClassRoster(g: Pick<ClassGroup, "id" | "instructorId">, teacherId = actorTeacherId()): boolean {
   if (teacherId === undefined || g.instructorId === teacherId) return true;
-  return (store.sessionOverrides ?? []).some(
-    (o) => o.instructorId === teacherId && parseSessionId(o.sessionId)?.classGroupId === g.id,
-  );
+  return sessionsSubstitutedBy(teacherId).some((s) => s.classGroupId === g.id);
 }
 
 /** Leitura de uma turma (avaliacoes, lancamento de notas): o professor so a dele. */

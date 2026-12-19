@@ -24,7 +24,14 @@ import { syncAttendanceUsage } from "./attendancePackageUsage";
 import { brDate, clone, enrollmentsOn, instructorName, makeSessionId, resolveSession, studentName, todayISO } from "./classShared";
 import { validateSubstituteConflict } from "./classValidation";
 import { buildSessionDetail } from "./classViews";
-import { calendarSessions, scheduleExceptions, sessionCancellation, type CalendarSession } from "./sessionCalendar";
+import {
+  calendarSessions,
+  effectiveInstructorId,
+  scheduleExceptions,
+  sessionCancellation,
+  sessionChange,
+  type CalendarSession,
+} from "./sessionCalendar";
 import { actorTeacherId, teacherSeesClass } from "./teacherScope";
 
 /**
@@ -43,8 +50,10 @@ const CHARGE_NOTE = "Aula cancelada";
 const OPEN = new Set(["pending", "overdue"]);
 
 function sameSession(e: ScheduleException, c: Pick<ScheduleException, "classGroupId" | "startDate" | "sessionStart">): boolean {
+  // A linha de situacao da aula (cancelada ou mantida); a alteracao e outra linha.
   return (
     e.scope === "session" &&
+    e.kind !== "changed" &&
     e.classGroupId === c.classGroupId &&
     e.startDate === c.startDate &&
     e.sessionStart === c.sessionStart
@@ -157,7 +166,7 @@ function summarize(sessions: CalendarSession[]): ScheduleExceptionPreview {
       .map((p) => `${p.professionalId}|${p.competence}`),
   );
   const closedPayoutSessions = sessions.filter(
-    (s) => isPastSlot(s.date, s.slot.end) && closed.has(`${s.instructorId}|${s.date.slice(0, 7)}`),
+    (s) => isPastSlot(s.date, s.end) && closed.has(`${s.instructorId}|${s.date.slice(0, 7)}`),
   ).length;
 
   return {
@@ -458,9 +467,10 @@ export const scheduleExceptionsService = {
       }
       // Enquanto a aula estava cancelada, quem da a aula pode ter assumido outra no mesmo horario.
       if (date >= todayISO()) {
-        const instructorId =
-          (store.sessionOverrides ?? []).find((o) => o.sessionId === sessionId)?.instructorId ?? g.instructorId;
-        validateSubstituteConflict(sessionId, date, slot, instructorId, instructorName(instructorId));
+        const instructorId = effectiveInstructorId(g, sessionId, next);
+        const change = sessionChange(sessionId, next);
+        const when = { ...slot, start: change?.changedStart ?? slot.start, end: change?.changedEnd ?? slot.end };
+        validateSubstituteConflict(sessionId, date, when, instructorId, instructorName(instructorId));
       }
       store.scheduleExceptions = next;
       auditLogService.record({

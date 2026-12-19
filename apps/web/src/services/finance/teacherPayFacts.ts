@@ -14,7 +14,7 @@ import { valuePackageLessons } from "@gestarahub/core/packages";
 import { isPastSlot } from "@gestarahub/core/date";
 import { addDays, format, parseISO } from "date-fns";
 import { store } from "@/services/world/store";
-import { heldSessions } from "../classes/sessionCalendar";
+import { heldSessions, substituteBySession } from "../classes/sessionCalendar";
 import { closedPayoutsOf } from "./teacherPayHelpers";
 
 // ---------------------------------------------------------------------------
@@ -58,7 +58,7 @@ export function sessionsIn(competence: string, when: "done" | "upcoming" = "done
   return heldSessions(store.classGroups, firstDayOfCompetence(competence), lastDayOfCompetence(competence), {
     lastDate: lastSessionDate,
   })
-    .filter((s) => isPastSlot(s.date, s.slot.end) === (when === "done"))
+    .filter((s) => isPastSlot(s.date, s.end) === (when === "done"))
     .map((s) => ({
       fact: {
         sessionId: s.id,
@@ -67,7 +67,7 @@ export function sessionsIn(competence: string, when: "done" | "upcoming" = "done
         instructorId: s.instructorId,
         primaryInstructorId: s.g.instructorId,
       },
-      start: s.slot.start,
+      start: s.start,
     }));
 }
 
@@ -139,7 +139,7 @@ export function paidCourseInstallmentsIn(competence: string): TeacherPayCourseIn
 export function packageLessonsIn(competence: string): TeacherPayPackageLesson[] {
   const chargesById = new Map(store.charges.map((c) => [c.id, c]));
   const groupsById = new Map(store.classGroups.map((g) => [g.id, g]));
-  const overrideBySession = new Map((store.sessionOverrides ?? []).map((o) => [o.sessionId, o]));
+  const substitutes = substituteBySession();
   const valued = valuePackageLessons(
     (store.studentPackages ?? []).map((p) => ({
       ...p,
@@ -159,7 +159,7 @@ export function packageLessonsIn(competence: string): TeacherPayPackageLesson[] 
       studentId: l.studentId,
       classGroupId: l.classGroupId,
       date: l.date,
-      instructorId: overrideBySession.get(l.sessionId)?.instructorId ?? group.instructorId,
+      instructorId: substitutes.get(l.sessionId) ?? group.instructorId,
       valueCents: l.valueCents,
     });
   }

@@ -24,7 +24,7 @@ describe("busca na central de ajuda", () => {
     expect(top("como faço a chamada no celular")[0]).toBe("chamada#fazer-a-chamada");
     expect(top("o que o plano profissional tem a mais")).toContain("plano-gestarahub#o-que-o-profissional-acrescenta");
     expect(top("enviar mensagem para vários alunos no whatsapp")).toContain("comunicacao-e-lembretes#enviar-uma-mensagem");
-    expect(top("trocar o instrutor de uma aula")).toContain("turmas-e-matriculas#trocar-a-pessoa-de-uma-aula");
+    expect(top("trocar o instrutor de uma aula")).toContain("turmas-e-matriculas#alterar-uma-aula-horario-ou-quem-da-a-aula");
   });
 
   it("pergunta fora do assunto não traz nada", () => {

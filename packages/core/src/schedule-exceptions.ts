@@ -45,6 +45,8 @@ export function decidingException(
 ): ScheduleException | undefined {
   let chosen: ScheduleException | undefined;
   for (const e of exceptions) {
+    // Aula alterada nao decide se a aula acontece (so como).
+    if (e.kind === "changed") continue;
     if (!exceptionCovers(e, s)) continue;
     if (!chosen) {
       chosen = e;
@@ -63,6 +65,24 @@ export function cancellationOf(
 ): ScheduleException | undefined {
   const deciding = decidingException(s, exceptions);
   return deciding?.kind === "no_class" ? deciding : undefined;
+}
+
+/**
+ * Alteracao da aula naquela data (etapa 2, 19/12/2026): outro horario e/ou
+ * outra pessoa. Uma por aula; `start` e o horario original (o id da aula).
+ */
+export function sessionChangeOf(
+  s: Pick<ExceptionSessionRef, "classGroupId" | "date" | "start">,
+  exceptions: readonly ScheduleException[],
+): ScheduleException | undefined {
+  return exceptions.find(
+    (e) =>
+      e.kind === "changed" &&
+      e.scope === "session" &&
+      e.classGroupId === s.classGroupId &&
+      e.startDate === s.date &&
+      e.sessionStart === s.start,
+  );
 }
 
 /** Excecoes com algum dia dentro do intervalo (para nao varrer o historico inteiro). */

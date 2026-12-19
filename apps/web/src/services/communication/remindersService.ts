@@ -242,7 +242,7 @@ function openRollCallsOf(today: string, teacherId: Id | undefined): ReminderOpen
   const marked = new Set(store.attendances.map((a) => a.sessionId));
   const groups = store.classGroups.filter((g) => g.status === "active");
   // Aula cancelada nao tem chamada a fazer (leitura unica das aulas, doc product/32).
-  for (const { g, id: sessionId, slot } of heldSessions(groups, yesterday, yesterday)) {
+  for (const { g, id: sessionId, start, end } of heldSessions(groups, yesterday, yesterday)) {
     if (marked.has(sessionId)) continue;
     if (!teacherSeesSession(g, sessionId, teacherId)) continue;
     const expected = enrollmentsOn(g.id, yesterday).length;
@@ -252,8 +252,8 @@ function openRollCallsOf(today: string, teacherId: Id | undefined): ReminderOpen
       kind: "class",
       title: g.name,
       date: yesterday,
-      start: slot.start,
-      end: slot.end,
+      start,
+      end,
       studentsCount: expected,
       href: `/classes/sessions/${encodeURIComponent(sessionId)}`,
     });

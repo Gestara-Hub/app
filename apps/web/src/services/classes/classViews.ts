@@ -17,7 +17,7 @@ import { classBillingMode, hasEnded, isCourseEnded, isFutureOpenInstallment } fr
 import { isPastSlot } from "@gestarahub/core/date";
 import { store } from "@/services/world/store";
 import { acceptsPackages, packageCandidatesFor, packageRosterInfo } from "../billing";
-import { heldSessions, sessionCancellation } from "./sessionCalendar";
+import { heldSessions, sessionCancellation, sessionChange } from "./sessionCalendar";
 import {
   todayISO,
   modalityName,
@@ -117,13 +117,14 @@ export function toSessionView(
   slot: ClassMeetingSlot,
 ): ClassSessionView {
   const sessionId = makeSessionId(g.id, date, slot.start);
-  const overrides = store.sessionOverrides || [];
-  const override = overrides.find((o) => o.sessionId === sessionId);
+  // Aula alterada so naquela data (doc product/32, etapa 2): horario e/ou pessoa.
+  const change = sessionChange(sessionId);
+  const start = change?.changedStart ?? slot.start;
+  const end = change?.changedEnd ?? slot.end;
+  const timeChanged = start !== slot.start || end !== slot.end;
 
-  const effectiveInstructorId = override?.instructorId ?? g.instructorId;
-  const isSubstitute = Boolean(
-    override?.instructorId && override.instructorId !== g.instructorId,
-  );
+  const effectiveInstructorId = change?.instructorId ?? g.instructorId;
+  const isSubstitute = effectiveInstructorId !== g.instructorId;
   // Excecao de calendario que deixa a aula sem acontecer (doc product/32).
   const canceledBy = sessionCancellation(g, date, slot);
 
@@ -131,13 +132,13 @@ export function toSessionView(
     id: sessionId,
     classGroupId: g.id,
     date,
-    start: slot.start,
-    end: slot.end,
+    start,
+    end,
     instructorId: effectiveInstructorId,
     // Cancelada vence; concluida quando o horario de fim ja passou (inclusive hoje).
-    status: canceledBy ? "canceled" : isPastSlot(date, slot.end) ? "done" : "scheduled",
+    status: canceledBy ? "canceled" : isPastSlot(date, end) ? "done" : "scheduled",
     createdAt: g.createdAt,
-    updatedAt: override?.updatedAt ?? g.updatedAt,
+    updatedAt: change?.updatedAt ?? g.updatedAt,
     className: g.name,
     modalityId: g.modalityId,
     modalityName: modalityName(g.modalityId),
@@ -145,9 +146,16 @@ export function toSessionView(
     primaryInstructorId: g.instructorId,
     primaryInstructorName: instructorName(g.instructorId),
     isSubstitute,
-    substitutionReason: override?.reason,
+    substitutionReason: isSubstitute ? change?.reason : undefined,
     cancellation: canceledBy
       ? { exceptionId: canceledBy.id, scope: canceledBy.scope, reason: canceledBy.reason }
+      : undefined,
+    change: change
+      ? {
+          exceptionId: change.id,
+          ...(timeChanged ? { originalStart: slot.start, originalEnd: slot.end } : {}),
+          reason: change.reason,
+        }
       : undefined,
   };
 }
@@ -239,7 +247,7 @@ export function sessionsOfClass(
   dateFrom: DateISO,
   dateTo: DateISO,
 ): { id: Id; date: DateISO; start: TimeISO }[] {
-  return heldSessions([g], dateFrom, dateTo).map((s) => ({ id: s.id, date: s.date, start: s.slot.start }));
+  return heldSessions([g], dateFrom, dateTo).map((s) => ({ id: s.id, date: s.date, start: s.start }));
 }
 
 export function buildSessionDetail(id: Id): ClassSessionDetail {

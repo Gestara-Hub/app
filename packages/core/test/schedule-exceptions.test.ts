@@ -7,6 +7,7 @@ import {
   decidingException,
   easterSunday,
   exceptionsWithin,
+  sessionChangeOf,
   upcomingBrazilHolidays,
   type ExceptionSessionRef,
 } from "../src/schedule-exceptions.ts";
@@ -104,6 +105,37 @@ describe("excecao que decide a aula", () => {
     assert.deepEqual(exceptionsWithin([a, b], "2026-12-05", "2026-12-10").map((e) => e.id), [a.id]);
     assert.deepEqual(exceptionsWithin([a, b], "2027-01-01", "2027-01-31").map((e) => e.id), [b.id]);
     assert.deepEqual(exceptionsWithin([a, b], "2026-12-06", "2026-12-19"), []);
+  });
+});
+
+describe("aula alterada (etapa 2, 19/12/2026)", () => {
+  const change = {
+    id: "chg",
+    organizationId: "org",
+    unitId: "unit",
+    kind: "changed",
+    scope: "session",
+    classGroupId: "cg",
+    sessionStart: "15:00",
+    startDate: "2026-09-29",
+    endDate: "2026-09-29",
+    changedStart: "18:00",
+    changedEnd: "19:00",
+    createdAt: "",
+    updatedAt: "",
+  } as ScheduleException;
+  const holiday = { ...change, id: "hol", kind: "no_class", scope: "space", changedStart: undefined, changedEnd: undefined } as ScheduleException;
+  const ref = { classGroupId: "cg", date: "2026-09-29", start: "15:00", instructorId: "pr" };
+
+  it("não decide se a aula acontece: o feriado continua cancelando", () => {
+    assert.equal(cancellationOf(ref, [change]), undefined);
+    assert.equal(cancellationOf(ref, [change, holiday])?.id, "hol");
+  });
+
+  it("acha a alteração pela turma, data e início da grade", () => {
+    assert.equal(sessionChangeOf(ref, [holiday, change])?.id, "chg");
+    assert.equal(sessionChangeOf({ ...ref, start: "18:00" }, [change]), undefined);
+    assert.equal(sessionChangeOf({ ...ref, date: "2026-10-06" }, [change]), undefined);
   });
 });
 
