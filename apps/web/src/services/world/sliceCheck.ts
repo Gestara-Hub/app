@@ -67,6 +67,11 @@ function changesOf(key: string, before: unknown, after: unknown): Map<string, st
 
 /** Carregador em memoria: filtra a copia do espaco inteiro como o banco filtraria. */
 function memoryLoader(full: Record<string, unknown>, loaded: Map<string, Row[] | Row | undefined>): SliceLoader {
+  const actor = getCurrentActor();
+  const teacherId =
+    actor?.profile === "professional"
+      ? String(((full.users as Row[] | undefined) ?? []).find((u) => u.id === actor.userId)?.professionalId ?? "")
+      : undefined;
   const merge = (key: string, rows: Row[]) => {
     const current = (loaded.get(key) as Row[] | undefined) ?? [];
     const seen = new Set(current.map((row) => identityOf(key, row)));
@@ -88,6 +93,7 @@ function memoryLoader(full: Record<string, unknown>, loaded: Map<string, Row[] |
     none(key) {
       if (!loaded.has(key)) loaded.set(key, []);
     },
+    teacherId,
   };
 }
 

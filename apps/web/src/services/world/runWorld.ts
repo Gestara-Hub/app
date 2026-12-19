@@ -1,5 +1,5 @@
 import type { AuditActor, CertificateTemplate } from "@gestarahub/contracts";
-import { apiError } from "@gestarahub/core/api-error";
+import { apiError, forbiddenError } from "@gestarahub/core/api-error";
 import type { TenantWorld } from "./types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { TenantContext } from "../server/tenant";
@@ -346,6 +346,7 @@ async function loadSlicedWorld(ctx: TenantContext, slice: MethodSlice, args: unk
     none(key) {
       if (!raws.has(key)) raws.set(key, new Map());
     },
+    teacherId: ctx.profile === "professional" && !ctx.actor ? (ctx.professionalId ?? "") : undefined,
   });
 
   const organizationRow = [...(raws.get("organization")?.values() ?? [])][0];
@@ -492,7 +493,7 @@ async function applyChanges(
     throw apiError("CONFLICT", CONFLICT_MESSAGE, { httpStatus: 409 });
   }
   if (error.code === "42501") {
-    throw apiError("FORBIDDEN", "Você não tem permissão para esta ação.", { httpStatus: 403 });
+    throw forbiddenError();
   }
   throw dbError("world: gravação", error);
 }
