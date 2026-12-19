@@ -246,6 +246,16 @@ export interface AsaasWebhookPayload {
     commercialInfo?: string;
     bankAccountInfo?: string;
   };
+  /** ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON / EXPIRED: o ultimo dia para confirmar os dados. */
+  additionalInfo?: { scheduledDate?: string | null };
+  /** BALANCE_VALUE_BLOCKED / UNBLOCKED: o valor e a origem do bloqueio. */
+  balanceData?: {
+    value?: number;
+    date?: string;
+    description?: string;
+    type?: "PIX_INFRACTION" | "JUDICIAL" | "ADMINISTRATIVE" | "CONTRACTUAL_EFFECT" | string;
+    paymentId?: string | null;
+  };
   /** Avisos ACCESS_TOKEN_* (chave de API da subconta). O valor da chave nunca vem. */
   accessToken?: {
     id?: string;

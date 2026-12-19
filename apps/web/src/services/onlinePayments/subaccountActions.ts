@@ -472,9 +472,11 @@ export async function updateOrganizationOnlineSettingsAction(
         apiKeyStatus: _apiKeyStatus,
         closure: _closure,
         moneyOutFailures: _moneyOutFailures,
+        commercialInfoExpiration: _commercialInfoExpiration,
+        balanceBlocks: _balanceBlocks,
         ...safeUpdates
       } = updates;
-      void [_asaasStatus, _apiKeyStatus, _closure, _moneyOutFailures];
+      void [_asaasStatus, _apiKeyStatus, _closure, _moneyOutFailures, _commercialInfoExpiration, _balanceBlocks];
       // Encerramento pedido ou feito: a cobranca online nao liga de novo.
       if (currentOnline.closure && safeUpdates.enabled === true) return false;
 

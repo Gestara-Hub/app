@@ -60,7 +60,7 @@ export const WEBHOOK_EVENTS = [
   "TRANSFER_DONE",
   "TRANSFER_FAILED",
   "TRANSFER_CANCELLED",
-  // Saldo bloqueado pelo parceiro (para depois).
+  // Saldo bloqueado pelo parceiro (19/12/2026: sino, tela e e-mail).
   "BALANCE_VALUE_BLOCKED",
   "BALANCE_VALUE_UNBLOCKED",
   // Analise da conta (tratados: cartao "Deixe sua conta pronta").
@@ -76,7 +76,7 @@ export const WEBHOOK_EVENTS = [
   "ACCOUNT_STATUS_COMMERCIAL_INFO_AWAITING_APPROVAL",
   "ACCOUNT_STATUS_COMMERCIAL_INFO_PENDING",
   "ACCOUNT_STATUS_COMMERCIAL_INFO_REJECTED",
-  // Confirmacao anual dos dados comerciais e conta bancaria (para depois).
+  // Confirmacao anual dos dados comerciais (19/12/2026: sino, tela e e-mail) e conta bancaria.
   "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON",
   "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRED",
   "ACCOUNT_STATUS_BANK_ACCOUNT_INFO_APPROVED",

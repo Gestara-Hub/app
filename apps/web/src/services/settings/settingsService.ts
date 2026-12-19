@@ -207,6 +207,9 @@ async function mergeGatewayIntoCache(): Promise<void> {
             closure: remoteOnline.closure as OnlinePaymentSettings["closure"],
             // Saque que falhou e estorno negado: so o servidor grava (avisos do parceiro).
             moneyOutFailures: remoteOnline.moneyOutFailures as OnlinePaymentSettings["moneyOutFailures"],
+            // Dados da conta a confirmar e saldo bloqueado: so o servidor grava (avisos do parceiro).
+            commercialInfoExpiration: remoteOnline.commercialInfoExpiration as OnlinePaymentSettings["commercialInfoExpiration"],
+            balanceBlocks: remoteOnline.balanceBlocks as OnlinePaymentSettings["balanceBlocks"],
           },
         },
         ...(remote.subscription && typeof remote.subscription === "object" && "tier" in remote.subscription

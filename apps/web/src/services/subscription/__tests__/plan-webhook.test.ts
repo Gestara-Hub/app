@@ -34,6 +34,8 @@ vi.mock("next/server", async (importOriginal) => ({
 vi.mock("@/services/onlinePayments/onlinePaymentAudit", () => audit);
 const accountStatus = vi.hoisted(() => ({ recordAccountStatusFromWebhook: vi.fn() }));
 vi.mock("@/services/onlinePayments/accountStatus", () => accountStatus);
+const notices = vi.hoisted(() => ({ recordBalanceEvent: vi.fn(), recordCommercialInfoExpiration: vi.fn() }));
+vi.mock("@/services/onlinePayments/accountNotices", () => notices);
 const apiKey = vi.hoisted(() => ({ recordApiKeyEvent: vi.fn() }));
 const transfers = vi.hoisted(() => ({ recordTransferOutcome: vi.fn() }));
 vi.mock("@/services/onlinePayments/transferWebhook", () => transfers);
@@ -187,6 +189,42 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
     gateway.verifyGatewayPaymentForWebhook.mockResolvedValueOnce({ ok: false, status: "REFUNDED" } as never);
     expect(await (await post(denied)).json()).toMatchObject({ processed: false });
     expect(failures.recordRefundDenied).not.toHaveBeenCalled();
+  });
+
+  it("dados da conta a confirmar e saldo bloqueado (19/12/2026): vão para o espaço da conta", async () => {
+    notices.recordCommercialInfoExpiration.mockResolvedValue("org_1");
+    const soon = await post({
+      id: "evt_c",
+      event: "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON",
+      account: { id: "acc_1" },
+      accountStatus: { general: "APPROVED", commercialInfo: "APPROVED" },
+      additionalInfo: { scheduledDate: "2027-01-28" },
+    });
+    expect(await soon.json()).toMatchObject({ processed: true });
+    expect(notices.recordCommercialInfoExpiration).toHaveBeenCalledWith(
+      expect.anything(),
+      "acc_1",
+      "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON",
+      "2027-01-28",
+    );
+    // Nao passa pela situacao geral (que segue "aprovada" mesmo vencida).
+    expect(accountStatus.recordAccountStatusFromWebhook).not.toHaveBeenCalled();
+
+    notices.recordBalanceEvent.mockResolvedValue("org_1");
+    const blocked = await post({
+      id: "evt_b",
+      event: "BALANCE_VALUE_BLOCKED",
+      account: { id: "acc_1", ownerId: null },
+      balanceData: { value: 150.5, type: "PIX_INFRACTION", paymentId: "pay_9" },
+    });
+    expect(await blocked.json()).toMatchObject({ processed: true });
+    expect(notices.recordBalanceEvent).toHaveBeenCalledWith(expect.anything(), "acc_1", {
+      eventId: "evt_b",
+      blocked: true,
+      value: 150.5,
+      type: "PIX_INFRACTION",
+      paymentId: "pay_9",
+    });
   });
 
   it("situação do saque (07/12/2026): vai para a Auditoria do espaço que pediu", async () => {

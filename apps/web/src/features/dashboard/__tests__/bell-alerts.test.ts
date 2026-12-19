@@ -84,7 +84,7 @@ describe("aviso da situação na Meta no sino (doc technical/07 §1.6)", () => {
 
 // Niveis e urgencia (doc product/25, "Níveis, urgência e novos lembretes", 09/11/2026).
 import type { ExpiringPersonDocument, OnlinePayment } from "@gestarahub/contracts";
-import { apiKeyInvalidBellAlert, disputeBellAlerts, documentBellAlerts, gatewayRejectedBellAlert, moneyOutFailureBellAlerts } from "../bell-alerts";
+import { apiKeyInvalidBellAlert, disputeBellAlerts, documentBellAlerts, gatewayRejectedBellAlert, moneyOutFailureBellAlerts, accountNoticeBellAlerts } from "../bell-alerts";
 import { keysToRing, newAttentionKeys, seenKeysAfterOpening } from "../bell-pulse";
 
 const PAID: OnlinePayment = {
@@ -137,6 +137,27 @@ describe("urgência: estorno, contestação e parceiro", () => {
     expect(apiKeyInvalidBellAlert(invalid)).toMatchObject({ title: "Recebimento online parado", tone: "danger", pinned: true, modal: true });
     expect(apiKeyInvalidBellAlert({ enabled: true, apiKeyStatus: { state: "valid", updatedAt: "x" } } as never)).toBeNull();
     expect(apiKeyInvalidBellAlert({ enabled: false, apiKeyStatus: { state: "invalid", updatedAt: "x" } } as never)).toBeNull();
+  });
+
+  it("dados da conta a confirmar e saldo bloqueado (19/12/2026)", () => {
+    const soon = accountNoticeBellAlerts({
+      enabled: true,
+      commercialInfoExpiration: { scheduledDate: "2026-10-30", expired: false, at: "2026-09-20T10:00:00.000Z" },
+      balanceBlocks: [{ id: "evt_1", reason: "pix_dispute", amountCents: 15050, at: "2026-09-21T10:00:00.000Z" }],
+    } as never);
+    expect(soon.map((a) => [a.title, a.tone, a.pinned ?? false])).toEqual([
+      ["Confirme os dados da conta de recebimento", "warning", false],
+      ["Valor bloqueado no saldo", "warning", false],
+    ]);
+    expect(soon[0].text).toContain("até 30/10");
+    expect(soon[1].text).toMatch(/R\$\s150,50 ficou bloqueado por uma contestação de Pix/);
+
+    const [expired] = accountNoticeBellAlerts({
+      enabled: true,
+      commercialInfoExpiration: { scheduledDate: "2026-10-30", expired: true, at: "2026-10-30T10:00:00.000Z" },
+    } as never);
+    expect(expired).toMatchObject({ title: "Pix e link de pagamento parados", tone: "danger", pinned: true, modal: true });
+    expect(accountNoticeBellAlerts(undefined)).toEqual([]);
   });
 
   it("saque que falhou e estorno negado: atenção por 7 dias (16/12/2026)", () => {

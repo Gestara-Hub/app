@@ -32,6 +32,7 @@ import { safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
 import { recordRefundDenied } from "@/services/onlinePayments/moneyOutFailures";
+import { recordBalanceEvent, recordCommercialInfoExpiration } from "@/services/onlinePayments/accountNotices";
 import { recordTransferOutcome, type AsaasTransferWebhook } from "@/services/onlinePayments/transferWebhook";
 
 export async function POST(req: Request) {
@@ -85,6 +86,10 @@ export async function POST(req: Request) {
       ? { status: "ignored", outcome: `${event}: ainda não tratado` }
       : event.startsWith("TRANSFER_") && transfer?.id
         ? await handleTransfer(admin, event, transfer)
+      : event.startsWith("BALANCE_VALUE_") && account?.id
+        ? await handleBalance(admin, account.id, event, payload?.id, payload?.balanceData)
+      : event.startsWith("ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIR") && account?.id
+        ? await handleCommercialInfoExpiration(admin, account.id, event, payload?.additionalInfo?.scheduledDate)
       : event.startsWith("ACCOUNT_STATUS_") && account?.id
         ? await handleAccountStatus(admin, account.id, accountStatus ?? {})
         : event.startsWith("ACCESS_TOKEN_") && account?.id
@@ -117,6 +122,41 @@ async function handleAccountStatus(
   const organizationId = await recordAccountStatusFromWebhook(admin, accountId, status);
   return organizationId
     ? { status: "processed", organizationId, outcome: `conta de recebimento: ${status.general ?? "situação"}` }
+    : { status: "ignored", outcome: "conta de recebimento não encontrada" };
+}
+
+/** Confirmacao anual dos dados da conta (19/12/2026): vai vencer ou venceu. */
+async function handleCommercialInfoExpiration(
+  admin: SupabaseClient,
+  accountId: string,
+  event: string,
+  scheduledDate: string | null | undefined,
+): Promise<Handled> {
+  const organizationId = await recordCommercialInfoExpiration(admin, accountId, event, scheduledDate);
+  return organizationId
+    ? { status: "processed", organizationId, outcome: `dados da conta: ${event.endsWith("_EXPIRED") ? "venceram" : "vencem em breve"}` }
+    : { status: "ignored", outcome: "conta de recebimento não encontrada" };
+}
+
+/** Saldo bloqueado ou liberado (19/12/2026). */
+async function handleBalance(
+  admin: SupabaseClient,
+  accountId: string,
+  event: string,
+  eventId: string | undefined,
+  balance: AsaasWebhookPayload["balanceData"],
+): Promise<Handled> {
+  const blocked = event === "BALANCE_VALUE_BLOCKED";
+  if (!blocked && event !== "BALANCE_VALUE_UNBLOCKED") return { status: "ignored", outcome: `${event}: ainda não tratado` };
+  const organizationId = await recordBalanceEvent(admin, accountId, {
+    eventId: eventId ?? `${event}:${balance?.date ?? ""}:${balance?.value ?? ""}`,
+    blocked,
+    value: balance?.value,
+    type: balance?.type,
+    paymentId: balance?.paymentId,
+  });
+  return organizationId
+    ? { status: "processed", organizationId, outcome: blocked ? "saldo bloqueado" : "saldo liberado" }
     : { status: "ignored", outcome: "conta de recebimento não encontrada" };
 }
 

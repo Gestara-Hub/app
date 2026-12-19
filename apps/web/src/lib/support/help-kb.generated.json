@@ -2897,6 +2897,22 @@
     "text": "Para mensalidade recorrente, o aluno autoriza o débito direto. A autorização fica na ficha do aluno."
   },
   {
+    "id": "recebimentos-online#confirmar-os-dados-da-conta",
+    "article": "Recebimentos online (Pix e cartão)",
+    "title": "Confirmar os dados da conta",
+    "route": "/online-payments",
+    "text": "Avisamos no sino, em Recebimentos online e por e-mail com 40 dias de antecedência. Se o prazo passar, o Pix e o link de pagamento param até a confirmação.\nToque em \"Confirmar dados\", confira titular, e-mail, telefone e endereço e atualize o faturamento mensal se mudou. Telefone e endereço vêm de Configurações.",
+    "summary": "Uma vez por ano o parceiro pede para confirmar os dados. Só o dono confirma."
+  },
+  {
+    "id": "recebimentos-online#valor-bloqueado-no-saldo",
+    "article": "Recebimentos online (Pix e cartão)",
+    "title": "Valor bloqueado no saldo",
+    "route": "/online-payments",
+    "text": "Uma contestação de Pix de quem pagou, uma ordem judicial ou uma análise do parceiro podem bloquear parte do saldo. Esse valor não pode ser sacado até liberar. O aviso fica no sino e em Recebimentos online.",
+    "summary": "O parceiro pode segurar um valor do saldo. Avisamos quando acontece e quando libera."
+  },
+  {
     "id": "recebimentos-online#retirada-para-o-banco",
     "article": "Recebimentos online (Pix e cartão)",
     "title": "Retirada para o banco",

@@ -7,6 +7,7 @@ import { planNoticeFor } from "@gestarahub/core/subscription-plan";
 import { PLAN_SETTINGS_HREF } from "@/components/shared/feature-locked";
 import { subscriptionTierLabel } from "@/lib/labels";
 import { MONEY_OUT_FAILURE_DAYS, moneyOutFailureCopy } from "@/lib/money-out-failure-copy";
+import { balanceBlockCopy, commercialInfoCopy } from "@/lib/account-notice-copy";
 import { isPinnedPlanNotice, planNoticeCopy } from "@/lib/plan-notice-copy";
 
 /**
@@ -248,4 +249,28 @@ export function gatewayRejectedBellAlert(settings: OnlinePaymentsSettings | unde
     modal: true,
     hidePinnedOn: "/online-payments",
   };
+}
+
+/**
+ * Conta de recebimento (19/12/2026): dados a confirmar (atencao; vencidos,
+ * urgente, fixo no topo e modal, porque o Pix e o link param) e valor
+ * bloqueado no saldo (atencao, ate liberar).
+ */
+export function accountNoticeBellAlerts(settings: OnlinePaymentsSettings | undefined): BellAlert[] {
+  const alerts: BellAlert[] = [];
+  const expiration = settings?.commercialInfoExpiration;
+  if (settings?.enabled !== false && expiration) {
+    alerts.push({
+      key: `payments:commercial-info:${expiration.scheduledDate}:${expiration.expired ? "expired" : "soon"}`,
+      kind: "payments",
+      ...commercialInfoCopy(expiration),
+      ...(expiration.expired
+        ? { tone: "danger" as const, pinned: true, modal: true, hidePinnedOn: "/online-payments" }
+        : { tone: "warning" as const }),
+    });
+  }
+  for (const block of settings?.balanceBlocks ?? []) {
+    alerts.push({ key: `payments:balance-block:${block.id}`, kind: "payments", tone: "warning", ...balanceBlockCopy(block) });
+  }
+  return alerts;
 }
