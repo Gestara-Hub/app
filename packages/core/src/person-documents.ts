@@ -199,3 +199,13 @@ export function documentExpiryText(daysToExpire: number | undefined): string | u
   if (daysToExpire === -1) return "Venceu ontem";
   return `Venceu há ${-daysToExpire} dias`;
 }
+
+/** Ordem da lista da ficha: vencidos e vencendo primeiro, depois os mais novos. */
+const EXPIRY_ORDER: Record<PersonDocumentExpiry, number> = { expired: 0, expiring: 1, valid: 2, none: 3 };
+
+export function compareDocumentsForList(
+  a: { expiry: PersonDocumentExpiry; createdAt: string },
+  b: { expiry: PersonDocumentExpiry; createdAt: string },
+): number {
+  return EXPIRY_ORDER[a.expiry] - EXPIRY_ORDER[b.expiry] || b.createdAt.localeCompare(a.createdAt);
+}

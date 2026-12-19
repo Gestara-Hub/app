@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   CLIENT_DOCUMENT_KINDS,
+  compareDocumentsForList,
   PROFESSIONAL_DOCUMENT_KINDS,
   documentCategoriesFor,
   documentCategoryOf,
@@ -94,5 +95,18 @@ describe("tipos de documento", () => {
     assert.equal(documentCategoryOf("client", "dermatological_exam"), "Saúde");
     assert.equal(documentCategoryOf("client", "other"), "");
     assert.deepEqual(documentCategoriesFor("professional").map((c) => c.label), ["Identificação", "Formação e registro", "Contratos", "Outro"]);
+  });
+});
+
+describe("ordem da lista da ficha (19/12/2026: a mesma no servidor e no item salvo)", () => {
+  it("vencidos e vencendo primeiro, depois os mais novos", () => {
+    const docs = [
+      { id: "a", expiry: "none" as const, createdAt: "2026-12-01T10:00:00Z" },
+      { id: "b", expiry: "valid" as const, createdAt: "2026-12-02T10:00:00Z" },
+      { id: "c", expiry: "expired" as const, createdAt: "2026-11-01T10:00:00Z" },
+      { id: "d", expiry: "valid" as const, createdAt: "2026-12-05T10:00:00Z" },
+      { id: "e", expiry: "expiring" as const, createdAt: "2026-10-01T10:00:00Z" },
+    ];
+    assert.deepEqual([...docs].sort(compareDocumentsForList).map((d) => d.id), ["c", "e", "d", "b", "a"]);
   });
 });

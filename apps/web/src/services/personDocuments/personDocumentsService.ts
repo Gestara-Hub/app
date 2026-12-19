@@ -19,6 +19,7 @@ import {
   documentLabel,
   documentTitleMode,
   isDocumentKindOf,
+  compareDocumentsForList,
   isSelectableDocumentKind,
 } from "@gestarahub/core/person-documents";
 import { can } from "@/lib/permissions";
@@ -139,9 +140,6 @@ function auditTarget(doc: Pick<PersonDocument, "ownerKind" | "clientId" | "profe
   return { type: doc.ownerKind, id, label: ownerName(doc.ownerKind, id) } as const;
 }
 
-/** Ordem da lista: vencidos e vencendo primeiro, depois os mais novos. */
-const EXPIRY_ORDER = { expired: 0, expiring: 1, valid: 2, none: 3 } as const;
-
 export const personDocumentsServiceImpl = {
   /** Documentos de um aluno ou instrutor. */
   list(ownerKind: PersonDocumentOwnerKind, ownerId: Id): Promise<PersonDocumentView[]> {
@@ -152,9 +150,7 @@ export const personDocumentsServiceImpl = {
       return documentsStore()
         .filter((d) => d.ownerKind === ownerKind && ownerIdOf(d) === ownerId)
         .map((d) => toView(d, today))
-        .sort(
-          (a, b) => EXPIRY_ORDER[a.expiry] - EXPIRY_ORDER[b.expiry] || b.createdAt.localeCompare(a.createdAt),
-        );
+        .sort(compareDocumentsForList);
     });
   },
 

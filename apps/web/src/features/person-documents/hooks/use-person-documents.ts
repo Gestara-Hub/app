@@ -5,12 +5,23 @@ import type {
   CreatePersonDocument,
   Id,
   PersonDocumentOwnerKind,
+  PersonDocumentView,
   UpdatePersonDocument,
 } from "@gestarahub/contracts";
+import { compareDocumentsForList } from "@gestarahub/core/person-documents";
+import { putListItem, removeListItem } from "@/lib/list-cache";
 import { queryKeys } from "@/lib/queryKeys";
 import { personDocumentsService } from "@/services/personDocuments";
 
-/** Documentos mudam a ficha, o sino (vencimentos) e a auditoria. */
+/**
+ * O documento devolvido entra direto na lista da ficha (19/12/2026); a ficha, o
+ * sino (vencimentos) e a auditoria sao conferidos em segundo plano.
+ */
+function putInList(qc: QueryClient, doc: PersonDocumentView) {
+  const ownerId = (doc.ownerKind === "client" ? doc.clientId : doc.professionalId) ?? "";
+  putListItem(qc, queryKeys.personDocuments.owner(doc.ownerKind, ownerId), doc, { compare: compareDocumentsForList });
+}
+
 function invalidateDocuments(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: queryKeys.personDocuments.all });
   qc.invalidateQueries({ queryKey: queryKeys.audit.all });
@@ -39,7 +50,11 @@ export function useCreatePersonDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreatePersonDocument) => personDocumentsService.create(payload),
-    onSuccess: () => invalidateDocuments(qc),
+    meta: { backgroundRefetch: true },
+    onSuccess: (doc) => {
+      putInList(qc, doc);
+      invalidateDocuments(qc);
+    },
   });
 }
 
@@ -47,7 +62,11 @@ export function useUpdatePersonDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, payload }: { id: Id; payload: UpdatePersonDocument }) => personDocumentsService.update(id, payload),
-    onSuccess: () => invalidateDocuments(qc),
+    meta: { backgroundRefetch: true },
+    onSuccess: (doc) => {
+      putInList(qc, doc);
+      invalidateDocuments(qc);
+    },
   });
 }
 
@@ -55,6 +74,10 @@ export function useRemovePersonDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: Id) => personDocumentsService.remove(id),
-    onSuccess: () => invalidateDocuments(qc),
+    meta: { backgroundRefetch: true },
+    onSuccess: (_data, id) => {
+      removeListItem(qc, queryKeys.personDocuments.all, id);
+      invalidateDocuments(qc);
+    },
   });
 }

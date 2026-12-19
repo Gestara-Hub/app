@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { byName, filterAtIndex, matchesCatalogFilter, putListItem } from "@/lib/list-cache";
 import { queryKeys } from "@/lib/queryKeys";
 import { packagesService } from "@/services/billing";
 import type {
   CreateLessonPackage,
   Id,
+  LessonPackage,
   LessonPackageFilter,
   SellPackage,
   StudentPackageFilter,
@@ -28,6 +30,17 @@ function invalidatePackageMoney(qc: QueryClient) {
 }
 
 // --- Catalogo (Planos > Pacotes de aulas) -----------------------------------
+/** O pacote devolvido entra direto nas listas guardadas; a conferencia vem em segundo plano (19/12/2026). */
+function putPackage(qc: QueryClient, pkg: LessonPackage) {
+  putListItem(qc, ["packages", "catalog"], pkg, {
+    filterOf: filterAtIndex(2),
+    matches: matchesCatalogFilter,
+    compare: byName,
+  });
+  void qc.invalidateQueries({ queryKey: queryKeys.packages.all });
+  void qc.invalidateQueries({ queryKey: queryKeys.audit.all });
+}
+
 export function useLessonPackages(filter?: LessonPackageFilter) {
   return useQuery({
     queryKey: queryKeys.packages.catalog(filter),
@@ -40,11 +53,8 @@ export function useCreateLessonPackage() {
   return useMutation({
     mutationFn: (payload: CreateLessonPackage) => packagesService.createPackage(payload),
     // Pisca o item salvo na lista (lib/record-highlight).
-    meta: { highlight: true },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.packages.all });
-      qc.invalidateQueries({ queryKey: queryKeys.audit.all });
-    },
+    meta: { highlight: true, backgroundRefetch: true },
+    onSuccess: (pkg) => putPackage(qc, pkg),
   });
 }
 
@@ -54,11 +64,8 @@ export function useUpdateLessonPackage() {
     mutationFn: ({ id, payload }: { id: Id; payload: UpdateLessonPackage }) =>
       packagesService.updatePackage(id, payload),
     // Pisca o item salvo na lista (lib/record-highlight).
-    meta: { highlight: true },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.packages.all });
-      qc.invalidateQueries({ queryKey: queryKeys.audit.all });
-    },
+    meta: { highlight: true, backgroundRefetch: true },
+    onSuccess: (pkg) => putPackage(qc, pkg),
   });
 }
 

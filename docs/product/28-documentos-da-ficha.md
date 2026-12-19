@@ -87,10 +87,10 @@ Os tipos ficam numa lista só, no código: `packages/core/src/person-documents.t
 - Contrato `PersonDocument` em `packages/contracts/src/person-document.ts`; regras puras (tipos, validade, frases) em `packages/core/src/person-documents.ts`, com teste.
 - Tabela `person_documents` (migração `20261104000083`), coleção `personDocuments` no mundo e serviço `services/personDocuments` (listar, anexar, editar, excluir e vencendo).
 - Tela em `features/person-documents` (painel, gaveta do formulário e gaveta do instrutor); aviso no sino em `features/dashboard/bell-alerts.ts`.
+- Salvar sem reler a lista (19/12/2026): o documento devolvido entra (ou sai) na hora, na ordem de `compareDocumentsForList`, e a lista é conferida em segundo plano; saíram a linha de carregamento e o esmaecimento (doc `frontend/07` §2.11).
 
 ## 8. Para depois
 
-- Usar o documento devolvido pelo salvar direto na lista (adicionar e editar) e tirar a linha ao excluir, com a conferência em segundo plano, em vez de buscar a lista de novo. Hoje a lista é buscada de novo e mostra um item de carregamento (adicionar) ou fica esmaecida (editar e excluir) até chegar. Detalhe e ordem das telas em `pendencias.md`.
 - Lembrete pelo WhatsApp para o aluno trazer o atestado novo (modelo de mensagem próprio).
 - Exigir atestado válido para matricular em modalidades escolhidas (por exemplo, natação).
 - Assinatura digital do termo pelo link, como o consentimento de menor.
