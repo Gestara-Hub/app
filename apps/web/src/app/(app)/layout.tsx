@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { InstallAppPrompt } from "@/components/layout/install-app-prompt";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
 import { StandaloneDocumentLinks } from "@/components/layout/standalone-document-links";
 import { LaunchSplashOverlay } from "@/components/layout/launch-splash";
 import { NewVersionNotice } from "@/features/releases";
@@ -103,6 +104,7 @@ export default async function AppLayout({
             <InstallAppPrompt />
             <StandaloneDocumentLinks />
             <NewVersionNotice />
+            <ServiceWorkerRegistration />
             <ScheduleNoticeHost />
             {/* Gravacoes de uso ocultam todo texto daqui (dados de alunos): lib/analytics. */}
             <SidebarInset data-analytics-mask="" className="print:bg-white print:p-0">

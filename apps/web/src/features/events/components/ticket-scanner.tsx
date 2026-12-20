@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { Camera, Keyboard, WifiOff, X } from "lucide-react";
 import type { CheckInList, TicketCheckResult } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
@@ -61,6 +62,8 @@ export function TicketScanner({
   const undo = useUndoCheckIn(sessionId);
   const markPaid = useMarkChargePaid();
   const { playChime } = useAudioFeedback();
+  // Leitor aberto: a tela nao apaga entre um ingresso e outro (doc technical/10).
+  useWakeLock(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const busy = useRef(false);

@@ -125,7 +125,7 @@ export function checkOffline(
 export async function enableOfflineCheckIn(): Promise<boolean> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return false;
   try {
-    await navigator.serviceWorker.register("/checkin-sw.js");
+    await navigator.serviceWorker.register("/sw.js");
     return true;
   } catch {
     return false;

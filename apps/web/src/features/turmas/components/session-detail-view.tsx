@@ -53,6 +53,7 @@ import { ageAt, currentLevelOf, resolveModalityTrack, resolveTrackStyle } from "
 import { cn } from "@/lib/utils";
 import { useModalityVocabulary } from "@/features/settings";
 import { useAudioFeedback } from "@/features/preferences";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
 import { formatCents, plural } from "@gestarahub/core/format";
 import {
@@ -216,6 +217,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   // Ficha do aluno: `clients:view`, ou so a dos alunos dele (professor): sem elas, o nome fica sem link.
   const canOpenProfile = can("clients:view") || can("clients:view_own");
   const canMark = can("attendance:mark");
+  // Chamada da aula de hoje: a tela nao apaga enquanto a pessoa marca (doc technical/10).
+  useWakeLock(canMark && session?.date === dateInSpace() && session.status !== "canceled");
   const canEnroll = can("enrollment:manage");
   const canManage = can("classes:manage");
   // Graduar e registrar a evolucao (a atendente nao; o professor so nas aulas dele).

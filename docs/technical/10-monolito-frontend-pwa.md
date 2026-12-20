@@ -37,8 +37,8 @@ Data: 2026-10-19.
   - `icon-maskable-192/512` (Android recorta em círculo, gota ou quadrado): fundo cheio e G em 56%, dentro da área segura de 80% com folga.
   - `apple-touch-icon.png` (180, sem transparência; o iPhone arredonda sozinho): fundo cheio e G em 60%.
 - **Metadados** em `app/layout.tsx`: ícone do iPhone, `appleWebApp` (abre sem a barra do Safari) e a cor da barra do sistema por tema.
-- **Ainda não feito:** service worker de cache e tela offline para o app inteiro. O Chrome instala sem ele.
-- **Primeiro service worker (12/11/2026):** `public/checkin-sw.js`, só para a leitura de ingressos sem internet (doc product/29): guarda a tela do dia do evento (rede primeiro) e os arquivos `/_next/static`, com a lista e a fila no IndexedDB. Registrado pelo "Preparar para usar sem internet". É a base para a "chamada sem internet" das turmas. Os outros recursos estão em "Recursos do PWA para depois".
+- **Tela "Sem internet" (20/12/2026):** ver "Recursos rápidos do app instalado" abaixo. Sem cache das telas: só a página de aviso.
+- **Primeiro service worker (12/11/2026):** `public/checkin-sw.js` (desde 20/12/2026 `public/sw.js`), só para a leitura de ingressos sem internet (doc product/29): guarda a tela do dia do evento (rede primeiro) e os arquivos `/_next/static`, com a lista e a fila no IndexedDB. Registrado pelo "Preparar para usar sem internet". É a base para a "chamada sem internet" das turmas. Os outros recursos estão em "Recursos do PWA para depois".
 - Ao trocar o ícone, rodar `icons:build` e conferir nos três cortes (quadrado do iPhone, círculo e gota do Android). O app já instalado guarda o ícone antigo: para ver o novo, remover da tela de início e instalar de novo.
 
 ### Sugestão de instalação (04/11/2026)
@@ -59,6 +59,14 @@ Quem usa pelo navegador, no celular ou no computador, vê o cartão "Instale o G
 - **Quem já instalou:** o iPhone grava o endereço de abertura na instalação e continua abrindo no Painel até remover e instalar de novo. No Android, o Chrome atualiza o manifesto sozinho em alguns dias.
 - **Aviso de versão nova (`features/releases/components/new-version-notice.tsx`):** o app fica dias suspenso no celular e volta com o código velho (e uma ação do servidor que mudou pode falhar). Ao voltar para o app depois de 1 minuto fora, ou a cada 30 minutos com a tela aberta, ele lê `/api/version` (versão e commit da publicação, sem cache) e, se mudou, mostra "Nova versão do GestaraHub" com "Atualizar". Nunca recarrega sozinho. Desligado sem versão de build (desenvolvimento e testes).
 - **iPhone, imagem de abertura (`apple-touch-startup-image`):** não feito. Se o primeiro instante liso incomodar, gerar as imagens pelos tamanhos dos iPhones a partir da logo.
+
+## Recursos rápidos do app instalado (20/12/2026)
+
+- **Atalhos no ícone** (`shortcuts` em `app/manifest.ts`): segurar o ícone no Android mostra "Fazer chamada" (aulas da semana em lista, `/classes/calendar?view=list`), "Novo aluno" (`/clients?new=1`: abre o cadastro uma vez e tira o parâmetro da URL) e "Cobranças" (`/classes/billing`). O iPhone não tem atalhos de PWA. Os destinos são do modelo de turmas.
+- **Service worker único** (`public/sw.js`, antes `checkin-sw.js`): o navegador aceita um por endereço, então a leitura de ingressos sem internet e a tela "Sem internet" moram juntas. Sem rede, qualquer tela (menos `/api`) mostra uma página montada no próprio service worker, no tema do aparelho, com "Tentar de novo" e recarga sozinha quando a conexão volta; não guarda tela nem dado. A tela do dia do evento continua com a cópia guardada. Os arquivos `/_next/static` guardados ficam em no máximo 400 (os mais antigos saem). `checkin-sw.js` ficou só carregando o novo, para quem preparou a leitura antes. Registro: `components/layout/service-worker-registration.tsx` na área logada, só na versão publicada (em desenvolvimento os arquivos não têm nome por versão) e nunca nos testes automáticos (`navigator.webdriver`: o service worker responderia no lugar das rotas simuladas). Teste: `lib/__tests__/service-worker.test.ts`.
+- **Compartilhar pelo menu do celular** (`ShareButton` de `components/shared/share-button.tsx`, ajudante `lib/share.ts`): só aparece onde o aparelho tem o menu; nos outros ficam o Copiar e o WhatsApp. Está no link de pagamento ("Cobrar online"), no link de inscrição do evento, no ingresso (vai a imagem) e no comprovante público (vai o PDF). O arquivo é baixado antes do toque, porque o iPhone só abre o menu logo depois do toque; sem arquivo, vai o link; se o menu falhar, copia o link. Teste: `lib/__tests__/share.test.ts`.
+- **Tela sempre acesa** (`hooks/use-wake-lock.ts`): na chamada da aula de hoje (quem pode marcar, aula não cancelada) e com o leitor de ingressos aberto. Ao voltar para a aba, pede a trava de novo; sem suporte, nada muda.
+- **Não conferido no aparelho:** atalhos (Android instalado), tela "Sem internet" (modo avião), menu de compartilhar (iPhone e Android) e tela acesa.
 
 ## Recursos do PWA para depois (anotado em 04/11/2026)
 

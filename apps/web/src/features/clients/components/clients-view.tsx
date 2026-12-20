@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,27 @@ export function ClientsView() {
 
   const openCreate = () => setDrawerState({ open: true });
   const openEdit = (client: Client) => setDrawerState({ open: true, client });
+
+  // Atalho do icone do app (`/clients?new=1`, doc technical/10): abre o cadastro
+  // uma vez e tira o parametro, para voltar ou recarregar nao abrir de novo.
+  const newFromShortcut = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (newFromShortcut.current === null) {
+      const url = new URL(window.location.href);
+      newFromShortcut.current = url.searchParams.get("new") === "1";
+      if (newFromShortcut.current) {
+        url.searchParams.delete("new");
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
+    if (!newFromShortcut.current || !canManage) return;
+    // Depois da hidratacao: a gaveta abre sobre a lista ja montada.
+    const timer = window.setTimeout(() => {
+      newFromShortcut.current = false;
+      setDrawerState({ open: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [canManage]);
 
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
   async function reactivate(client: Client) {

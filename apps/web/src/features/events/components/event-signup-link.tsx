@@ -5,6 +5,7 @@ import { Copy, Download, Link2, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { EventView } from "@gestarahub/contracts";
 import { Button } from "@/components/ui/button";
+import { ShareButton } from "@/components/shared/share-button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 import { whatsappShareLink } from "@/lib/whatsapp";
@@ -71,6 +72,7 @@ export function EventSignupLink({ event }: { event: EventView }) {
             Enviar pelo WhatsApp
           </a>
         </Button>
+        <ShareButton content={{ title: event.name, text: `Inscrições abertas: ${event.name} (${datesLabel(event)}).`, url }} />
         <Button variant="outline" onClick={() => setQrOpen(true)}>
           <QrCode className="size-4" />
           QR code

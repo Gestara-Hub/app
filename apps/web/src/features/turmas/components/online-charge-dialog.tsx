@@ -64,6 +64,7 @@ import type { OnlineChargeCheckout } from "@/services/onlinePayments";
 import { IllustrativeQr } from "./illustrative-qr";
 import Link from "next/link";
 import { PixQrCode } from "@/components/shared/pix-qr-code";
+import { ShareButton } from "@/components/shared/share-button";
 import { payerIssueMessage } from "@gestarahub/core/payer";
 import { dateInSpace, currentSpaceTimeZone } from "@gestarahub/core/date";
 import { dueVerb } from "./charge-parts";
@@ -608,6 +609,9 @@ export function OnlineChargeDialog({
                     Enviar pelo WhatsApp
                   </Button>
                 </span>
+                {awaitingLink ? (
+                  <ShareButton content={{ title: "Link de pagamento", text: "Segue o link para o pagamento.", url: awaitingLink }} />
+                ) : null}
                 <Button
                   type="button"
                   variant="ghost"
