@@ -98,7 +98,7 @@ import { CancelClassDrawer } from "./cancel-class-drawer";
 import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
 import { ClassDaysOffNotice } from "./schedule-exceptions-card";
 import { CancelEnrollmentDrawer, RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
-import { slotsSummary } from "./turmas-view";
+import { slotsSummary } from "../turma-copy";
 import { EnrollStudentsDialog } from "./enroll-students-dialog";
 import { SetupCompleteDialog } from "./setup-complete-dialog";
 import { TurmaFormDrawer } from "./turma-form-drawer";

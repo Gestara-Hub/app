@@ -52,7 +52,7 @@ import { useCategories } from "@/features/categories";
 import { useProfessionals } from "@/features/professionals";
 import { useClassGroups, useCreateClassGroup, useUpdateClassGroup } from "../hooks/use-turmas";
 import { requestScheduleNotice, slotsChanged } from "../schedule-notice";
-import { slotsSummary } from "./turmas-view";
+import { slotsSummary } from "../turma-copy";
 import {
   getTurmaFormSchema,
   type TurmaFormValues,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacityLabel, promoteWaitlistDescription, sessionLinkLabel } from "../turma-copy";
+import { capacityLabel, promoteWaitlistDescription, sessionLinkLabel, slotsSummary } from "../turma-copy";
 
 describe("cabeçalho da turma e lista de espera (achados 34 e 35)", () => {
   it("diz lotada só quando enche e quantos a mais quando passa", () => {
@@ -24,5 +24,15 @@ describe("nome do bloco de aula na grade (achado 38)", () => {
     expect(
       sessionLinkLabel({ className: "Yoga", date: "2026-10-27", start: "19:00", end: "20:00", instructorName: "Bia", isSubstitute: true }),
     ).toContain("com Bia (substituto)");
+  });
+});
+
+describe("horários da turma em uma linha", () => {
+  it("agrupa os dias do mesmo horário e junta três ou mais seguidos", () => {
+    const slot = (weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6, start: string) => ({ weekday, start, end: "23:00" });
+    expect(slotsSummary([slot(1, "18:00"), slot(3, "18:00")])).toBe("Seg, Qua · 18:00");
+    expect(slotsSummary([1, 2, 3, 4, 5].map((d) => slot(d as 1, "09:00")))).toBe("Seg a Sex · 09:00");
+    expect(slotsSummary([slot(0, "10:00"), slot(6, "10:00"), slot(2, "07:00")])).toBe("Ter · 07:00 · Sáb, Dom · 10:00");
+    expect(slotsSummary([])).toBe("");
   });
 });
