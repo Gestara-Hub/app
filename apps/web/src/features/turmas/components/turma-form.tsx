@@ -643,8 +643,11 @@ export function TurmaForm({
   onSuccess,
   onCancel,
   isPage = false,
+  initialName,
 }: {
   turma?: ClassGroupView;
+  /** Turma nova ja com o nome (vindo da Ajuda). */
+  initialName?: string;
   /** Duplicar turma (25/11/2026): nova turma ja preenchida com esta, sem alunos nem aulas. */
   template?: ClassGroupView;
   /** Cobranca travada: o botao "Duplicar turma" do aviso. */
@@ -725,7 +728,7 @@ export function TurmaForm({
             meetingSlots: template.meetingSlots,
           }
         : {
-          name: "",
+          name: initialName ?? "",
           modalityId: "",
           planId: "",
           instructorId: "",

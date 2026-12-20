@@ -53,10 +53,10 @@ function newInstructor(): EventFormValues["instructors"][number] {
   return { id: newId(), kind: "team", professionalId: "", guestName: "", guestOrigin: "" };
 }
 
-function defaults(event?: EventView): EventFormValues {
+function defaults(event?: EventView, initialName?: string): EventFormValues {
   const today = todayISO();
   return {
-    name: event?.name ?? "",
+    name: event?.name ?? initialName ?? "",
     modalityId: event?.modalityId ?? "",
     instructors: event
       ? event.instructors.map((i) => ({
@@ -127,7 +127,18 @@ function toPayload(values: EventFormValues): CreateEvent {
   };
 }
 
-export function EventForm({ event, onSuccess, onCancel }: { event?: EventView; onSuccess: (saved: EventView) => void; onCancel: () => void }) {
+export function EventForm({
+  event,
+  initialName,
+  onSuccess,
+  onCancel,
+}: {
+  event?: EventView;
+  /** Evento novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
+  onSuccess: (saved: EventView) => void;
+  onCancel: () => void;
+}) {
   const isEdit = Boolean(event);
   const team = useTeamWords();
   const { data: categories } = useCategories({ status: "active" });
@@ -140,7 +151,7 @@ export function EventForm({ event, onSuccess, onCancel }: { event?: EventView; o
     resolver: zodResolver(eventFormSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: defaults(event),
+    defaultValues: defaults(event, initialName),
   });
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "sessions" });
   const instructors = useWatch({ control: form.control, name: "instructors" });

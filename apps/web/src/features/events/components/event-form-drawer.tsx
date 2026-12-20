@@ -12,10 +12,12 @@ interface EventFormDrawerProps {
   onOpenChange: (open: boolean) => void;
   event?: EventView;
   onCreated?: (created: EventView) => void;
+  /** Evento novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 /** Drawer lateral de criacao e edicao de evento (doc product/29 §Telas). */
-export function EventFormDrawer({ open, onOpenChange, event: eventProp, onCreated }: EventFormDrawerProps) {
+export function EventFormDrawer({ open, onOpenChange, event: eventProp, onCreated, initialName }: EventFormDrawerProps) {
   const event = useRetainedValue(eventProp);
   const present = useDialogPresence(open);
   const isEdit = Boolean(eventProp);
@@ -31,6 +33,7 @@ export function EventFormDrawer({ open, onOpenChange, event: eventProp, onCreate
           <EventForm
             key={event?.id ?? "new"}
             event={isEdit ? (event ?? undefined) : undefined}
+            initialName={isEdit ? undefined : initialName}
             onSuccess={(saved) => {
               onOpenChange(false);
               if (!isEdit && onCreated) onCreated(saved);

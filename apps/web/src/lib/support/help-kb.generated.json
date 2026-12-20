@@ -1468,6 +1468,245 @@
     "summary": "Proprietário e gerente veem quem fez o quê, e quando."
   },
   {
+    "id": "eventos#criar-um-evento",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Criar um evento",
+    "route": "/events",
+    "text": "Em [Eventos](/events), clique em \"Novo evento\". Informe o nome, quem conduz (da equipe ou convidado, pode ser mais de uma pessoa), os dias com início e fim, as vagas (vazio é sem limite) e a cobrança. O evento aparece também no Calendário de turmas, em roxo, e no Painel em \"Próximos eventos\". Evento é separado das turmas: inscrever alguém não cria matrícula nem muda o plano do aluno.",
+    "summary": "Cadastre o evento com os dias, quem conduz, vagas e cobrança.",
+    "guide": {
+      "route": "/events",
+      "steps": [
+        {
+          "kind": "botão",
+          "label": "Novo evento",
+          "text": "Clique aqui para abrir o cadastro do evento."
+        },
+        {
+          "kind": "campo",
+          "label": "Nome",
+          "text": "Escreva o nome do evento."
+        },
+        {
+          "kind": "texto",
+          "label": "Quem conduz",
+          "text": "Escolha alguém da equipe ou um convidado de fora."
+        },
+        {
+          "kind": "texto",
+          "label": "Dias",
+          "text": "Informe a data, o início e o fim de cada dia."
+        },
+        {
+          "kind": "texto",
+          "label": "Cobrança",
+          "text": "Escolha valor fechado, por dia ou sem cobrança."
+        },
+        {
+          "kind": "botão",
+          "label": "Adicionar|Salvar",
+          "text": "Quando terminar, clique aqui para salvar."
+        }
+      ]
+    }
+  },
+  {
+    "id": "eventos#cobranca-do-evento",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Cobrança do evento",
+    "route": "/events",
+    "text": "- **Valor fechado:** um valor para o evento todo, em até 12 parcelas. Com \"Tenho preço de lote\", vale um valor menor até a data escolhida.\n- **Por dia:** cada dia tem o seu valor e a pessoa pode se inscrever só em alguns dias.\n- **Sem cobrança:** a inscrição não gera cobrança.\nAs cobranças das inscrições aparecem em Cobranças e entram no Financeiro na categoria \"Eventos e seminários\". Dá para cobrar online (Pix e cartão) como qualquer outra cobrança.",
+    "summary": "Valor fechado com parcelas, valor por dia ou sem cobrança."
+  },
+  {
+    "id": "eventos#inscrever-alunos",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Inscrever alunos",
+    "route": "/events",
+    "text": "No evento, clique em \"Inscrever\", escolha os alunos e confira o valor, as parcelas e o vencimento (o valor pode ser mudado; zero é cortesia). Quem não é aluno entra pelo cadastro rápido, só com o nome, e fica em Alunos com o selo \"Visitante\". Evento já encerrado ou cancelado não aceita inscrição.",
+    "summary": "Abra o evento e inscreva um ou vários alunos de uma vez.",
+    "guide": {
+      "route": "/events",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "evento cadastrado|eventos cadastrados",
+          "text": "Clique no evento para abrir."
+        },
+        {
+          "kind": "botão",
+          "label": "Inscrever",
+          "text": "Clique aqui para escolher quem vai participar."
+        },
+        {
+          "kind": "campo",
+          "label": "Alunos",
+          "text": "Busque e marque os alunos. Dá para escolher vários."
+        },
+        {
+          "kind": "botão",
+          "label": "Inscrever|Pôr na espera",
+          "text": "Confira o valor e clique aqui para inscrever."
+        }
+      ]
+    }
+  },
+  {
+    "id": "eventos#lista-de-espera",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Lista de espera",
+    "route": "/events",
+    "text": "Quando as vagas acabam, quem você inscreve entra na lista de espera, sem cobrança. A aba \"Espera\" do evento aparece quando há alguém nela. Abriu uma vaga, use \"Promover\": a inscrição é feita com a cobrança. O sino avisa quando sobra vaga e tem gente esperando.",
+    "summary": "Lotou, a inscrição vai para a espera, sem cobrança."
+  },
+  {
+    "id": "eventos#inscricao-pelo-link",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Inscrição pelo link",
+    "route": "/events",
+    "text": "Recurso do Plano Profissional. No cadastro do evento, ligue \"Aceitar inscrições pelo link\". Dá para limitar a data (\"Inscrições até\") e, com o pagamento online ligado, escolher se a vaga fica garantida na inscrição ou só com o pagamento (com reserva de 15 min, 30 min ou 1 h). A pessoa preenche nome, WhatsApp e e-mail, e recebe o ingresso por e-mail. Quem já é aluno com o mesmo nome e telefone entra no cadastro dele; os outros entram como \"Visitante\". O sino avisa as inscrições novas pelo link.",
+    "summary": "A pessoa se inscreve sozinha por um link, sem você digitar nada.",
+    "guide": {
+      "route": "/events",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "evento cadastrado|eventos cadastrados",
+          "text": "Abra o evento que vai receber inscrições."
+        },
+        {
+          "kind": "botão",
+          "label": "Mais ações do evento",
+          "text": "Abra o menu do evento."
+        },
+        {
+          "kind": "item",
+          "label": "Editar",
+          "text": "Clique aqui para abrir o cadastro do evento."
+        },
+        {
+          "kind": "campo",
+          "label": "Aceitar inscrições pelo link",
+          "text": "Ligue para criar o link de inscrição."
+        },
+        {
+          "kind": "botão",
+          "label": "Salvar",
+          "text": "Clique aqui para salvar."
+        }
+      ]
+    }
+  },
+  {
+    "id": "eventos#divulgar-o-link-de-inscricao",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Divulgar o link de inscrição",
+    "route": "/events",
+    "text": "No evento com inscrição pelo link, aparece o endereço com \"Copiar link\", \"Enviar pelo WhatsApp\" (com o texto pronto) e \"QR code\" (com \"Baixar imagem\" em alta resolução para imprimir). No celular, \"Compartilhar\" abre o menu do aparelho.",
+    "summary": "Copie o link, mande pelo WhatsApp ou baixe o QR code para o cartaz."
+  },
+  {
+    "id": "eventos#ingresso-com-qr-code",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Ingresso com QR code",
+    "route": "/events",
+    "text": "O ingresso é uma página com o QR code, os dias e o local. A pessoa recebe o link por e-mail e pode salvar a imagem do ingresso. O mesmo QR vale em todos os dias da inscrição. Na lista de inscritos, o menu da pessoa tem \"Ver ingresso\" e \"Enviar ingresso\".",
+    "summary": "Cada inscrição confirmada tem um ingresso com QR code."
+  },
+  {
+    "id": "eventos#chamada-do-evento",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Chamada do evento",
+    "route": "/events",
+    "text": "Na aba \"Dias\" do evento (ou pelo Calendário de turmas), abra o dia. Toque em cada inscrito que veio, ou use \"Todos vieram\". A chamada abre só no dia do evento ou depois. A presença em evento não conta na frequência das turmas.",
+    "summary": "Abra o dia do evento e marque quem veio.",
+    "guide": {
+      "route": "/events",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "evento cadastrado|eventos cadastrados",
+          "text": "Abra o evento."
+        },
+        {
+          "kind": "aba",
+          "label": "Dias",
+          "text": "Clique aqui para ver os dias do evento."
+        },
+        {
+          "kind": "lista",
+          "label": "Dias",
+          "text": "Clique no dia de hoje para abrir a chamada."
+        }
+      ]
+    }
+  },
+  {
+    "id": "eventos#ler-ingressos-na-entrada",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Ler ingressos na entrada",
+    "route": "/events",
+    "text": "No dia do evento, clique em \"Ler ingressos\" e aponte a câmera para o QR code. \"Pode entrar\" já marca a presença. Pagamento pendente, ingresso de outro dia ou já usado param a leitura e mostram o que fazer. Ingresso amassado? Use \"Digitar código\". Com o leitor aberto, a tela do celular não apaga.",
+    "summary": "Use a câmera do celular para conferir os ingressos na porta.",
+    "guide": {
+      "route": "/events",
+      "steps": [
+        {
+          "kind": "lista",
+          "label": "evento cadastrado|eventos cadastrados",
+          "text": "Abra o evento."
+        },
+        {
+          "kind": "aba",
+          "label": "Dias",
+          "text": "Clique aqui para ver os dias do evento."
+        },
+        {
+          "kind": "lista",
+          "label": "Dias",
+          "text": "Abra o dia de hoje."
+        },
+        {
+          "kind": "botão",
+          "label": "Ler ingressos",
+          "text": "Clique aqui e aponte a câmera para o QR code."
+        }
+      ]
+    }
+  },
+  {
+    "id": "eventos#entrada-sem-internet",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Entrada sem internet",
+    "route": "/events",
+    "text": "No dia do evento, com internet, clique em \"Preparar para usar sem internet\". A lista do dia fica no celular. Sem sinal, a leitura confere pela lista e guarda as entradas; quando a conexão volta, elas sobem sozinhas. Uma entrada lida em duas portas conta uma vez só.",
+    "summary": "Baixe a lista antes e leia os ingressos mesmo sem sinal."
+  },
+  {
+    "id": "eventos#financeiro-do-evento",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Financeiro do evento",
+    "route": "/events",
+    "text": "A aba \"Financeiro\" do evento mostra o recebido, o que falta receber, as saídas e o resultado, com as cobranças das inscrições e os lançamentos do evento. Use \"Nova saída\" para lançar cachê, passagem ou material. Tudo aparece também no [Financeiro](/finance) geral.",
+    "summary": "Veja o que entrou, o que falta receber e os gastos do evento."
+  },
+  {
+    "id": "eventos#cancelar-um-dia-ou-o-evento",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Cancelar um dia ou o evento",
+    "route": "/events",
+    "text": "Na aba \"Dias\", \"Cancelar dia\" vale para um dia que ainda não aconteceu. No menu do evento, \"Cancelar evento\" cancela os dias e as inscrições: as parcelas pagas ficam, as que vencem depois de hoje são canceladas. Evento já encerrado não pode ser cancelado.",
+    "summary": "Cancele um dia que ainda vai acontecer ou o evento inteiro."
+  },
+  {
+    "id": "eventos#certificado-de-participacao",
+    "article": "Eventos (seminários, aulões e workshops)",
+    "title": "Certificado de participação",
+    "route": "/events",
+    "text": "Recurso do Plano Profissional. Depois do último dia, quem teve presença ganha \"Certificado\" na lista de inscritos, e o menu do evento tem \"Certificados\" para baixar todos num PDF. A carga horária soma os dias da inscrição.",
+    "summary": "Emita o certificado de quem esteve presente depois do evento."
+  },
+  {
     "id": "evolucao-e-notas#trilha-de-evolucao",
     "article": "Evolução, graduação e notas",
     "title": "Trilha de evolução",

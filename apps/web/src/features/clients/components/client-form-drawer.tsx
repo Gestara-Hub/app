@@ -12,6 +12,8 @@ interface ClientFormDrawerProps {
   client?: Client;
   /** Abre ja com foco aqui ("Trocar plano" ou "Completar cadastro" da ficha). */
   initialFocus?: ClientFormFocus;
+  /** Cadastro novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 /**
@@ -24,6 +26,7 @@ export function ClientFormDrawer({
   onOpenChange,
   client,
   initialFocus,
+  initialName,
 }: ClientFormDrawerProps) {
   const isClasses = useModel() === "classes";
   const isEdit = Boolean(client);
@@ -52,6 +55,7 @@ export function ClientFormDrawer({
           key={`${client?.id ?? (open ? "open" : "closed")}-${initialFocus ?? ""}`}
           client={client}
           initialFocus={initialFocus}
+          initialName={client ? undefined : initialName}
           formId="client-form-drawer"
           onSuccess={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}

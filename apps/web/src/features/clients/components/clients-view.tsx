@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -19,11 +19,12 @@ import { InactivateClientDialog } from "./inactivate-client-dialog";
 import { StudentGraduationDialog } from "./student-graduation-dialog";
 import { StudentRecordsDialog } from "./student-records-dialog";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
+import { useOpenFromLink } from "@/hooks/use-open-from-link";
 
 export function ClientsView() {
   const isClasses = useModel() === "classes";
   const [inactivating, setInactivating] = useState<Client | null>(null);
-  const [drawerState, setDrawerState] = useState<{ open: boolean; client?: Client }>({ open: false });
+  const [drawerState, setDrawerState] = useState<{ open: boolean; client?: Client; initialName?: string }>({ open: false });
   // Dois modais: Graduação (raro) e Registros de aula (toda aula).
   const [graduationClient, setGraduationClient] = useState<Client | null>(null);
   const [recordsClient, setRecordsClient] = useState<Client | null>(null);
@@ -45,26 +46,8 @@ export function ClientsView() {
   const openCreate = () => setDrawerState({ open: true });
   const openEdit = (client: Client) => setDrawerState({ open: true, client });
 
-  // Atalho do icone do app (`/clients?new=1`, doc technical/10): abre o cadastro
-  // uma vez e tira o parametro, para voltar ou recarregar nao abrir de novo.
-  const newFromShortcut = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (newFromShortcut.current === null) {
-      const url = new URL(window.location.href);
-      newFromShortcut.current = url.searchParams.get("new") === "1";
-      if (newFromShortcut.current) {
-        url.searchParams.delete("new");
-        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-      }
-    }
-    if (!newFromShortcut.current || !canManage) return;
-    // Depois da hidratacao: a gaveta abre sobre a lista ja montada.
-    const timer = window.setTimeout(() => {
-      newFromShortcut.current = false;
-      setDrawerState({ open: true });
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [canManage]);
+  // Atalho do icone do app e "Cadastrar" da Ajuda (`/clients?new=1`).
+  useOpenFromLink("student", canManage, (prefill) => setDrawerState({ open: true, initialName: prefill?.name }));
 
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
   async function reactivate(client: Client) {
@@ -191,6 +174,7 @@ export function ClientsView() {
         open={drawerState.open}
         onOpenChange={(open) => !open && setDrawerState({ open: false })}
         client={drawerState.client}
+        initialName={drawerState.initialName}
       />
     </>
   );

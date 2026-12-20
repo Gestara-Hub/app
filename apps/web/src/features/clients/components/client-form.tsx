@@ -126,6 +126,8 @@ interface ClientFormProps {
    * (Completar cadastro).
    */
   initialFocus?: ClientFormFocus;
+  /** Cadastro novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 export type ClientFormFocus = "plan" | "phone" | "email" | "birthDate" | "cpf" | "guardians";
@@ -138,6 +140,7 @@ export function ClientForm({
   isPage = false,
   onDirtyChange,
   initialFocus,
+  initialName,
 }: ClientFormProps) {
   const isEdit = Boolean(client);
   const isClasses = useModel() === "classes";
@@ -186,7 +189,10 @@ export function ClientForm({
     resolver: zodResolver(clientFormSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: toDefaults(client, orgSettings, isClasses, areaBillingMode, canSellPackage),
+    defaultValues: {
+      ...toDefaults(client, orgSettings, isClasses, areaBillingMode, canSellPackage),
+      ...(!client && initialName ? { name: initialName } : {}),
+    },
   });
 
   const isDirty = form.formState.isDirty;

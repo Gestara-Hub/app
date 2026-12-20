@@ -77,6 +77,7 @@ import {
 } from "../modality-colors";
 import { CancelClassDrawer } from "./cancel-class-drawer";
 import { TurmaFormDrawer } from "./turma-form-drawer";
+import { useOpenFromLink } from "@/hooks/use-open-from-link";
 import { SetupCompleteDialog } from "./setup-complete-dialog";
 
 const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -694,6 +695,12 @@ export function TurmasView({
   const can = useCan();
   const canManage = can("classes:manage");
   const [createOpen, setCreateOpen] = useState(false);
+  const [createName, setCreateName] = useState<string | undefined>();
+  // "Cadastrar" da Ajuda (`/classes?new=1`): abre a turma nova com o nome.
+  useOpenFromLink("class", canManage, (prefill) => {
+    setCreateName(prefill?.name);
+    setCreateOpen(true);
+  });
   const [createdTurmaForEnroll, setCreatedTurmaForEnroll] = useState<ClassGroupView | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [deactivatingTurma, setDeactivatingTurma] = useState<ClassGroupView | null>(null);
@@ -809,7 +816,10 @@ export function TurmasView({
         </Button>
         {canManage ? (
           <Button
-            onClick={() => setCreateOpen(true)}
+            onClick={() => {
+              setCreateName(undefined);
+              setCreateOpen(true);
+            }}
             data-onboarding-cta="classes"
           >
             <Plus className="size-4" />
@@ -821,6 +831,7 @@ export function TurmasView({
       <TurmaFormDrawer
         open={createOpen}
         onOpenChange={setCreateOpen}
+        initialName={createName}
         onCreated={(created) => {
           const completes =
             typeof createCompletesSetup === "function" ? createCompletesSetup(created) : createCompletesSetup;

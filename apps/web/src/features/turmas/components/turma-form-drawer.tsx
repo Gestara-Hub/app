@@ -15,6 +15,8 @@ interface TurmaFormDrawerProps {
   /** Cobrança travada na edição: "Duplicar turma" abre a cópia. */
   onDuplicate?: (turma: ClassGroupView) => void;
   onCreated?: (created: ClassGroupView) => void;
+  /** Turma nova ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 /**
@@ -29,6 +31,7 @@ export function TurmaFormDrawer({
   template,
   onDuplicate,
   onCreated,
+  initialName,
 }: TurmaFormDrawerProps) {
   const team = useTeamWords();
   const isEdit = Boolean(turma);
@@ -47,6 +50,7 @@ export function TurmaFormDrawer({
           key={turma?.id ?? (template ? `copy-${template.id}` : open ? "open" : "closed")}
           turma={turma}
           template={template}
+          initialName={turma || template ? undefined : initialName}
           onDuplicate={turma && onDuplicate ? () => onDuplicate(turma) : undefined}
           formId="turma-form-drawer"
           onSuccess={(created) => {
