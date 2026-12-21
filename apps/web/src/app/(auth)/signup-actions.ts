@@ -1,5 +1,7 @@
 "use server";
 
+import { mergeOnlineSettings } from "@/services/onlinePayments/onlineSettingsKeys";
+
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "@/services/server/platformSwitches";
 import { requireTenant } from "@/services/server/tenant";
 import { isPlatformAdminUser } from "@/lib/security/platform-admin";
@@ -19,6 +21,7 @@ import { CLASSES_SEGMENT_PRESETS } from "@/lib/business-segment-presets";
 import { recordServerAudit, userActor } from "@/services/server/systemAudit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendSignupLinkEmail } from "@/lib/email/ses";
+import { disposableEmailError } from "@/lib/security/disposable-email";
 import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/security/rate-limit";
 import { SESSION_COOKIE, safeRedirectPath } from "@/lib/session";
 import { encodeSession, sessionCookieOptions } from "@/lib/session-cookie";
@@ -122,8 +125,8 @@ export async function requestSignupLink(input: {
   forceResend?: boolean;
 }): Promise<RequestSignupLinkResult> {
   return withErrorScope(async () => {
-    const trimmedName = input.name.trim();
-    const normalizedEmail = input.email.trim().toLowerCase();
+    const trimmedName = String(input?.name ?? "").trim();
+    const normalizedEmail = String(input?.email ?? "").trim().toLowerCase();
 
     if (!trimmedName || !normalizedEmail) {
       return { status: "error", message: "Informe seu nome e um e-mail válido." };
@@ -144,6 +147,15 @@ export async function requestSignupLink(input: {
         status: "error",
         message: "Muitas tentativas a partir desta conexão. Por favor, aguarde alguns minutos.",
       };
+    }
+
+    // E-mail temporario nao cria espaco (22/12/2026, lib/security/disposable-email).
+    const disposable = await disposableEmailError(normalizedEmail);
+    if (disposable) return { status: "error", message: disposable };
+    // E-mail de quem estava num espaco bloqueado por abuso (migracao 137) nao cria outro.
+    const { data: blockedForAbuse } = await createSupabaseAdminClient().rpc("email_blocked_for_abuse", { p_email: normalizedEmail });
+    if (blockedForAbuse === true) {
+      return { status: "error", message: "Não foi possível criar a conta com este e-mail. Fale com a gente pelo suporte." };
     }
 
     const allowedEmail = await checkRateLimit({
@@ -621,7 +633,7 @@ export async function signInWithPasswordAction(input: {
   from?: string;
 }): Promise<SignInWithPasswordResult> {
   return withErrorScope(async () => {
-    const normalizedEmail = input.email.trim().toLowerCase();
+    const normalizedEmail = String(input?.email ?? "").trim().toLowerCase();
     if (!normalizedEmail || !input.password) {
       return { ok: false, message: "Informe seu e-mail e sua senha." };
     }
@@ -736,17 +748,27 @@ export async function persistSetupToBackendAction(input: {
       const admin = createSupabaseAdminClient();
       const orgId = ctx.organizationId;
 
+      // Configuracoes: junta com o banco e a conta de recebimento fica como esta
+      // (so o servidor grava; revisao de seguranca de 21/12/2026).
+      const { data: current } = await admin.from("organizations").select("settings").eq("id", orgId).maybeSingle();
+      const currentSettings = (current?.settings as Record<string, unknown> | null) ?? {};
+      const sentSettings = (input.organization?.settings ?? {}) as Record<string, unknown>;
+      const online = mergeOnlineSettings(currentSettings.onlinePayments, sentSettings.onlinePayments);
+      const nextSettings: Record<string, unknown> = { ...currentSettings, ...sentSettings };
+      if (online) nextSettings.onlinePayments = online;
+      else delete nextSettings.onlinePayments;
+
       await admin
         .from("organizations")
         .update({
-          name: input.organization.name,
+          name: String(input.organization.name ?? "").trim().slice(0, 80) || "Meu espaço",
           segment: input.organization.segment,
-          model: input.organization.model,
+          model: "classes",
           class_segment: input.organization.classSegment ?? null,
           custom_segment_name: input.organization.customSegmentName ?? null,
           custom_segment_progression: input.organization.customSegmentProgression ?? null,
           custom_segment_billing: input.organization.customSegmentBilling ?? null,
-          settings: input.organization.settings ?? {},
+          settings: nextSettings,
         })
         .eq("id", orgId);
 

@@ -33,7 +33,9 @@ export async function confirmMinorConsentAction(
 ): Promise<{ success: boolean; error?: string }> {
   return withErrorScope(async () => {
     const headerList = await headers();
+    // Na Vercel o IP confiavel e o do cabecalho dela; o x-forwarded-for vem do pedido.
     const rawIp =
+      headerList.get("x-vercel-forwarded-for") ||
       headerList.get("x-forwarded-for") ||
       headerList.get("x-real-ip") ||
       "127.0.0.1";
@@ -44,6 +46,13 @@ export async function confirmMinorConsentAction(
     // ainda esta pendente (nao sobrescreve uma autorizacao dada) e texto com tamanho maximo.
     if (!(await checkRateLimit({ key: `minor_consent:${ipAddress}`, maxRequests: 10, windowSeconds: 3600 }))) {
       return { success: false, error: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
+    }
+    if (typeof input?.studentId !== "string" || input.studentId.length > 100) {
+      return { success: false, error: "Aluno não encontrado." };
+    }
+    const optionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
+    if (!optionalText(input.guardianName) || !optionalText(input.guardianPhone) || !optionalText(input.relationship)) {
+      return { success: false, error: "Confira os dados digitados." };
     }
     const tooLong = (value: string | undefined, max: number) => (value ?? "").trim().length > max;
     if (tooLong(input.guardianName, 120) || tooLong(input.guardianPhone, 20) || tooLong(input.relationship, 60)) {
@@ -63,6 +72,11 @@ export async function confirmMinorConsentAction(
     }
     if (student.minor_consent_status === "confirmed_whatsapp" || student.minor_consent_status === "confirmed_paper") {
       return { success: false, error: "A autorização deste aluno já está registrada." };
+    }
+    // So quem o espaco marcou como pendente (revisao de 21/12/2026): um id de
+    // aluno adulto nao vira "autorizado pelo responsavel".
+    if (student.minor_consent_status !== "pending") {
+      return { success: false, error: "Aluno não encontrado." };
     }
 
     const acceptedAt = new Date().toISOString();
@@ -113,7 +127,7 @@ export async function confirmMinorConsentAction(
         },
       })
       .eq("id", student.id)
-      .not("minor_consent_status", "in", "(confirmed_whatsapp,confirmed_paper)");
+      .eq("minor_consent_status", "pending");
 
     // Auditoria (07/12/2026): a autorizacao do responsavel aparece na Auditoria do espaco.
     await recordSystemAudit(adminClient, "system", {
@@ -156,7 +170,7 @@ export async function confirmPaperMinorConsentAction(
       .update({
         minor_consent_status: "confirmed_paper",
         minor_consent_at: acceptedAt,
-        minor_consent_by: guardianName || "Responsável (termo em papel)",
+        minor_consent_by: (typeof guardianName === "string" ? guardianName.trim().slice(0, 120) : "") || "Responsável (termo em papel)",
         minor_consent_evidence: {
           recordedByUserId: ctx.userId,
           recordedByUserName: currentUser?.name ?? "",
@@ -166,6 +180,8 @@ export async function confirmPaperMinorConsentAction(
       })
       .eq("id", studentId)
       .eq("organization_id", ctx.organizationId)
+      // Nao troca uma autorizacao dada pelo link do responsavel (revisao de 21/12/2026).
+      .neq("minor_consent_status", "confirmed_whatsapp")
       .select("id, name");
 
     if (error || !updated || updated.length === 0) return { success: false, error: "Aluno não encontrado." };

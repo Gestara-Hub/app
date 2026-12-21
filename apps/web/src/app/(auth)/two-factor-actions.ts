@@ -11,7 +11,7 @@ import { currentSessionId, markSessionVerified, secondFactorInfo, secondFactorSt
 import { isGoogleOnlyAccount, lastUsedLabel, maskEmail, normalizeRecoveryCode } from "@/lib/security/two-factor-rules";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { recordAuditLogInDb } from "@/services/audit/auditLogBackend";
+import { recordServerAuditLog } from "@/services/audit/auditLogWriter";
 import {
   disableTwoFactor,
   discardEmailCode,
@@ -118,7 +118,7 @@ async function userAgent(): Promise<string | null> {
 
 /** Evento de seguranca na auditoria (so o dono ve, como os de usuario dono). */
 async function auditSecurity(current: UserView, predicate: string): Promise<void> {
-  await recordAuditLogInDb({
+  await recordServerAuditLog({
     action: "updated",
     target: { type: "user", id: current.id, label: current.name, profile: current.profile },
     predicate,
@@ -165,7 +165,7 @@ export async function verifyTwoFactorSignInAction(input: {
   from?: string;
 }): Promise<SignInSessionResult> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     if (input.method === "recovery") {
       if (!normalizeRecoveryCode(code)) return { ok: false, message: "Digite o código de recuperação (8 letras e números)." };
     } else if (!CODE_RE.test(code)) {
@@ -331,7 +331,7 @@ export async function startTotpEnrollmentAction(): Promise<TotpEnrollment> {
 /** Confirma o cadastro com o primeiro codigo do app: a partir dai o login pede o codigo. */
 export async function confirmTotpEnrollmentAction(input: { factorId: string; code: string }): Promise<EnableResult> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     if (!CODE_RE.test(code)) return { ok: false, message: "Digite os 6 números do aplicativo." };
     const session = await sessionToChange();
     if (!session) return { ok: false, message: SESSION_EXPIRED };
@@ -361,7 +361,7 @@ export async function sendSecurityEmailCodeAction(input: { purpose: "enable" | "
 /** Liga o codigo por e-mail com o codigo recebido. Esta sessao ja conta como verificada. */
 export async function enableEmailTwoFactorAction(input: { code: string }): Promise<EnableResult> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     if (!CODE_RE.test(code)) return { ok: false, message: "Digite os 6 números do e-mail." };
     const session = await sessionToChange();
     if (!session || isGoogleOnly(session.user)) return { ok: false, message: SESSION_EXPIRED };
@@ -390,7 +390,7 @@ export async function enableEmailTwoFactorAction(input: { code: string }): Promi
  */
 export async function disableTwoFactorAction(input: { code: string; method: "app" | "email" | "recovery" }): Promise<ActionResult> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     if (input.method === "recovery") {
       if (!normalizeRecoveryCode(code)) return { ok: false, message: "Digite o código de recuperação (8 letras e números)." };
     } else if (!CODE_RE.test(code)) {
@@ -437,7 +437,7 @@ export async function disableTwoFactorAction(input: { code: string; method: "app
  */
 export async function removeTwoFactorMethodAction(input: { method: "app" | "email"; code: string }): Promise<ActionResult> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     const keepsApp = input.method === "email";
     if (!CODE_RE.test(code)) return { ok: false, message: keepsApp ? "Digite os 6 números do aplicativo." : "Digite os 6 números do e-mail." };
     const session = await sessionToChange();
@@ -480,7 +480,7 @@ export async function regenerateRecoveryCodesAction(input: {
   method: "app" | "email";
 }): Promise<{ ok: true; recoveryCodes: string[] } | { ok: false; message: string }> {
   return withErrorScope(async () => {
-    const code = input.code.replace(/\s/g, "");
+    const code = String(input?.code ?? "").replace(/\s/g, "");
     if (!CODE_RE.test(code)) {
       return { ok: false, message: input.method === "app" ? "Digite os 6 números do aplicativo." : "Digite os 6 números do e-mail." };
     }

@@ -212,7 +212,8 @@ export async function sendSupportMessageAction(input: {
   return runAction(async () => {
     const c = await caller();
     // CPF, CNPJ, e-mail, telefone e cartao nunca ficam guardados (a equipe ve a conversa inteira).
-    const message = maskSensitive(input.message.trim());
+    // Chamada montada a mao pode vir sem texto: recusa como campo vazio, sem quebrar.
+    const message = maskSensitive(typeof input?.message === "string" ? input.message.trim() : "");
     if (!message.trim()) throw validationError([{ field: "message", message: "Escreva a mensagem." }]);
     if (message.length > MAX_MESSAGE) throw validationError([{ field: "message", message: `Use no máximo ${MAX_MESSAGE} caracteres.` }]);
     if (!(await checkRateLimit({ key: `support:${c.userId}`, maxRequests: 12, windowSeconds: 60 }))) {

@@ -34,6 +34,9 @@ export async function onRequestError(
 ): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { reportError } = await import("./lib/log");
+  // Sessao vencida ou sem permissao: o servidor recusou como devia, nao e erro.
+  const { isDeniedRequest } = await import("./lib/log/denied-request");
+  if (isDeniedRequest(error)) return;
   // Conteudo de acao montado a mao por robo, sem login: o React recusou, nao e
   // defeito nosso. Vira um aviso numa linha so, com o contador de tentativas.
   const payload = await import("./lib/log/rejected-action-payload");
