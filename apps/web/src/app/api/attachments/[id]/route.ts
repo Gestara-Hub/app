@@ -8,6 +8,7 @@ import { downloadAttachmentFromStorage } from "@/services/attachments/attachment
 import { logError } from "@/lib/log";
 import { isApiError } from "@gestarahub/contracts";
 import { requireTenant } from "@/services/server/tenant";
+import { can } from "@/lib/permissions";
 import { attachmentIsUsed, removeAttachments } from "@/services/attachments/attachmentsCleanup";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -51,6 +52,16 @@ export async function GET(
       return NextResponse.json({ message: "Anexo não encontrado." }, { status: 404 });
     }
 
+    // Comprovantes e anexos de lancamento: so quem ve cobrancas ou o financeiro
+    // (22/12/2026). Quem nao ve (professor) abre so a arte do certificado.
+    const ctx = await requireTenant();
+    if (ctx.organizationId !== session.organizationId) {
+      return NextResponse.json({ message: "Anexo não encontrado." }, { status: 404 });
+    }
+    if (!can(ctx.profile, "billing:view") && !can(ctx.profile, "finance:view") && !(await isCertificateArt(ctx.organizationId, id))) {
+      return NextResponse.json({ message: "Anexo não encontrado." }, { status: 404 });
+    }
+
     const downloaded = await downloadAttachmentFromStorage(record.storagePath);
     if (!downloaded) {
       return NextResponse.json({ message: "Arquivo não encontrado no storage." }, { status: 404 });
@@ -61,11 +72,17 @@ export async function GET(
     const headers = new Headers();
     headers.set("Content-Type", inline ? declared : "application/octet-stream");
     headers.set("Content-Length", String(downloaded.blob.size));
+    // Nome com acento no formato certo (RFC 6266), e um nome simples para navegador antigo.
+    const asciiName = record.name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
     headers.set(
       "Content-Disposition",
-      `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(record.name)}"`,
+      `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(record.name)}`,
     );
     headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Cross-Origin-Resource-Policy", "same-origin");
+    // Imagem aberta isolada: nada roda nem le a sessao. O PDF fica de fora:
+    // com "sandbox" o leitor de PDF do Chrome nao abre o arquivo.
+    if (declared.startsWith("image/")) headers.set("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'");
     headers.set("Cache-Control", "private, max-age=3600");
 
     return new Response(downloaded.blob, {
@@ -73,6 +90,7 @@ export async function GET(
       headers,
     });
   } catch (error) {
+    if (isApiError(error)) return NextResponse.json({ message: error.message }, { status: error.httpStatus ?? 403 });
     logError("[GET /api/attachments/:id] Erro:", error);
     return NextResponse.json(
       { message: "Erro ao carregar arquivo." },
@@ -119,4 +137,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     logError("[DELETE /api/attachments/:id] Erro:", error);
     return NextResponse.json({ message: "Erro ao tirar o arquivo." }, { status: 500 });
   }
+}
+
+/** Arquivo usado na arte do certificado (logo ou fundo), do espaco ou de uma modalidade. */
+async function isCertificateArt(organizationId: string, attachmentId: string): Promise<boolean> {
+  const admin = createSupabaseAdminClient();
+  const [{ data: org }, { data: categories }] = await Promise.all([
+    admin.from("organizations").select("settings").eq("id", organizationId).maybeSingle(),
+    admin.from("categories").select("*").eq("organization_id", organizationId),
+  ]);
+  const quoted = JSON.stringify(attachmentId);
+  return JSON.stringify(org?.settings ?? {}).includes(quoted) || JSON.stringify(categories ?? []).includes(quoted);
 }

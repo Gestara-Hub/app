@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ENTRY_ATTACHMENT_RULES,
+  contentMatchesType,
   RECEIPT_FILE_RULES,
   fileIssue,
   fileTypeLabel,
@@ -215,5 +216,25 @@ describe("uploadsSchema (arquivo sobe ao ser escolhido)", () => {
     const big: UploadItem = { key: "x", file: makeFile("x.png", "image/png", RECEIPT_FILE_RULES.maxSizeBytes + 1), status: "error" };
     expect(messages(uploadsSchema(RECEIPT_FILE_RULES).safeParse([big]))[0]).toMatch(/^Remova “x.png”/);
     expect(uploadedAttachments([item("error"), item("uploading")])).toEqual([]);
+  });
+});
+
+describe("conteúdo confere com o tipo declarado", () => {
+  const bytes = (...values: (number | string)[]) =>
+    new Uint8Array(values.flatMap((v) => (typeof v === "string" ? [...v].map((c) => c.charCodeAt(0)) : [v])));
+
+  it("aceita as assinaturas de JPG, PNG, GIF, WebP e PDF", () => {
+    expect(contentMatchesType(bytes(0xff, 0xd8, 0xff, 0xe0), "image/jpeg")).toBe(true);
+    expect(contentMatchesType(bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a), "image/png")).toBe(true);
+    expect(contentMatchesType(bytes("GIF89a"), "image/gif")).toBe(true);
+    expect(contentMatchesType(bytes("RIFF", 0, 0, 0, 0, "WEBP"), "image/webp")).toBe(true);
+    expect(contentMatchesType(bytes("%PDF-1.7"), "application/pdf")).toBe(true);
+  });
+
+  it("recusa conteúdo trocado, curto ou de tipo fora da lista", () => {
+    expect(contentMatchesType(bytes("<svg>"), "image/png")).toBe(false);
+    expect(contentMatchesType(bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a), "image/gif")).toBe(false);
+    expect(contentMatchesType(bytes(0xff), "image/jpeg")).toBe(false);
+    expect(contentMatchesType(bytes("<svg>"), "image/svg+xml")).toBe(false);
   });
 });
