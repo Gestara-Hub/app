@@ -2079,6 +2079,16 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "timestamptz",
         "nullable": true,
         "hasDefault": false
+      },
+      "abuse_blocked_at": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "abuse_purge_after": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },
