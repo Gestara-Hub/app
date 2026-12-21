@@ -554,3 +554,16 @@ Tela própria no menu, em Operação ("Textos prontos", `/ready-texts`, para que
 - **Variáveis:** `{nome}` e `{espaço}` (ou `{espaco}`) valem nos dois tipos. A resposta do suporte passou a trocá-las no envio; antes a documentação dizia que trocava, mas o texto saía com as chaves.
 - **Banco (migração 127):** `platform.support_macros` ganha `kind` (`support_reply` ou `team_message`), `subject`, `is_default` e `default_key` (único, para a migração não duplicar padrões).
 - **Testes:** o teste de banco do Suporte cobre criar, editar, duplicar, excluir e a trava dos padrões, mas não rodou (os testes de banco do painel mandam e-mail de verdade); as mesmas consultas foram conferidas no banco local com o papel `platform_app`. A tela não foi aberta (pede o segundo fator).
+
+## 25. Bloquear e excluir por abuso (22/12/2026)
+
+Veio das contas de e-mail temporário de 21/12/2026, que criaram espaços só para testar o servidor. Fica em **Espaço → Dados e LGPD → Acesso ao espaço**, só para o proprietário do painel (`lgpd:manage`), sempre com motivo e confirmação.
+
+- **"Inativar" continua** para a pausa comum (o cliente pediu, não pagou): quem está logado é recusado na próxima ação e nada mais muda.
+- **"Bloquear por abuso"** (`platform.block_space_for_abuse`): inativa o espaço, marca `abuse_blocked_at`, encerra as sessões, os aparelhos lembrados e as provas do segundo fator de todos do espaço, cancela os convites em aberto e registra nas duas auditorias (`space.block_abuse`). O cadastro do app recusa espaço novo com o e-mail dessas pessoas (`public.email_blocked_for_abuse`, em `requestSignupLink`), com uma mensagem neutra que manda falar com o suporte.
+- **"Agendar exclusão"** (`platform.schedule_abuse_purge`): só para espaço bloqueado; marca `abuse_purge_after` para daqui a 7 dias, prazo para guardar a Auditoria como prova. O dono não consegue desfazer (o espaço segue inativo).
+- **"Excluir de vez"** aparece depois dos 7 dias e usa `platform.purge_abusive_space`, que passa o espaço para a exclusão agendada vencida e chama o mesmo `platform.purge_space` do pedido do dono (mesmas tabelas, arquivos e logins). O cartão de exclusões do Início conta também essas.
+- **"Reativar"** desfaz tudo: tira a marca de abuso e a data da exclusão (`platform.set_space_status`).
+- **Na tela:** o Resumo mostra o cartão "Bloqueado por abuso" com a data da exclusão.
+- **Limite:** depois da exclusão de vez as linhas de `users` saem, e a trava do e-mail no cadastro acaba junto; o que sobra é a lista de e-mail temporário (doc `technical/21` §3).
+- **Banco:** migração 137. **Testes:** `spaces/[id]/abuse.db.test.ts` (bloquear, convites, e-mail barrado, 7 dias, exclusão, reativar, suporte sem permissão).
