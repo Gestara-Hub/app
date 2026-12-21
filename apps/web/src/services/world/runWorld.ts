@@ -2,7 +2,7 @@ import type { AuditActor, CertificateTemplate } from "@gestarahub/contracts";
 import { apiError, forbiddenError } from "@gestarahub/core/api-error";
 import type { TenantWorld } from "./types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { TenantContext } from "../server/tenant";
+import { termsRequired, type TenantContext } from "../server/tenant";
 import { after } from "next/server";
 import type { WorldEffect } from "./effects";
 // Registra quem entrega as mensagens "Na fila" (efeito depois da gravacao).
@@ -628,6 +628,8 @@ async function runLoaded<T>(
   const ran = performance.now();
   const { buckets, ...changes } = diffWorld(ctx, world);
   if (changes.upserts.length > 0 || changes.deletes.length > 0) {
+    // Gravacao pela rota de leituras (/api/svc) sem o aceite dos Termos (22/12/2026).
+    if (ctx.termsAccepted === false) throw termsRequired();
     try {
       const applied = await applyChanges(ctx, changes, world, buckets);
       if (worldCacheEnabled()) advanceCachedWorld(ctx, changes, applied);

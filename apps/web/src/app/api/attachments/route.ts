@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/session";
 import { decodeSession } from "@/lib/session-cookie";
+import { requireTenant, termsRequired } from "@/services/server/tenant";
 import { saveAttachmentInStorage } from "@/services/attachments/attachmentsBackend";
 import { isApiError, type FileAttachment } from "@gestarahub/contracts";
 import { logError } from "@/lib/log";
@@ -18,6 +19,12 @@ export async function POST(req: NextRequest) {
     if (!session?.organizationId) {
       return NextResponse.json({ message: "Não autorizado." }, { status: 401 });
     }
+    // Sessao conferida no banco (2FA, espaco ativo) e Termos aceitos (22/12/2026).
+    const ctx = await requireTenant();
+    if (ctx.organizationId !== session.organizationId) {
+      return NextResponse.json({ message: "Não autorizado." }, { status: 401 });
+    }
+    if (!ctx.termsAccepted) throw termsRequired();
 
     // Um arquivo por requisicao, ate 4 MB (o navegador ja manda assim). Corpo
     // maior que isso nem e lido.

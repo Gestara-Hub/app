@@ -34,6 +34,8 @@ Nada foi publicado nem commitado. Migrações novas: **135** e **136**, só no b
 | Qualquer pessoa da equipe gravava eventos inventados na Auditoria, inclusive marcados como de segurança | Ação e tipo do alvo só da lista do contrato, mudanças com tamanho limitado, 300 eventos por pessoa a cada 10 minutos e sem a marca de segurança. O servidor grava pela `recordServerAuditLog` | `audit/auditLogBackend.ts`, `audit/auditLogWriter.ts` |
 | Professor via e-mail, telefone e endereço da equipe | Sem `team:view`, a lista e a ficha vêm só com o nome | `catalog/teamActions.ts` (`visibleTo`) |
 
+| Termos de uso exigidos só na tela: as contas de e-mail temporário criaram alunos e enviaram arquivos sem aceitar (a modal esconde a tela, mas as actions respondiam) | Visto em 22/12/2026. `requireTenant` lê `terms_accepted_at` e `terms_version`: sem o aceite da versão em vigor, toda server action é recusada ("Aceite os Termos de uso para continuar."), a gravação pela rota de leituras `/api/svc` também (`runInWorld`) e o envio de arquivo. As leituras da tela por trás da modal seguem; ao aceitar, a tela busca tudo de novo. Teste: `server/__tests__/termsRequired.db.test.ts` | `server/tenant.ts`, `world/runWorld.ts`, `api/attachments/route.ts` |
+
 Corrigidos antes, no mesmo dia: dono se inativando ou o último dono rebaixado, anexo com tipo trocado, mensagem de suporte vazia e erro 401/403 contado como erro do sistema.
 
 ## 2. Testes
