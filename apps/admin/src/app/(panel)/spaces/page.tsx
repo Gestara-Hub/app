@@ -133,6 +133,11 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
                         Excluído
                       </Badge>
                     ) : null}
+                    {row.ownerEmailDisposable ? (
+                      <Badge variant="outline" className="border-destructive/40 font-normal text-destructive" title="O dono se cadastrou com e-mail temporário">
+                        E-mail temporário
+                      </Badge>
+                    ) : null}
                     {row.errors24h > 0 ? (
                       <Link href={`/spaces/${row.id}?tab=saude`} title="Ver os erros deste espaço">
                         <Badge variant="outline" className="border-destructive/40 font-normal text-destructive hover:bg-destructive/10">

@@ -5,10 +5,12 @@ import { ExportDrawer } from "./export-drawer";
 import {
   ChangeUserAccessEmailForm,
   FinishSpacePurgeForm,
+  BlockSpaceForAbuseForm,
   InactivateSpaceForm,
   PurgeSpaceForm,
   ReactivateSpaceForm,
   ResetUserTwoFactorForm,
+  ScheduleAbusePurgeForm,
 } from "./plan-forms";
 
 /** Aba "Dados e LGPD": exportar os dados do espaco e inativar/reativar (so o proprietario chega aqui). */
@@ -17,7 +19,13 @@ const PROFILE_LABEL: Record<string, string> = { owner: "Proprietário", manager:
 export async function DataTab({
   space,
 }: {
-  space: { id: string; name: string; status: string; deletion: { due: boolean } | null };
+  space: {
+    id: string;
+    name: string;
+    status: string;
+    deletion: { due: boolean } | null;
+    abuse: { purgeAfter: Date | null; due: boolean } | null;
+  };
 }) {
   // Excluido de vez: so "Terminar a exclusao" (arquivos e logins que ficaram).
   if (space.status === "deleted") {
@@ -30,7 +38,7 @@ export async function DataTab({
       </section>
     );
   }
-  const purgeDue = Boolean(space.deletion?.due);
+  const purgeDue = Boolean(space.deletion?.due) || Boolean(space.abuse?.due);
   // Exclusao agendada pelo dono: reativar desfaz o pedido (migracao 123).
   const inactive = space.status === "inactive" || space.status === "deletion_scheduled";
   const spaceUsers = await listSpaceUsers(space.id);
@@ -68,7 +76,10 @@ export async function DataTab({
         <SectionHeading title="Acesso ao espaço" />
         <ListContainer>
           {inactive ? <ReactivateSpaceForm spaceId={space.id} /> : <InactivateSpaceForm spaceId={space.id} />}
-          {purgeDue ? <PurgeSpaceForm spaceId={space.id} spaceName={space.name} /> : null}
+          {/* Abuso (22/12/2026): bloquear, depois agendar a exclusao de 7 dias, depois "Excluir de vez". */}
+          {!space.abuse ? <BlockSpaceForAbuseForm spaceId={space.id} /> : null}
+          {space.abuse && !space.abuse.purgeAfter ? <ScheduleAbusePurgeForm spaceId={space.id} /> : null}
+          {purgeDue ? <PurgeSpaceForm spaceId={space.id} spaceName={space.name} abuse={Boolean(space.abuse?.due)} /> : null}
         </ListContainer>
       </section>
     </div>

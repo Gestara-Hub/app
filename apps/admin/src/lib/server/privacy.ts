@@ -172,6 +172,26 @@ export async function setSpaceStatus(input: { organizationId: string; status: "a
   );
 }
 
+/** Bloqueia por abuso (migracao 137): inativa, tira todos dos aparelhos e barra o e-mail no cadastro. Devolve quantos logins sairam. */
+export async function blockSpaceForAbuse(input: { organizationId: string; reason: string; admin: { id: string; name: string } }): Promise<number> {
+  const { ip, userAgent } = await requestInfo();
+  return call(async () => {
+    const [row] = await sql()<{ n: number }[]>`
+      select platform.block_space_for_abuse(${input.organizationId}, ${input.reason}, ${input.admin.id}, ${input.admin.name}, ${ip}, ${userAgent}) as n`;
+    return Number(row?.n ?? 0);
+  });
+}
+
+/** Agenda a exclusao de vez de um espaco bloqueado por abuso para daqui a 7 dias. */
+export async function scheduleAbusePurge(input: { organizationId: string; reason: string; admin: { id: string; name: string } }): Promise<Date> {
+  const { ip, userAgent } = await requestInfo();
+  return call(async () => {
+    const [row] = await sql()<{ after: Date }[]>`
+      select platform.schedule_abuse_purge(${input.organizationId}, ${input.reason}, ${input.admin.id}, ${input.admin.name}, ${ip}, ${userAgent}) as after`;
+    return row.after;
+  });
+}
+
 export async function exportSpace(input: { organizationId: string; reason: string; admin: { id: string; name: string } }): Promise<unknown> {
   const { ip, userAgent } = await requestInfo();
   return call(async () => {
@@ -199,12 +219,13 @@ export async function setGatewayClosure(input: {
 }
 
 /** Pedidos de encerramento da conta de recebimento esperando a equipe. */
-/** Exclusoes agendadas pelo dono e quantas ja passaram dos 30 dias (prontas para "Excluir de vez"). */
+/** Exclusoes agendadas (pelo dono ou por abuso) e quantas ja passaram do prazo (prontas para "Excluir de vez"). */
 export async function spaceDeletionCounts(): Promise<{ scheduled: number; due: number }> {
   const [row] = await sql()<{ scheduled: number; due: number }[]>`
     select count(*)::int as scheduled,
-           count(*) filter (where deletion_purge_after <= now())::int as due
-      from public.organizations where status = 'deletion_scheduled'`;
+           count(*) filter (where deletion_purge_after <= now() or abuse_purge_after <= now())::int as due
+      from public.organizations
+     where status = 'deletion_scheduled' or (abuse_blocked_at is not null and abuse_purge_after is not null and status <> 'deleted')`;
   return { scheduled: row.scheduled, due: row.due };
 }
 

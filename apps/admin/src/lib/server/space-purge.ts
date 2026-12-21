@@ -22,14 +22,24 @@ export interface SpacePurgeResult {
   failures: string[];
 }
 
-export async function purgeSpace(input: { organizationId: string; reason: string; admin: { id: string; name: string } }): Promise<SpacePurgeResult> {
+export async function purgeSpace(input: {
+  organizationId: string;
+  reason: string;
+  admin: { id: string; name: string };
+  /** Bloqueado por abuso: os 7 dias da equipe no lugar dos 30 do dono (migracao 137). */
+  abuse?: boolean;
+}): Promise<SpacePurgeResult> {
   // Sem a chave de servico, os arquivos e logins ficariam: nem comeca.
   if (!inviteEnabled()) throw new AuthAdminUnavailable();
   const { ip, userAgent } = await requestInfo();
   let counts: Record<string, number>;
   try {
-    const [row] = await sql()<{ counts: Record<string, number> }[]>`
-      select platform.purge_space(${input.organizationId}, ${input.reason}, ${input.admin.id}, ${input.admin.name}, ${ip}, ${userAgent}) as counts`;
+    const { organizationId: org, reason, admin } = input;
+    const [row] = input.abuse
+      ? await sql()<{ counts: Record<string, number> }[]>`
+          select platform.purge_abusive_space(${org}, ${reason}, ${admin.id}, ${admin.name}, ${ip}, ${userAgent}) as counts`
+      : await sql()<{ counts: Record<string, number> }[]>`
+          select platform.purge_space(${org}, ${reason}, ${admin.id}, ${admin.name}, ${ip}, ${userAgent}) as counts`;
     counts = row.counts;
   } catch (error) {
     const pg = error as { code?: string; message?: string };

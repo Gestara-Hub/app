@@ -1,4 +1,5 @@
 import "server-only";
+import { isDisposableEmail } from "./disposable-email";
 import { sql } from "./db";
 import { escapeLike as escapeLikeText, normalizeSearch } from "../list-filters";
 import { pageInfo } from "../pagination";
@@ -55,6 +56,8 @@ export interface SpaceRow {
   lastSignInAt: Date | null;
   gatewayStatus: string | null;
   errors24h: number;
+  /** Dono com e-mail temporario (lista do app, 22/12/2026). */
+  ownerEmailDisposable: boolean;
 }
 
 type DbRow = {
@@ -67,6 +70,7 @@ type DbRow = {
   subscription: SubscriptionJson | null;
   created_at: Date;
   owner_name: string | null;
+  owner_email: string | null;
   students_active: number | null;
   classes_active: number | null;
   users_active: number | null;
@@ -91,6 +95,7 @@ const toSpace = (r: DbRow): SpaceRow => ({
   lastSignInAt: r.last_sign_in_at,
   gatewayStatus: r.gateway_status,
   errors24h: r.errors_24h,
+  ownerEmailDisposable: isDisposableEmail(r.owner_email),
 });
 
 
@@ -107,7 +112,7 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
     return sql()<(DbRow & { total: number })[]>`
     select *, count(*) over()::int as total from (
       select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at,
-             w.owner_name, s.students_active, s.classes_active, s.users_active, a.last_sign_in_at, o.gateway_status,
+             w.owner_name, w.owner_email, s.students_active, s.classes_active, s.users_active, a.last_sign_in_at, o.gateway_status,
              o.settings #>> '{onlinePayments,closure,status}' as closure_status,
              (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h
         from public.organizations o
@@ -181,6 +186,8 @@ export interface SpaceDetail extends SpaceRow {
   gatewayFeesSyncedAt: Date | null;
   /** Exclusao agendada pelo dono (Zona de perigo, doc product/24 §8.3). */
   deletion: { requestedAt: Date | null; purgeAfter: Date | null; requestedByName: string | null; due: boolean } | null;
+  /** Bloqueado por abuso pela equipe (migracao 137): exclusao de vez depois de `purgeAfter`. */
+  abuse: { blockedAt: Date; purgeAfter: Date | null; due: boolean } | null;
   online: { paidCount: number; paidCents: number; awaitingCount: number; lostCount: number; platformFeeCents: number };
 }
 
@@ -203,6 +210,8 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
       deletion_requested_at: Date | null;
       deletion_purge_after: Date | null;
       deletion_requested_by: { name?: string } | null;
+      abuse_blocked_at: Date | null;
+      abuse_purge_after: Date | null;
       paid_count: number | null;
       paid_cents: string | null;
       awaiting_count: number | null;
@@ -212,7 +221,7 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
   >`
     select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at, o.segment, o.settings,
            o.gateway_provider, o.gateway_status, o.gateway_fees_synced_at,
-           o.deletion_requested_at, o.deletion_purge_after, o.deletion_requested_by,
+           o.deletion_requested_at, o.deletion_purge_after, o.deletion_requested_by, o.abuse_blocked_at, o.abuse_purge_after,
            w.owner_name, w.owner_email, w.owner_user_id, w.terms_accepted_at, w.terms_version,
            s.students_active, s.students_total, s.classes_active, s.teachers_active, s.users_active, s.charges_open, s.charges_open_cents, s.last_attendance_at,
            a.last_sign_in_at,
@@ -250,6 +259,13 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
             due: Boolean(row.deletion_purge_after && row.deletion_purge_after.getTime() <= Date.now()),
           }
         : null,
+    abuse: row.abuse_blocked_at
+      ? {
+          blockedAt: row.abuse_blocked_at,
+          purgeAfter: row.abuse_purge_after,
+          due: Boolean(row.abuse_purge_after && row.abuse_purge_after.getTime() <= Date.now()),
+        }
+      : null,
     online: {
       paidCount: row.paid_count ?? 0,
       paidCents: Number(row.paid_cents ?? 0),

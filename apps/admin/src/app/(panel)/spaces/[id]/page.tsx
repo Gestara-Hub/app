@@ -121,6 +121,18 @@ function Summary({ space }: { space: Space }) {
   const timeZone = (space.settings as { timeZone?: string } | null)?.timeZone;
   return (
     <div className="space-y-4">
+      {space.abuse ? (
+        <FactCard
+          title="Bloqueado por abuso"
+          description="Ninguém do espaço entra e o e-mail dessas pessoas não cria outro espaço. Agendar a exclusão, Excluir de vez ou Reativar ficam em Dados e LGPD."
+        >
+          <Fact label="Bloqueado" value={<RelativeTime date={space.abuse.blockedAt} />} />
+          <Fact
+            label="Excluir de vez a partir de"
+            value={space.abuse.purgeAfter ? <RelativeTime date={space.abuse.purgeAfter} /> : "Exclusão não agendada"}
+          />
+        </FactCard>
+      ) : null}
       {space.deletion ? (
         <FactCard
           title="Exclusão agendada pelo dono"
@@ -140,7 +152,21 @@ function Summary({ space }: { space: Space }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <FactCard title="Quem é" description="Contato do dono, para falar com o cliente. Nenhum dado de aluno.">
           <Fact label="Dono" value={space.ownerName ?? "Sem dono ativo"} />
-          <Fact label="E-mail do dono" value={space.ownerEmail ?? "—"} />
+          <Fact
+            label="E-mail do dono"
+            value={
+              space.ownerEmailDisposable ? (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  {space.ownerEmail}
+                  <Badge variant="outline" className="border-destructive/40 font-normal text-destructive">
+                    E-mail temporário
+                  </Badge>
+                </span>
+              ) : (
+                (space.ownerEmail ?? "—")
+              )
+            }
+          />
           <Fact label="Criado" value={<RelativeTime date={space.createdAt} />} />
           <Fact label="Fuso" value={timeZone ?? "Padrão (Brasília)"} />
           <Fact label="Termos de uso" value={space.termsAcceptedAt ? <>{space.termsVersion ?? ""} · aceitos <RelativeTime date={space.termsAcceptedAt} /></> : "Ainda não aceitos"} />
