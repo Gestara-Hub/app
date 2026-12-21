@@ -179,6 +179,26 @@ function nextDay(date: string): string {
  * banco: mes, situacao e forma, com paginacao e os totais do filtro. Le com o
  * cliente do usuario (RLS da organizacao), nao com a chave de servico.
  */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const METHODS = new Set(["all", "pix", "card", "boleto", "transfer"]);
+
+/** Pedido montado a mao (revisao de 21/12/2026): tipos e limites antes de ir ao banco. */
+function sanitizeReceiptsQuery(query: SubaccountReceiptsQuery): SubaccountReceiptsQuery {
+  const q = (query ?? {}) as Partial<SubaccountReceiptsQuery>;
+  const int = (value: unknown, min: number, max: number, fallback: number) =>
+    Number.isSafeInteger(value) ? Math.min(Math.max(value as number, min), max) : fallback;
+  return {
+    organizationId: String(q.organizationId ?? ""),
+    from: typeof q.from === "string" && DAY.test(q.from) ? q.from : undefined,
+    to: typeof q.to === "string" && DAY.test(q.to) ? q.to : undefined,
+    status: typeof q.status === "string" && q.status in STATUS_FILTER_VALUES ? q.status : "open",
+    method: typeof q.method === "string" && METHODS.has(q.method) ? q.method : "all",
+    search: typeof q.search === "string" ? q.search : undefined,
+    page: int(q.page, 1, 10_000, 1),
+    pageSize: int(q.pageSize, 1, 100, 20),
+  };
+}
+
 export async function listSubaccountReceiptsAction(
   query: SubaccountReceiptsQuery,
 ): Promise<SubaccountReceiptsPage> {
@@ -186,7 +206,11 @@ export async function listSubaccountReceiptsAction(
     const client = await getClientForTenant();
     // O espaco vem da sessao, nao do pedido (revisao geral de 31/10/2026, achado S9).
     const { requireTenant } = await import("../server/tenant");
-    const organizationId = (await requireTenant()).organizationId;
+    const ctx = await requireTenant();
+    // Valores recebidos: so quem ve o financeiro, como a tela (revisao de 21/12/2026).
+    ctx.require("finance:view");
+    const organizationId = ctx.organizationId;
+    query = sanitizeReceiptsQuery(query);
     // Vencidas pela validade: ja aparecem como vencidas na leitura; gravar e tirar
     // do Asaas fica para depois da resposta (a rotina de hora em hora tambem faz).
     await afterResponse("Expirar códigos vencidos", () => expireDueOnlinePayments(organizationId));

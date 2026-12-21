@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { forbiddenError, notFoundError } from "@gestarahub/core/api-error";
 import { dateInSpace } from "@gestarahub/core/date";
 import { cancelGatewayPayment, expireDueOnlinePayments, subaccountKeyOf } from "./gateway";
-import { notAfterAsaasToday, receiveInCash } from "@/lib/asaas";
+import { AsaasApiError, getPayment, getPixQrCode, notAfterAsaasToday, receiveInCash } from "@/lib/asaas";
 import { isDemoOrganization } from "@/lib/demo";
 import { serverPaymentsTestMode } from "@/lib/payments-test-mode";
 import { requireSameOrganization, requireTenant } from "../server/tenant";
@@ -33,6 +33,7 @@ export async function insertOnlinePaymentInDb(payment: OnlinePayment): Promise<O
       .eq("organization_id", ctx.organizationId)
       .maybeSingle();
     if (!charge) throw notFoundError("Cobrança não encontrada.");
+    const gateway = await confirmedGatewayData(ctx.organizationId, String(charge.id), payment);
     const { data, error } = await admin
       .from("online_payments")
       .insert({
@@ -42,14 +43,14 @@ export async function insertOnlinePaymentInDb(payment: OnlinePayment): Promise<O
         client_id: charge.student_id ?? null,
         method: payment.method,
         status: "awaiting",
-        amount_cents: payment.amountCents,
-        split_amount_cents: payment.splitAmountCents ?? 0,
-        gateway_fee_cents: payment.gatewayFeeCents ?? 0,
-        net_amount_cents: payment.netAmountCents ?? payment.amountCents,
-        gateway_provider: payment.gatewayProvider ?? "asaas",
-        gateway_payment_id: payment.gatewayPaymentId ?? null,
-        pix_copy_paste: payment.pixCopyPaste ?? null,
-        link_url: payment.linkUrl ?? null,
+        amount_cents: gateway.amountCents,
+        split_amount_cents: cents(payment.splitAmountCents, gateway.amountCents),
+        gateway_fee_cents: cents(payment.gatewayFeeCents, gateway.amountCents),
+        net_amount_cents: cents(payment.netAmountCents ?? gateway.amountCents, gateway.amountCents),
+        gateway_provider: gateway.provider,
+        gateway_payment_id: gateway.paymentId,
+        pix_copy_paste: gateway.pixCopyPaste,
+        link_url: gateway.linkUrl,
         public_code: payment.publicCode ?? null,
         fee_passed_to_customer: Boolean(payment.feePassedToCustomer),
         expires_at: payment.expiresAt,
@@ -68,6 +69,58 @@ export async function insertOnlinePaymentInDb(payment: OnlinePayment): Promise<O
 
     return mapRowToOnlinePayment(data);
   });
+}
+
+/** Centavos inteiros entre 0 e o valor do pagamento (o resto vem do navegador). */
+function cents(value: unknown, max: number): number {
+  return Number.isSafeInteger(value) ? Math.min(Math.max(value as number, 0), max) : 0;
+}
+
+/**
+ * Dados do pagamento conferidos no Asaas (revisao de seguranca de 21/12/2026):
+ * o id, o valor, o link e o Pix vinham do navegador, e um gerente gravava o id
+ * de um pagamento de outro espaco (a baixa do outro falhava) ou um Pix proprio
+ * na pagina do aluno. Agora o pagamento precisa existir na subconta deste
+ * espaco, ser desta cobranca (externalReference), e valor, link e Pix vem de la.
+ * Pagamento simulado so com o Asaas de testes.
+ */
+async function confirmedGatewayData(
+  organizationId: string,
+  chargeId: string,
+  payment: OnlinePayment,
+): Promise<{ provider: string; paymentId: string | null; amountCents: number; pixCopyPaste: string | null; linkUrl: string | null }> {
+  if (payment.gatewayProvider !== "asaas") {
+    if (!serverPaymentsTestMode()) throw forbiddenError("Pagamento online só pelo parceiro de pagamentos.");
+    const amount = Number.isSafeInteger(payment.amountCents) && payment.amountCents > 0 ? payment.amountCents : 0;
+    if (!amount) throw forbiddenError("Valor inválido.");
+    return {
+      provider: "mock",
+      paymentId: typeof payment.gatewayPaymentId === "string" ? payment.gatewayPaymentId.slice(0, 64) : null,
+      amountCents: amount,
+      pixCopyPaste: typeof payment.pixCopyPaste === "string" ? payment.pixCopyPaste.slice(0, 600) : null,
+      linkUrl: null,
+    };
+  }
+  const paymentId = payment.gatewayPaymentId;
+  if (typeof paymentId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(paymentId)) throw forbiddenError("Pagamento não encontrado.");
+  const apiKey = await subaccountKeyOf(organizationId);
+  if (!apiKey) throw forbiddenError("Conta de recebimento não configurada.");
+  let remote;
+  try {
+    remote = await getPayment(paymentId, apiKey);
+  } catch (err) {
+    if (err instanceof AsaasApiError && (err.status === 404 || err.status === 400)) throw forbiddenError("Pagamento não encontrado.");
+    throw err;
+  }
+  if (remote.externalReference !== chargeId) throw forbiddenError("Pagamento de outra cobrança.");
+  const pixCopyPaste = payment.method === "pix" ? (await getPixQrCode(paymentId, apiKey)).payload ?? null : null;
+  return {
+    provider: "asaas",
+    paymentId,
+    amountCents: Math.round(Number(remote.value) * 100),
+    pixCopyPaste,
+    linkUrl: remote.invoiceUrl ?? null,
+  };
 }
 
 export async function listOnlinePaymentsForChargeFromDb(
