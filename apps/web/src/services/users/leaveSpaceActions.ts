@@ -75,7 +75,7 @@ export type LeaveSpaceResult = { ok: true; loginDeleted: boolean } | { ok: false
 /** Sai do espaco. A sessao deste aparelho acaba; a tela leva para o login. */
 export async function leaveSpaceAction(confirmWord: string): Promise<LeaveSpaceResult> {
   return withErrorScope(async () => {
-    if (confirmWord.trim().toUpperCase() !== LEAVE_CONFIRM_WORD) {
+    if (String(confirmWord ?? "").trim().toUpperCase() !== LEAVE_CONFIRM_WORD) {
       return { ok: false, message: `Digite ${LEAVE_CONFIRM_WORD} para confirmar.` };
     }
     const ctx = await requireTenant();

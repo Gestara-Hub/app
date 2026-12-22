@@ -53,4 +53,6 @@ export { sendMoneyOutEmailCodeAction, startMoneyOutCodeAction } from "./moneyOut
 export type { MoneyOutCodeResult, MoneyOutCodeTarget } from "./moneyOutCodeActions";
 export type { MoneyOutCodeMethod, MoneyOutConfirmation } from "./moneyOutCode";
 export { replaceSubaccountApiKeyAction } from "./subaccountKeyActions";
+export { confirmCommercialInfoAction, loadCommercialInfoAction } from "./commercialInfoActions";
+export type { CommercialInfoView } from "./commercialInfoActions";
 export type { RefundOnlinePaymentResult } from "./refundActions";

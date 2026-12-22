@@ -24,6 +24,7 @@ import { BUG_STATUSES, BUG_STATUS_LABEL } from "@/lib/support-types";
 import { bugStatusAction, reopenAction, resolveAction, urgentAction } from "../actions";
 import { Composer } from "./reply-forms";
 import { SupportSidebar } from "./support-sidebar";
+import { readReplyTargetDays } from "@/lib/server/platform-settings";
 
 // O título do navegador leva o protocolo.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -67,7 +68,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         <RegressionBadge regressed={thread.regressed} />
         <StatusBadge status={thread.status} />
         {thread.urgent ? <UrgentBadge /> : null}
-        <SlaBadge status={thread.status} since={thread.lastCustomerMessageAt ?? thread.createdAt} now={new Date()} />
+        <SlaBadge status={thread.status} since={thread.lastCustomerMessageAt ?? thread.createdAt} now={new Date()} targetDays={await readReplyTargetDays()} />
       </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">

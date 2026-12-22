@@ -34,6 +34,8 @@ vi.mock("next/server", async (importOriginal) => ({
 vi.mock("@/services/onlinePayments/onlinePaymentAudit", () => audit);
 const accountStatus = vi.hoisted(() => ({ recordAccountStatusFromWebhook: vi.fn() }));
 vi.mock("@/services/onlinePayments/accountStatus", () => accountStatus);
+const notices = vi.hoisted(() => ({ recordBalanceEvent: vi.fn(), recordCommercialInfoExpiration: vi.fn() }));
+vi.mock("@/services/onlinePayments/accountNotices", () => notices);
 const apiKey = vi.hoisted(() => ({ recordApiKeyEvent: vi.fn() }));
 const transfers = vi.hoisted(() => ({ recordTransferOutcome: vi.fn() }));
 vi.mock("@/services/onlinePayments/transferWebhook", () => transfers);
@@ -44,6 +46,23 @@ vi.mock("@/lib/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/log")>()),
   reportError: vi.fn(async () => "CODIGO01"),
 }));
+
+// Reconsulta na conta principal (21/12/2026): o que o Asaas devolve para cada id.
+const remote = vi.hoisted(() => ({ payments: {} as Record<string, unknown>, subscriptions: {} as Record<string, unknown> }));
+vi.mock("@/lib/asaas", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/asaas")>();
+  return {
+    ...real,
+    getPayment: vi.fn(async (id: string) => {
+      if (remote.payments[id]) return remote.payments[id];
+      throw new real.AsaasApiError("Não encontrado", 404);
+    }),
+    getSubscription: vi.fn(async (id: string) => {
+      if (remote.subscriptions[id]) return remote.subscriptions[id];
+      throw new real.AsaasApiError("Não encontrado", 404);
+    }),
+  };
+});
 
 const { AsaasApiError } = await import("@/lib/asaas");
 const { POST } = await import("@/app/api/webhooks/asaas/route");
@@ -57,6 +76,12 @@ beforeEach(() => {
   settlement.settleAsaasPayment.mockResolvedValue(null);
   gateway.verifyGatewayPaymentForWebhook.mockImplementation(async (_admin: unknown, p: unknown) => ({ ok: true as const, payment: p }));
   runs.beginWebhookEvent.mockResolvedValue({ id: "linha-1", duplicate: false });
+  remote.payments = {
+    pay_1: { id: "pay_1", subscription: "sub_1", dueDate: "2026-11-13", status: "RECEIVED" },
+    pay_2: { id: "pay_2", externalReference: "plan-change:org:scale:monthly", status: "CONFIRMED" },
+    pay_3: { id: "pay_3", subscription: "sub_1", dueDate: "2026-11-13", status: "OVERDUE" },
+  };
+  remote.subscriptions = { sub_1: { id: "sub_1", deleted: true, status: "INACTIVE" } };
 });
 
 describe("webhook do Asaas e o Plano GestaraHub", () => {
@@ -97,7 +122,24 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
     plan.recordSubscriptionRemoved.mockResolvedValue(true);
     const res = await post({ event: "SUBSCRIPTION_DELETED", subscription: { id: "sub_1" } });
     expect(await res.json()).toMatchObject({ processed: true });
-    expect(plan.recordSubscriptionRemoved).toHaveBeenCalledWith(expect.anything(), { id: "sub_1" });
+    expect(plan.recordSubscriptionRemoved).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: "sub_1" }));
+  });
+
+  it("aviso forjado (21/12/2026): vale o que a conta principal diz, não o conteúdo do aviso", async () => {
+    // Pago no aviso, em aberto no Asaas: não renova.
+    remote.payments.pay_9 = { id: "pay_9", subscription: "sub_1", dueDate: "2026-11-13", status: "PENDING" };
+    await post({ event: "PAYMENT_RECEIVED", payment: { id: "pay_9", subscription: "sub_1", dueDate: "2099-01-01" } });
+    expect(plan.recordSubscriptionPaymentPaid).not.toHaveBeenCalled();
+
+    // Pago de verdade: a data é a do Asaas, não a do aviso.
+    plan.recordSubscriptionPaymentPaid.mockResolvedValue({ organizationId: "org" });
+    await post({ event: "PAYMENT_RECEIVED", payment: { id: "pay_1", subscription: "sub_1", dueDate: "2099-01-01" } });
+    expect(plan.recordSubscriptionPaymentPaid).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ dueDate: "2026-11-13" }));
+
+    // Assinatura ativa no Asaas: o aviso de removida é ignorado.
+    remote.subscriptions.sub_2 = { id: "sub_2", status: "ACTIVE" };
+    await post({ event: "SUBSCRIPTION_DELETED", subscription: { id: "sub_2" } });
+    expect(plan.recordSubscriptionRemoved).not.toHaveBeenCalled();
   });
 
   it("aviso repetido, já tratado, só é reconhecido", async () => {
@@ -187,6 +229,42 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
     gateway.verifyGatewayPaymentForWebhook.mockResolvedValueOnce({ ok: false, status: "REFUNDED" } as never);
     expect(await (await post(denied)).json()).toMatchObject({ processed: false });
     expect(failures.recordRefundDenied).not.toHaveBeenCalled();
+  });
+
+  it("dados da conta a confirmar e saldo bloqueado (19/12/2026): vão para o espaço da conta", async () => {
+    notices.recordCommercialInfoExpiration.mockResolvedValue("org_1");
+    const soon = await post({
+      id: "evt_c",
+      event: "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON",
+      account: { id: "acc_1" },
+      accountStatus: { general: "APPROVED", commercialInfo: "APPROVED" },
+      additionalInfo: { scheduledDate: "2027-01-28" },
+    });
+    expect(await soon.json()).toMatchObject({ processed: true });
+    expect(notices.recordCommercialInfoExpiration).toHaveBeenCalledWith(
+      expect.anything(),
+      "acc_1",
+      "ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIRING_SOON",
+      "2027-01-28",
+    );
+    // Nao passa pela situacao geral (que segue "aprovada" mesmo vencida).
+    expect(accountStatus.recordAccountStatusFromWebhook).not.toHaveBeenCalled();
+
+    notices.recordBalanceEvent.mockResolvedValue("org_1");
+    const blocked = await post({
+      id: "evt_b",
+      event: "BALANCE_VALUE_BLOCKED",
+      account: { id: "acc_1", ownerId: null },
+      balanceData: { value: 150.5, type: "PIX_INFRACTION", paymentId: "pay_9" },
+    });
+    expect(await blocked.json()).toMatchObject({ processed: true });
+    expect(notices.recordBalanceEvent).toHaveBeenCalledWith(expect.anything(), "acc_1", {
+      eventId: "evt_b",
+      blocked: true,
+      value: 150.5,
+      type: "PIX_INFRACTION",
+      paymentId: "pay_9",
+    });
   });
 
   it("situação do saque (07/12/2026): vai para a Auditoria do espaço que pediu", async () => {

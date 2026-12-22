@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { unwrap } from "@/services/server/action";
 import { dismissAnnouncementAction, listAnnouncementsAction, type AnnouncementView } from "@/services/support/announcementActions";
+import { queryKeys } from "@/lib/queryKeys";
 
 const STYLE: Record<AnnouncementView["severity"], { box: string; icon: typeof Info }> = {
   info: { box: "border-sky-500/30 bg-sky-500/10", icon: Megaphone },
@@ -20,7 +21,7 @@ const STYLE: Record<AnnouncementView["severity"], { box: string; icon: typeof In
 export function AnnouncementBanner() {
   const queryClient = useQueryClient();
   const { data = [] } = useQuery({
-    queryKey: ["announcements"],
+    queryKey: queryKeys.announcements,
     queryFn: () => unwrap(listAnnouncementsAction()),
     refetchInterval: 5 * 60_000,
     // Leitura periodica em segundo plano: nao liga a barra do topo (27/11/2026).
@@ -30,7 +31,7 @@ export function AnnouncementBanner() {
   });
   const dismiss = useMutation({
     mutationFn: (id: string) => unwrap(dismissAnnouncementAction(id)),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["announcements"] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.announcements }),
   });
   if (data.length === 0) return null;
   return (

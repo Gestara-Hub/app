@@ -9,13 +9,7 @@ import {
   DialogBody,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { usePromoteWaitlist } from "../hooks/use-turmas";
 import {
   applyCourseErrors,
@@ -24,6 +18,7 @@ import {
   readCourseChoice,
   useCoursePaymentForm,
 } from "./course-payment-fields";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Promover da lista de espera para um curso: pede o pagamento (valor, parcelas
@@ -66,16 +61,9 @@ export function PromoteToCourseDialog({
 
   return (
     <Sheet open={entry !== null} onOpenChange={(open) => (open ? undefined : close())}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}>
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Matricular da lista de espera</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {shown?.studentName} entra no curso {turma.name}, mesmo que ele esteja lotado.
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Matricular da lista de espera" description={<>{shown?.studentName} entra no curso {turma.name}, mesmo que ele esteja lotado.</>} />
         <DialogBody className="space-y-4">
           <CoursePaymentFields form={form} turma={turma} disabled={promoteMut.isPending} />
         </DialogBody>
@@ -87,7 +75,7 @@ export function PromoteToCourseDialog({
             {promoteMut.isPending ? "Salvando..." : "Matricular"}
           </Button>
         </DialogFooter>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

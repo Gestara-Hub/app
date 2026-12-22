@@ -12,6 +12,7 @@ export {
 } from "./billingSync";
 export {
   autoGenerateMembershipCharges,
+  autoGenerateStudentMembershipCharges,
   cancelCurrentMembershipCharges,
   cancelOpenMembershipCharges,
   chargeStartedMembershipPeriods,

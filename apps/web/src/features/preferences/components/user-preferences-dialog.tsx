@@ -1,15 +1,10 @@
 "use client";
 
 import { SlidersHorizontal } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { UserPreferencesView } from "./user-preferences-view";
 import { useUserPreferences } from "../hooks/use-user-preferences";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 export function UserPreferencesDialog({
   open,
@@ -22,9 +17,7 @@ export function UserPreferencesDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="wide"
         onInteractOutside={(event) => event.preventDefault()}
       >
         <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
@@ -54,7 +47,7 @@ export function UserPreferencesDialog({
               : "Suas escolhas são salvas automaticamente."}
           </p>
         </div>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

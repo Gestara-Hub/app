@@ -17,12 +17,18 @@ export async function sendDailyErrorDigest(): Promise<{ errors: number; sent: bo
   // Novos ou que aconteceram de novo depois do ultimo aviso.
   const { data, error } = await admin
     .from("error_logs")
-    .select("id, event, message, count, level, source, first_seen, last_seen, last_reference, organization_id, notified_at")
+    .select("id, fingerprint, event, message, count, level, source, first_seen, last_seen, last_reference, organization_id, notified_at")
     .gte("last_seen", since)
     .order("count", { ascending: false })
     .limit(500);
   if (error) throw dbError(`resumo de erros: leitura`, error);
-  const pending = (data ?? []).filter((row) => !row.notified_at || row.last_seen > row.notified_at);
+  // "Erro conhecido" no painel (Saude): nao entra no resumo, como nao entra no Inicio do painel.
+  const { data: known, error: knownError } = await admin.rpc("known_error_fingerprints");
+  if (knownError) throw dbError(`resumo de erros: erros conhecidos`, knownError);
+  const knownSet = new Set(((known ?? []) as unknown[]).map(String));
+  const pending = (data ?? []).filter(
+    (row) => !knownSet.has(String(row.fingerprint)) && (!row.notified_at || row.last_seen > row.notified_at),
+  );
   if (pending.length === 0 || !to) return { errors: pending.length, sent: false };
 
   const rows: ErrorDigestItem[] = pending.slice(0, MAX_ITEMS).map((row) => ({

@@ -33,6 +33,7 @@ import { NEUTRAL_MODALITY_COLOR, modalityColorMap, type ModalityColor } from "@/
 import { useCancelEvent, useEvents } from "../hooks/use-events";
 import { billingSummary, datesLabel, hoursLabel, instructorsShortLabel, occupancyLabel, STAGE_LABEL } from "../event-copy";
 import { EventFormDrawer } from "./event-form-drawer";
+import { useOpenFromLink } from "@/hooks/use-open-from-link";
 import { EventStatusBadge } from "./event-badges";
 
 type StageFilter = "all" | EventStage | "canceled";
@@ -277,10 +278,14 @@ export function EventsView() {
   const hasFilters = Boolean(search) || stage !== "all";
   const [viewMode, setViewMode] = useViewMode("events", "list");
 
-  const openCreate = () => {
+  const [createName, setCreateName] = useState<string | undefined>();
+  const openCreate = (name?: string) => {
     setEditing(undefined);
+    setCreateName(name);
     setFormOpen(true);
   };
+  // "Cadastrar" da Ajuda (`/events?new=1`): abre o evento novo com o nome.
+  useOpenFromLink("event", canManage, (prefill) => openCreate(prefill?.name));
   const openEdit = (event: EventView) => {
     setEditing(event);
     setFormOpen(true);
@@ -321,14 +326,14 @@ export function EventsView() {
           </Button>
         ) : null}
         {canManage ? (
-          <Button onClick={openCreate}>
+          <Button onClick={() => openCreate()}>
             <Plus className="size-4" />
             Novo evento
           </Button>
         ) : null}
       </PageHeader>
 
-      <EventFormDrawer open={formOpen} onOpenChange={setFormOpen} event={editing} />
+      <EventFormDrawer open={formOpen} onOpenChange={setFormOpen} event={editing} initialName={createName} />
 
       {showEmptyGuide ? (
         <ModuleEmptyGuide
@@ -336,7 +341,7 @@ export function EventsView() {
           title="Nenhum evento ainda"
           description="Cadastre um seminário ou workshop com as datas, quem conduz e como é cobrado."
           actionLabel={canManage ? "Novo evento" : undefined}
-          onAction={canManage ? openCreate : undefined}
+          onAction={canManage ? () => openCreate() : undefined}
         />
       ) : (
         <div className="space-y-4">

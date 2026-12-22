@@ -103,6 +103,9 @@ export async function acceptInvitationAction(input: {
 }): Promise<{ ok: boolean; message?: string }> {
   return withErrorScope(async () => {
     // Mesma regra das outras telas de senha (o formulario confere, o servidor tambem).
+    if (typeof input?.token !== "string" || typeof input.password !== "string") {
+      return { ok: false, message: "Convite inválido ou expirado." };
+    }
     if (!isPasswordLongEnough(input.password)) return { ok: false, message: PASSWORD_TOO_SHORT_MESSAGE };
     try {
       const admin = createSupabaseAdminClient();
@@ -123,6 +126,29 @@ export async function acceptInvitationAction(input: {
       if (new Date(inv.expires_at) <= new Date()) {
         return { ok: false, message: "Este convite expirou. Peça ao administrador para reenviar." };
       }
+
+      // Pessoa inativada depois do convite: o link nao reativa (revisao de 21/12/2026).
+      const { data: invitedUser } = await admin
+        .from("users")
+        .select("status")
+        .eq("id", inv.user_id)
+        .eq("organization_id", inv.organization_id)
+        .maybeSingle();
+      if (!invitedUser || invitedUser.status === "inactive") {
+        return { ok: false, message: "Este convite foi cancelado. Fale com o responsável pelo espaço." };
+      }
+
+      // Usa o convite uma vez so: dois cliques ao mesmo tempo nao aceitam duas vezes.
+      const { data: claimed } = await admin
+        .from("organization_invitations")
+        .update({ status: "accepted", accepted_at: new Date().toISOString() })
+        .eq("id", inv.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (!claimed) return { ok: false, message: "Convite inválido ou expirado." };
+      const releaseInvite = () =>
+        admin.from("organization_invitations").update({ status: "pending", accepted_at: null }).eq("id", inv.id);
 
       const normalizedEmail = inv.email.trim().toLowerCase();
 
@@ -145,6 +171,7 @@ export async function acceptInvitationAction(input: {
         // contas na plataforma, quem ja tinha conta nao conseguia aceitar o convite.
         const match = await findAuthUserByEmail(admin, normalizedEmail);
         if (!match) {
+          await releaseInvite();
           logError("[usersBackend] Erro ao criar conta de autenticação:", createAuthErr);
           return {
             ok: false,
@@ -159,23 +186,16 @@ export async function acceptInvitationAction(input: {
         });
       }
 
-      // 3. Vincula auth_user_id em public.users
+      // 3. Vincula auth_user_id em public.users (o convite ja foi marcado como aceito)
       await admin
         .from("users")
         .update({
           auth_user_id: authUserId,
           status: "active",
         })
-        .eq("id", inv.user_id);
-
-      // 4. Marca convite como aceito
-      await admin
-        .from("organization_invitations")
-        .update({
-          status: "accepted",
-          accepted_at: new Date().toISOString(),
-        })
-        .eq("id", inv.id);
+        .eq("id", inv.user_id)
+        .eq("organization_id", inv.organization_id)
+        .neq("status", "inactive");
 
       // Auditoria (07/12/2026): acesso ativado pelo convite, no espaco que convidou.
       await auditForAuthUser(admin, authUserId, "aceitou o convite, definiu a senha e ativou o acesso", {

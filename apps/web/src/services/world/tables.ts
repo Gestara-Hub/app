@@ -1,5 +1,6 @@
 import type { TenantWorld } from "./types";
 import { WORLD_SCHEMA, type WorldTableSchema } from "./schema.generated";
+import { mergeOnlineSettings } from "../onlinePayments/onlineSettingsKeys";
 
 /**
  * Colecoes do "mundo" do espaco (o `TenantWorld`) e as tabelas do banco (doc 15,
@@ -54,7 +55,6 @@ export const WORLD_COLLECTIONS: WorldCollection[] = [
   { key: "attendances", table: "attendances", kind: "list" },
   { key: "waitlist", table: "waitlist", kind: "list" },
   { key: "reservations", table: "class_reservations", kind: "list" },
-  { key: "sessionOverrides", table: "class_session_overrides", kind: "list", identity: "sessionId" },
   { key: "scheduleExceptions", table: "schedule_exceptions", kind: "list" },
   { key: "assessments", table: "assessments", kind: "list" },
   { key: "studentMeasurements", table: "student_measurements", kind: "list" },
@@ -113,7 +113,8 @@ const DB_ONLY: Record<string, string[]> = {
  * valor do banco.
  */
 export const SERVER_WRITTEN: Record<string, string[]> = {
-  organizations: ["subscription"],
+  // Situacao do espaco (ativo, exclusao agendada): so as actions da Zona de perigo e o painel (21/12/2026).
+  organizations: ["subscription", "status"],
 };
 
 export type Row = Record<string, unknown>;
@@ -208,19 +209,19 @@ export function toRow(table: string, object: Row, ctx: RowContext): Row {
     }
   }
   if (table === "organizations") {
-    const settings = row.settings as Row | undefined;
-    const online = settings?.onlinePayments as Row | undefined;
-    if (online && "gatewayFees" in online) {
-      const rest = { ...online };
-      delete rest.gatewayFees;
-      row.settings = { ...settings, onlinePayments: rest };
-    }
+    // Conta do parceiro em settings.onlinePayments: so as escolhas da tela vem
+    // do servico; o resto fica como esta no banco (onlineSettingsKeys.ts).
+    const settings = (row.settings as Row | undefined) ?? {};
+    const loadedSettings = ctx.loaded?.settings as Row | undefined;
+    const online = mergeOnlineSettings(loadedSettings?.onlinePayments, settings.onlinePayments);
+    const next = { ...settings };
+    if (online) next.onlinePayments = online;
+    else delete next.onlinePayments;
+    row.settings = next;
   }
   if (table === "class_reservations" && row.charge_id == null && object.cobrancaId) {
     row.charge_id = object.cobrancaId;
   }
-  // Linha nova sem id: a sobreposicao de aula e identificada pela aula.
-  if (table === "class_session_overrides" && row.id == null) row.id = crypto.randomUUID();
   return row;
 }
 

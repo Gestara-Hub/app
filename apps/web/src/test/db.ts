@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { UserProfile } from "@gestarahub/contracts";
+import { CURRENT_PLATFORM_TERMS_VERSION, type UserProfile } from "@gestarahub/contracts";
 
 /**
  * Espacos de teste no Supabase local (doc 15, fatia 5). Cada teste cria um
@@ -78,6 +78,9 @@ export async function createTestTenant(
         name: `Teste ${profile}`,
         email,
         profile,
+        // Termos aceitos: sem isso as actions recusam (22/12/2026).
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: CURRENT_PLATFORM_TERMS_VERSION,
       })
       .select("id")
       .single();

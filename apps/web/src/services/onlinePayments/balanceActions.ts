@@ -180,8 +180,12 @@ export async function requestSubaccountTransferAction(input: {
   return withErrorScope(async () => {
     // Tirar dinheiro da subconta: so o dono do espaco.
     const ctx = await requireSameOrganization(input.organizationId, { profiles: ["owner"] });
-    if (input.amountCents <= 0) {
+    // Pedido montado a mao (revisao de 21/12/2026): numero inteiro e chave em texto.
+    if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) {
       return { success: false, error: "O valor deve ser maior que zero." };
+    }
+    if (input.pixKey !== undefined && input.pixKey !== null && (typeof input.pixKey !== "string" || input.pixKey.length > 140)) {
+      return { success: false, error: "Chave Pix inválida." };
     }
     // Interruptor de emergencia da plataforma (07/12/2026).
     if (!(await platformSwitchOn("online_payments.withdrawals_enabled"))) {

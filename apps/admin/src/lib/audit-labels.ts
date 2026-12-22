@@ -12,6 +12,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "space.note_pin": "Fixou ou desafixou uma anotação de espaço",
   "space.note_delete": "Excluiu uma anotação de espaço",
   "health.error_known": "Marcou um erro como conhecido",
+  "health.routine_rerun": "Rodou uma rotina de novo",
+  "settings.support_param": "Mudou um parâmetro do suporte",
   "health.error_unknown": "Tirou a marca de erro conhecido",
   "plan.courtesy_grant": "Deu cortesia de plano",
   "plan.courtesy_revoke": "Encerrou uma cortesia",

@@ -211,7 +211,20 @@ export function chargeStartedMembershipPeriods(student: Client, untilDate: strin
  * aparecem quando chegarem. Idempotente. Sem auditoria (e o sistema).
  */
 export function autoGenerateMembershipCharges(...competences: (string | undefined)[]): number {
+  return generateFor(storeMembershipWorld(), competences);
+}
+
+/**
+ * O mesmo, so para um aluno (ficha do aluno): o recorte da ficha carrega so as
+ * cobrancas dele, e o espaco inteiro geraria as de todos (sobra do smoke de
+ * 31/10/2026, doc technical/19).
+ */
+export function autoGenerateStudentMembershipCharges(studentId: string): number {
   const world = storeMembershipWorld();
+  return generateFor({ ...world, clients: world.clients.filter((c) => c.id === studentId) }, []);
+}
+
+function generateFor(world: MembershipWorld, competences: (string | undefined)[]): number {
   const planned = planMembershipCharges(world, membershipCompetencesToGenerate(world, competences));
   for (const p of planned) store.charges.push(withRecordFields(p));
   if (planned.length > 0) persistLocal();

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { SLA_LABEL, slaFor, type SlaState } from "@/lib/sla";
 import { BUG_STATUS_LABEL, KIND_LABEL, STATUS_LABEL, type BugStatus, type ThreadKind, type ThreadStatus } from "@/lib/support-types";
 import { cn } from "@/lib/utils";
+import { brDay } from "@/lib/format";
 
 const SLA_STYLE: Record<SlaState, string> = {
   ok: "border-success/40 bg-success/10 text-success",
@@ -10,12 +11,12 @@ const SLA_STYLE: Record<SlaState, string> = {
   late: "border-destructive/40 bg-destructive/10 text-destructive",
 };
 
-/** Cor da meta de 2 dias uteis; so para quem espera resposta nossa. */
-export function SlaBadge({ status, since, now }: { status: ThreadStatus; since: Date; now: Date }) {
+/** Cor da meta de resposta (dias uteis, em Configuracoes); so para quem espera resposta nossa. */
+export function SlaBadge({ status, since, now, targetDays }: { status: ThreadStatus; since: Date; now: Date; targetDays?: number }) {
   if (status !== "waiting_us") return null;
-  const sla = slaFor(since, now);
+  const sla = slaFor(since, now, targetDays);
   return (
-    <Badge variant="outline" className={cn("font-normal", SLA_STYLE[sla.state])} title={`Prazo: ${sla.dueOn.split("-").reverse().join("/")}`}>
+    <Badge variant="outline" className={cn("font-normal", SLA_STYLE[sla.state])} title={`Prazo: ${brDay(sla.dueOn)}`}>
       {SLA_LABEL[sla.state]}
     </Badge>
   );

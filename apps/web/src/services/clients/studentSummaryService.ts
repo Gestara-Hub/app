@@ -5,7 +5,7 @@ import { ageAt } from "@/lib/progression-tracks";
 import { store } from "@/services/world/store";
 import { notFoundError, readOp } from "@/services/world/ops";
 import { actorTeacherId, assertTeacherSeesStudent } from "../classes/teacherScope";
-import { ensureMembershipCharges } from "../billing";
+import { autoGenerateStudentMembershipCharges } from "../billing";
 import { applyRecurringAutoPayments } from "../onlinePayments";
 import { delegateAll } from "../world/delegate";
 import {
@@ -37,8 +37,8 @@ export const studentSummaryServiceImpl = {
       assertTeacherSeesStudent(studentId, "Você só vê a ficha dos alunos das suas turmas.");
       // Mesma leitura de Cobranças: mensalidades do mes nascem e o Pix Automatico paga.
       if (teacherId === undefined) {
-        await ensureMembershipCharges();
-        applyRecurringAutoPayments();
+        autoGenerateStudentMembershipCharges(studentId);
+        applyRecurringAutoPayments(studentId);
       }
 
       const today = todayISO();

@@ -1,8 +1,8 @@
 import type { AuditActor, CertificateTemplate } from "@gestarahub/contracts";
-import { apiError } from "@gestarahub/core/api-error";
+import { apiError, forbiddenError } from "@gestarahub/core/api-error";
 import type { TenantWorld } from "./types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { TenantContext } from "../server/tenant";
+import { termsRequired, type TenantContext } from "../server/tenant";
 import { after } from "next/server";
 import type { WorldEffect } from "./effects";
 // Registra quem entrega as mensagens "Na fila" (efeito depois da gravacao).
@@ -346,6 +346,7 @@ async function loadSlicedWorld(ctx: TenantContext, slice: MethodSlice, args: unk
     none(key) {
       if (!raws.has(key)) raws.set(key, new Map());
     },
+    teacherId: ctx.profile === "professional" && !ctx.actor ? (ctx.professionalId ?? "") : undefined,
   });
 
   const organizationRow = [...(raws.get("organization")?.values() ?? [])][0];
@@ -492,7 +493,7 @@ async function applyChanges(
     throw apiError("CONFLICT", CONFLICT_MESSAGE, { httpStatus: 409 });
   }
   if (error.code === "42501") {
-    throw apiError("FORBIDDEN", "Você não tem permissão para esta ação.", { httpStatus: 403 });
+    throw forbiddenError();
   }
   throw dbError("world: gravação", error);
 }
@@ -627,6 +628,8 @@ async function runLoaded<T>(
   const ran = performance.now();
   const { buckets, ...changes } = diffWorld(ctx, world);
   if (changes.upserts.length > 0 || changes.deletes.length > 0) {
+    // Gravacao pela rota de leituras (/api/svc) sem o aceite dos Termos (22/12/2026).
+    if (ctx.termsAccepted === false) throw termsRequired();
     try {
       const applied = await applyChanges(ctx, changes, world, buckets);
       if (worldCacheEnabled()) advanceCachedWorld(ctx, changes, applied);

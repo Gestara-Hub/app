@@ -19,11 +19,12 @@ import { InactivateClientDialog } from "./inactivate-client-dialog";
 import { StudentGraduationDialog } from "./student-graduation-dialog";
 import { StudentRecordsDialog } from "./student-records-dialog";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
+import { useOpenFromLink } from "@/hooks/use-open-from-link";
 
 export function ClientsView() {
   const isClasses = useModel() === "classes";
   const [inactivating, setInactivating] = useState<Client | null>(null);
-  const [drawerState, setDrawerState] = useState<{ open: boolean; client?: Client }>({ open: false });
+  const [drawerState, setDrawerState] = useState<{ open: boolean; client?: Client; initialName?: string }>({ open: false });
   // Dois modais: Graduação (raro) e Registros de aula (toda aula).
   const [graduationClient, setGraduationClient] = useState<Client | null>(null);
   const [recordsClient, setRecordsClient] = useState<Client | null>(null);
@@ -44,6 +45,9 @@ export function ClientsView() {
 
   const openCreate = () => setDrawerState({ open: true });
   const openEdit = (client: Client) => setDrawerState({ open: true, client });
+
+  // Atalho do icone do app e "Cadastrar" da Ajuda (`/clients?new=1`).
+  useOpenFromLink("student", canManage, (prefill) => setDrawerState({ open: true, initialName: prefill?.name }));
 
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
   async function reactivate(client: Client) {
@@ -170,6 +174,7 @@ export function ClientsView() {
         open={drawerState.open}
         onOpenChange={(open) => !open && setDrawerState({ open: false })}
         client={drawerState.client}
+        initialName={drawerState.initialName}
       />
     </>
   );

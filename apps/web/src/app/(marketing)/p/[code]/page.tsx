@@ -9,6 +9,8 @@ import { loadPaymentPage, type PaymentPageView } from "@/services/server/payment
 import { CopyPixButton } from "./copy-pix-button";
 import { CopyCodeButton, SaveReceiptButton } from "./paid-actions";
 import { PixQrCode } from "@/components/shared/pix-qr-code";
+import { ShareButton } from "@/components/shared/share-button";
+import { paymentPageUrl } from "@/lib/payment-page";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +176,11 @@ function PaidBody({ view }: { view: PaymentPageView }) {
 
       <div className="space-y-2 print:hidden">
         <SaveReceiptButton code={view.code} />
+        <ShareButton
+          className="w-full"
+          content={{ title: "Comprovante de pagamento", url: paymentPageUrl(view.code) }}
+          file={{ url: `/p/${encodeURIComponent(view.code)}/comprovante`, name: `comprovante-${view.code}.pdf`, type: "application/pdf" }}
+        />
         {view.contactWhatsapp ? (
           <a
             href={`https://wa.me/${view.contactWhatsapp}?text=${contactText}`}

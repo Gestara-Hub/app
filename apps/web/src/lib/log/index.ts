@@ -48,12 +48,29 @@ interface LogGlobals {
   scopeRunner?: ScopeRunner;
   /** Segura a funcao viva ate o registro terminar (servidor: `after` do Next). */
   keepAlive?: (pending: Promise<unknown>) => void;
+  denied?: (status: number | undefined, event: string, who?: DeniedWho) => void;
 }
 const globals = ((globalThis as { __gestarahubLog?: LogGlobals }).__gestarahubLog ??= {});
 
 /** Liga o destino (servidor: banco; navegador: acao do servidor). */
 export function setErrorSink(next: ErrorSink | undefined): void {
   globals.sink = next;
+}
+
+/** Liga a contagem de pedidos recusados (so no servidor; `lib/security/denied-alert.ts`, 22/12/2026). */
+export type DeniedWho = { userId?: string; organizationId?: string };
+
+export function setDeniedRequestHook(next: ((status: number | undefined, event: string, who?: DeniedWho) => void) | undefined): void {
+  globals.denied = next;
+}
+
+/** Pedido recusado de proposito (403, 415): conta para o alerta de recusas em serie. */
+export function noteDenied(status: number | undefined, event: string, who?: DeniedWho): void {
+  try {
+    globals.denied?.(status, event, who);
+  } catch {
+    // Contar nao pode derrubar a resposta.
+  }
 }
 
 /**

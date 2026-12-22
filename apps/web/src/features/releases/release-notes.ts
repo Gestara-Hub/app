@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.21",
+    date: "2026-12-21",
+    items: [
+      { text: "Mude o horário ou o professor só daquela aula." },
+      { text: "Lembrete de feriado com aula marcada, também estadual." },
+      { text: "Atalhos no ícone do app e aviso quando cai a internet." },
+      { text: "Avisos de dados da conta de recebimento a confirmar." },
+      { text: "Mais proteção no cadastro e no envio de arquivos." },
+    ],
+  },
+  {
     version: "2026.12.18",
     date: "2026-12-18",
     items: [{ text: "Avisos do plano chegam só pelo GestaraHub, sem e-mail repetido." }],

@@ -36,7 +36,7 @@ Guia: /settings?tab=horarios
 + aba "Horários": Os dias sem aula ficam no fim desta aba.
 + texto "Dias sem aula": Aqui fica a lista do que está por vir e os próximos feriados.
 + botão "Adicionar": Escolha para quem (espaço todo, uma turma ou uma pessoa), a data ou o período e o motivo.
-Em [Configurações > Horários](/settings?tab=horarios), em "Dias sem aula". "Adicionar" fecha o espaço todo, uma turma ou as aulas de uma pessoa (com substituto, a aula acontece), por um dia ou por um período. Antes de confirmar, a janela mostra quantas aulas saem e o que acontece com reservas, aulas avulsas e chamada. O sistema sugere os próximos feriados nacionais: toque em um para fechar o espaço na data. Nada fecha sozinho. Uma turma abre no feriado? Abra a aula dela no Calendário e use "Reativar aula". Para desfazer, use "Remover" no menu ⋮ do dia: as aulas voltam a acontecer. A mensalidade e o curso não mudam.
+Em [Configurações > Horários](/settings?tab=horarios), em "Dias sem aula". "Adicionar" fecha o espaço todo, uma turma ou as aulas de uma pessoa (com substituto, posto em "Alterar aula", a aula acontece), por um dia ou por um período. Antes de confirmar, a janela mostra quantas aulas saem e o que acontece com reservas, aulas avulsas e chamada. O sistema sugere os próximos feriados nacionais: toque em um para fechar o espaço na data. Nada fecha sozinho. Uma turma abre no feriado? Abra a aula dela no Calendário e use "Reativar aula". Para desfazer, use "Remover" no menu ⋮ do dia: as aulas voltam a acontecer. A mensalidade e o curso não mudam.
 
 ## Turnos de um dia
 Resumo: Divida o dia em mais de um turno, como manhã e noite.

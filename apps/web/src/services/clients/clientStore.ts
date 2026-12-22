@@ -3,9 +3,7 @@ import { store } from "@/services/world/store";
 import { notFoundError } from "@/services/world/ops";
 import { dateInSpace } from "@gestarahub/core/date";
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export const NOT_FOUND = "Cliente não encontrado.";
 

@@ -7,13 +7,7 @@ import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCountdown } from "@/hooks/use-countdown";
@@ -33,6 +27,7 @@ import {
 } from "@/app/(auth)/two-factor-actions";
 import { focusFirstInvalid } from "@/lib/form-errors";
 import { useCanLeaveSpace } from "../hooks/use-leave-space-info";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 type Status = { app: boolean; email: boolean; maskedEmail: string; recoveryLeft: number };
 
@@ -380,14 +375,9 @@ export function TwoFactorDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Segurança</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Login e acesso da sua conta.</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Segurança" description="Login e acesso da sua conta." />
 
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogBody className="space-y-4">
@@ -785,7 +775,7 @@ export function TwoFactorDialog({
             )}
           </div>
         </form>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

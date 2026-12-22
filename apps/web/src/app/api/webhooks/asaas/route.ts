@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { AsaasApiError, type AsaasPaymentResponse, type AsaasWebhookPayload } from "@/lib/asaas";
+import { AsaasApiError, getPayment, getSubscription, type AsaasPaymentResponse, type AsaasWebhookPayload } from "@/lib/asaas";
 import { decodePlanChangeReference } from "@/lib/subscription";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -32,6 +32,7 @@ import { safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
 import { recordRefundDenied } from "@/services/onlinePayments/moneyOutFailures";
+import { recordBalanceEvent, recordCommercialInfoExpiration } from "@/services/onlinePayments/accountNotices";
 import { recordTransferOutcome, type AsaasTransferWebhook } from "@/services/onlinePayments/transferWebhook";
 
 export async function POST(req: Request) {
@@ -85,6 +86,10 @@ export async function POST(req: Request) {
       ? { status: "ignored", outcome: `${event}: ainda não tratado` }
       : event.startsWith("TRANSFER_") && transfer?.id
         ? await handleTransfer(admin, event, transfer)
+      : event.startsWith("BALANCE_VALUE_") && account?.id
+        ? await handleBalance(admin, account.id, event, payload?.id, payload?.balanceData)
+      : event.startsWith("ACCOUNT_STATUS_COMMERCIAL_INFO_EXPIR") && account?.id
+        ? await handleCommercialInfoExpiration(admin, account.id, event, payload?.additionalInfo?.scheduledDate)
       : event.startsWith("ACCOUNT_STATUS_") && account?.id
         ? await handleAccountStatus(admin, account.id, accountStatus ?? {})
         : event.startsWith("ACCESS_TOKEN_") && account?.id
@@ -117,6 +122,41 @@ async function handleAccountStatus(
   const organizationId = await recordAccountStatusFromWebhook(admin, accountId, status);
   return organizationId
     ? { status: "processed", organizationId, outcome: `conta de recebimento: ${status.general ?? "situação"}` }
+    : { status: "ignored", outcome: "conta de recebimento não encontrada" };
+}
+
+/** Confirmacao anual dos dados da conta (19/12/2026): vai vencer ou venceu. */
+async function handleCommercialInfoExpiration(
+  admin: SupabaseClient,
+  accountId: string,
+  event: string,
+  scheduledDate: string | null | undefined,
+): Promise<Handled> {
+  const organizationId = await recordCommercialInfoExpiration(admin, accountId, event, scheduledDate);
+  return organizationId
+    ? { status: "processed", organizationId, outcome: `dados da conta: ${event.endsWith("_EXPIRED") ? "venceram" : "vencem em breve"}` }
+    : { status: "ignored", outcome: "conta de recebimento não encontrada" };
+}
+
+/** Saldo bloqueado ou liberado (19/12/2026). */
+async function handleBalance(
+  admin: SupabaseClient,
+  accountId: string,
+  event: string,
+  eventId: string | undefined,
+  balance: AsaasWebhookPayload["balanceData"],
+): Promise<Handled> {
+  const blocked = event === "BALANCE_VALUE_BLOCKED";
+  if (!blocked && event !== "BALANCE_VALUE_UNBLOCKED") return { status: "ignored", outcome: `${event}: ainda não tratado` };
+  const organizationId = await recordBalanceEvent(admin, accountId, {
+    eventId: eventId ?? `${event}:${balance?.date ?? ""}:${balance?.value ?? ""}`,
+    blocked,
+    value: balance?.value,
+    type: balance?.type,
+    paymentId: balance?.paymentId,
+  });
+  return organizationId
+    ? { status: "processed", organizationId, outcome: blocked ? "saldo bloqueado" : "saldo liberado" }
     : { status: "ignored", outcome: "conta de recebimento não encontrada" };
 }
 
@@ -160,7 +200,7 @@ async function handleEvent(
   if (event.startsWith("SUBSCRIPTION_")) {
     const removed =
       (event === "SUBSCRIPTION_DELETED" || event === "SUBSCRIPTION_INACTIVATED") && subscription?.id
-        ? await recordSubscriptionRemoved(admin, subscription)
+        ? await removedSubscriptionOnAsaas(subscription.id).then((remote) => (remote ? recordSubscriptionRemoved(admin, remote) : false))
         : false;
     return removed ? { status: "processed", outcome: "plano: assinatura removida no parceiro" } : { status: "ignored", outcome: "assinatura" };
   }
@@ -292,13 +332,21 @@ function disputeStatusOf(event: string): OnlinePaymentDisputeStatus | null {
  * Pagamento do Plano GestaraHub (conta principal): `null` quando nao e do plano
  * (cobranca de aluno numa subconta), para seguir o fluxo de sempre.
  */
-async function handlePlanPayment(event: AsaasWebhookPayload["event"], payment: AsaasPaymentResponse): Promise<boolean | null> {
+async function handlePlanPayment(event: AsaasWebhookPayload["event"], sent: AsaasPaymentResponse): Promise<boolean | null> {
   const admin = createSupabaseAdminClient();
-  const paid = event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED";
-  // Estorno (total ou parcial) ou contestacao no cartao de um pagamento do
-  // plano: volta ao Gratis na hora (19/11/2026).
+  if (!sent.subscription && !decodePlanChangeReference(sent.externalReference)) return null;
+  // O aviso nao e prova (revisao de seguranca de 21/12/2026): o segredo do
+  // webhook e o mesmo em todas as subcontas, e quem tem a chave de uma subconta
+  // pode apontar o webhook para si e ler o segredo. Vale o pagamento lido na
+  // conta principal; sem ele la, nao e do plano.
+  const payment = await planPaymentOnAsaas(sent.id);
+  if (!payment) return null;
+  const paid = (event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED") && PAID_STATUSES.has(payment.status);
+  // Estorno ou contestacao no cartao de um pagamento do plano: volta ao Gratis
+  // na hora (19/11/2026), so com a situacao do Asaas confirmando.
   const refunded =
-    event === "PAYMENT_REFUNDED" || event === "PAYMENT_PARTIALLY_REFUNDED" || event === "PAYMENT_CHARGEBACK_REQUESTED";
+    (event === "PAYMENT_REFUNDED" || event === "PAYMENT_PARTIALLY_REFUNDED" || event === "PAYMENT_CHARGEBACK_REQUESTED") &&
+    REFUNDED_STATUSES.has(payment.status);
   if (refunded && (payment.subscription || decodePlanChangeReference(payment.externalReference))) {
     const result = await recordPlanPaymentRefunded(admin, payment, event === "PAYMENT_CHARGEBACK_REQUESTED" ? "chargeback" : "refund");
     // null: nao e do plano (cobranca de aluno), segue o fluxo da subconta.
@@ -317,6 +365,39 @@ async function handlePlanPayment(event: AsaasWebhookPayload["event"], payment: A
   } catch (error) {
     // Assinatura que a conta principal nao conhece (de uma subconta): nao e do plano.
     if (error instanceof AsaasApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+const PAID_STATUSES = new Set<AsaasPaymentResponse["status"]>(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"]);
+const REFUNDED_STATUSES = new Set<AsaasPaymentResponse["status"]>([
+  "REFUNDED",
+  "REFUND_REQUESTED",
+  "REFUND_IN_PROGRESS",
+  "CHARGEBACK_REQUESTED",
+  "CHARGEBACK_DISPUTE",
+  "AWAITING_CHARGEBACK_REVERSAL",
+]);
+
+/** Pagamento lido na conta principal; `null` quando nao existe la (cobranca de subconta ou id forjado). */
+async function planPaymentOnAsaas(paymentId: string | undefined): Promise<AsaasPaymentResponse | null> {
+  if (!paymentId || !/^[A-Za-z0-9_-]{1,64}$/.test(paymentId)) return null;
+  try {
+    return await getPayment(paymentId);
+  } catch (error) {
+    if (error instanceof AsaasApiError && (error.status === 404 || error.status === 400)) return null;
+    throw error;
+  }
+}
+
+/** Assinatura do plano encerrada de verdade na conta principal; senao `null`. */
+async function removedSubscriptionOnAsaas(subscriptionId: string) {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(subscriptionId)) return null;
+  try {
+    const remote = await getSubscription(subscriptionId);
+    return remote.deleted || remote.status !== "ACTIVE" ? remote : null;
+  } catch (error) {
+    if (error instanceof AsaasApiError && (error.status === 404 || error.status === 400)) return null;
     throw error;
   }
 }

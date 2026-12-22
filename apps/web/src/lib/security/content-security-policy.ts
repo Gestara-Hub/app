@@ -37,6 +37,9 @@ function originOf(url: string | undefined): string | undefined {
   }
 }
 
+/** Captcha invisivel do cadastro (Cloudflare Turnstile, 22/12/2026). */
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 export function contentSecurityPolicy({ isDev, supabaseUrl, posthogHost }: ContentSecurityPolicyEnv): string {
   const supabase = originOf(supabaseUrl);
   const supabaseSocket = supabase?.replace(/^http/, "ws");
@@ -46,7 +49,7 @@ export function contentSecurityPolicy({ isDev, supabaseUrl, posthogHost }: Conte
 
   const directives: Record<string, string> = {
     "default-src": "'self'",
-    "script-src": list("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", "https://connect.facebook.net", posthog, "https://*.posthog.com"),
+    "script-src": list("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", "https://connect.facebook.net", posthog, "https://*.posthog.com", TURNSTILE),
     // Sem Google Fonts desde 31/10/2026: as fontes extras eram do personalizador de tema.
     "style-src": list("'self'", "'unsafe-inline'"),
     "font-src": list("'self'", "data:"),
@@ -60,10 +63,11 @@ export function contentSecurityPolicy({ isDev, supabaseUrl, posthogHost }: Conte
       "https://viacep.com.br",
       "https://graph.facebook.com",
       "https://*.facebook.com",
+      TURNSTILE,
       // Recarga do codigo no `pnpm dev`.
       isDev && "ws:",
     ),
-    "frame-src": "https://*.facebook.com",
+    "frame-src": list("https://*.facebook.com", TURNSTILE),
     "worker-src": list("'self'", "blob:"),
     "media-src": list("'self'", "blob:"),
     "object-src": "'none'",

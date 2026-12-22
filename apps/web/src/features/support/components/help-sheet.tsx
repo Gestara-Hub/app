@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, CircleHelp, LifeBuoy, PlayCircle, Search, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleHelp, LifeBuoy, PlayCircle, Plus, Search, ThumbsDown, ThumbsUp } from "lucide-react";
 import { canAccessRoute } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useCurrentUser, useModel } from "@/features/auth";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useCan, useCurrentUser, useModel } from "@/features/auth";
+import { setFormPrefill } from "@/lib/form-prefill";
+import { quickActionFor, type HelpQuickAction } from "@/lib/support/help-actions";
+import { useAppRouter } from "@/lib/use-app-router";
 import { cn } from "@/lib/utils";
 import { screenName } from "@/lib/support/screen-names";
 import { HELP_CHUNKS, describeChunk, helpForRoute, parseHelpLinks, routePath, searchHelp, type HelpChunk } from "@/lib/support/help-search";
 import { replayTour, startGuide } from "../help-events";
 import { useLogHelpEvent } from "../hooks/use-help-events";
 import { openSupport } from "../support-events";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 const FALLBACK_ARTICLE = "Primeiros passos";
 
@@ -35,6 +39,8 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const user = useCurrentUser();
   const model = useModel();
   const logEvent = useLogHelpEvent();
+  const can = useCan();
+  const router = useAppRouter();
   const [query, setQuery] = useState("");
   const typed = query.trim();
   const loggedMisses = useRef(new Set<string>());
@@ -62,7 +68,16 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     return [...byScreen].map(([article, chunks]) => ({ article, chunks }));
   }, [results, suggestions]);
 
-  const missed = results !== null && results.length === 0;
+  // "novo aluno Maria Souza": cartao que abre o cadastro ja com o nome (so turmas).
+  const quickAction = useMemo(() => {
+    const action = model === "classes" ? quickActionFor(typed) : null;
+    if (!action) return null;
+    const permission = action.kind === "student" ? "clients:manage" : action.kind === "class" ? "classes:manage" : "events:manage";
+    return can(permission) && canAccessRoute(user, action.route, model) ? action : null;
+  }, [typed, model, can, user]);
+
+  // Com o atalho na tela, nao e busca sem resultado (e o texto tem o nome de alguem).
+  const missed = results !== null && results.length === 0 && !quickAction;
   useEffect(() => {
     if (!open || !missed || typed.length < 3) return;
     const term = typed.toLowerCase();
@@ -73,6 +88,13 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     }, MISS_DELAY_MS);
     return () => clearTimeout(timer);
   }, [open, missed, typed, pathname, logEvent]);
+
+  function openQuickAction(action: HelpQuickAction) {
+    setFormPrefill(action.kind, { name: action.name });
+    onOpenChange(false);
+    setQuery("");
+    router.push(`${action.route}?new=1`);
+  }
 
   function askSupport() {
     onOpenChange(false);
@@ -89,7 +111,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         onOpenChange(next);
       }}
     >
-      <SheetContent side="right" className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md">
+      <FormDrawerContent>
         <SheetHeader className="shrink-0 border-b border-border/40 p-5 pb-4 pr-14 text-left">
           <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
             <CircleHelp className="size-5 text-primary" /> Ajuda
@@ -129,6 +151,17 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
             {results ? (results.length > 0 ? "Resultados" : "") : "Dúvidas desta tela"}
             {groups.length === 1 && groups[0].article ? ` · ${groups[0].article}` : ""}
           </p>
+          {quickAction ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">{quickAction.label}</p>
+                <p className="min-w-0 break-words text-xs text-muted-foreground">Abre o cadastro com “{quickAction.name}”.</p>
+              </div>
+              <Button onClick={() => openQuickAction(quickAction)}>
+                <Plus className="size-4" /> Abrir
+              </Button>
+            </div>
+          ) : null}
           {missed ? (
             <p className="rounded-md bg-muted px-3 py-3 text-sm text-muted-foreground">
               Não encontramos nada sobre isso na ajuda. Conte para a gente e respondemos.
@@ -167,7 +200,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
             </Button>
           ) : null}
         </div>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

@@ -56,7 +56,7 @@ apps/web/src/services/classes/
 ├── attendanceService.ts        # Registro de chamada, presenças e histórico de faltas seguidas
 ├── reservationsService.ts      # Agendamentos avulsos e aulas experimentais
 ├── waitlistService.ts          # Gestão da fila de espera e promoção de vaga
-├── sessionOverridesService.ts  # Cancelamentos pontuais e substituição de instrutor
+├── sessionChangesService.ts    # "Alterar aula" (horário e quem dá a aula só na data)
 ├── classViews.ts               # Montagem de read-models (buildClassGroupView, buildSessionRoster)
 ├── classValidation.ts          # Checagem de conflitos de horário e regras de capacidade
 └── index.ts                    # Barrel exports + alias retrocompatível turmasService
@@ -70,7 +70,7 @@ import { enrollmentsService } from "./enrollmentsService";
 import { attendanceService } from "./attendanceService";
 import { reservationsService } from "./reservationsService";
 import { waitlistService } from "./waitlistService";
-import { sessionOverridesService } from "./sessionOverridesService";
+import { sessionChangesService } from "./sessionChangesService";
 
 // Exportações nomeadas para código novo (100% em inglês)
 export {
@@ -79,7 +79,7 @@ export {
   attendanceService,
   reservationsService,
   waitlistService,
-  sessionOverridesService,
+  sessionChangesService,
 };
 
 // Fachada unificada retrocompatível (para não quebrar imports existentes de turmasService)
@@ -89,7 +89,7 @@ export const turmasService = {
   ...attendanceService,
   ...reservationsService,
   ...waitlistService,
-  ...sessionOverridesService,
+  ...sessionChangesService,
 };
 ```
 

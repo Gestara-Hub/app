@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { normalizeSearch, pickOption } from "@/lib/filter-input";
 import { pageInfo, parsePage, rangeLabel } from "@/lib/pagination";
+import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/server/context";
 import {
   PERIODS,
@@ -27,10 +28,12 @@ import {
   JOB_RUN_STATUSES,
   listJobRunsPage,
   listWebhooks,
+  RERUNNABLE_JOBS,
   webhookStats,
   type Period,
 } from "@/lib/server/health";
 import { ErrorRowMenu } from "./known-menu";
+import { RerunRoutineButton } from "./rerun-routine-button";
 
 export const metadata: Metadata = { title: "Saúde" };
 
@@ -53,7 +56,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONO = "break-all font-mono text-xs";
 
 export default async function HealthPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireAdmin("health:view");
+  const { admin } = await requireAdmin("health:view");
+  const canRerun = can(admin.role, "settings:manage");
   const params = await searchParams;
   const tab = TABS.some((t) => t.value === params.tab) ? (params.tab as string) : "erros";
   const page = parsePage(params.page);
@@ -68,7 +72,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Saúde do sistema" description="Erros, rotinas e avisos do parceiro de pagamentos. Sem dado pessoal." />
       <TabLinks tabs={TABS} active={tab} href={(next) => `/health?tab=${next}`} />
       {tab === "erros" ? <Errors params={params} page={page} query={query} /> : null}
-      {tab === "rotinas" ? <Jobs params={params} page={page} query={query} /> : null}
+      {tab === "rotinas" ? <Jobs params={params} page={page} query={query} canRerun={canRerun} /> : null}
       {tab === "avisos" ? <Webhooks params={params} page={page} query={query} /> : null}
       {tab === "integracoes" ? <Integrations /> : null}
     </>
@@ -217,7 +221,17 @@ async function Errors({ params, page, query }: { params: Record<string, string |
   );
 }
 
-async function Jobs({ params, page, query }: { params: Record<string, string | undefined>; page: number; query: (o: Record<string, string | undefined>) => string }) {
+async function Jobs({
+  params,
+  page,
+  query,
+  canRerun,
+}: {
+  params: Record<string, string | undefined>;
+  page: number;
+  query: (o: Record<string, string | undefined>) => string;
+  canRerun: boolean;
+}) {
   const last = await lastRunPerJob();
   const job = pickOption(params.job, last.map((item) => item.job));
   const status = pickOption(params.status, JOB_RUN_STATUSES);
@@ -240,6 +254,11 @@ async function Jobs({ params, page, query }: { params: Record<string, string | u
               value={<span className="text-lg"><RelativeTime date={job.startedAt} /></span>}
               tone={job.status === "ok" ? "success" : "danger"}
               sub={job.failures ? `${job.failures} falha${job.failures > 1 ? "s" : ""}` : JOB_STATUS_LABEL[job.status] ?? job.status}
+              action={
+                canRerun && (RERUNNABLE_JOBS as readonly string[]).includes(job.job) ? (
+                  <RerunRoutineButton job={job.job} label={JOB_LABEL[job.job] ?? job.job} />
+                ) : undefined
+              }
             />
           ))}
         </StatGrid>

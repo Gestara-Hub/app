@@ -6,12 +6,13 @@ import type { DateISO, Id, ScheduleExceptionView } from "@gestarahub/contracts";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { todayISO } from "@gestarahub/core/date";
 import { plural } from "@gestarahub/core/format";
-import { upcomingBrazilHolidays } from "@gestarahub/core/schedule-exceptions";
+import { addressState, upcomingBrazilHolidays } from "@gestarahub/core/schedule-exceptions";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { ListItemActionsMenu, ListItemContextMenu, type ListItemAction } from "@/components/shared/list-item-actions-menu";
 import { useCan } from "@/features/auth";
+import { useUnit } from "@/features/settings";
 import { toast } from "@/lib/toast";
 import { useRemoveScheduleException, useScheduleExceptions } from "../hooks/use-turmas";
 import { ScheduleExceptionDrawer, type ScheduleExceptionPreset } from "./schedule-exception-drawer";
@@ -118,14 +119,16 @@ export function ScheduleExceptionsCard() {
   const { data, isPending, isError, error } = useScheduleExceptions(undefined, canView);
   const { remove, dialog, isPending: removing } = useRemoveWithConfirm();
   const [preset, setPreset] = useState<ScheduleExceptionPreset | null>(null);
+  // Feriados do estado do espaco entram nas sugestoes (19/12/2026).
+  const state = addressState(useUnit().data?.address);
 
   // Feriado ja fechado para o espaco todo nao e sugerido de novo.
   const suggestions = useMemo(() => {
     const closed = (data ?? []).filter((e) => e.scope === "space");
-    return upcomingBrazilHolidays(today)
+    return upcomingBrazilHolidays(today, state)
       .filter((h) => !closed.some((e) => e.startDate <= h.date && h.date <= e.endDate))
       .slice(0, SUGGESTED_HOLIDAYS);
-  }, [data, today]);
+  }, [data, today, state]);
 
   if (!canView) return null;
   const rows = data ?? [];

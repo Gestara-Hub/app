@@ -1,3 +1,4 @@
+import { formatDate } from "@gestarahub/core/format";
 import type { ClassGroup, ClassMeetingSlot, DateISO, Enrollment, Id, TimeISO } from "@gestarahub/contracts";
 import { meetingSlotsOn, weekdayOf } from "@gestarahub/core/scheduling";
 import { addDays, format, parseISO } from "date-fns";
@@ -11,9 +12,7 @@ import { dateInSpace, isIsoDate } from "@gestarahub/core/date";
  * sessionId deterministico (`classGroupId~date~start`).
  */
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export function todayISO(): DateISO {
   return dateInSpace();
@@ -55,7 +54,7 @@ export function enrollmentsOn(classGroupId: Id, date: DateISO): Enrollment[] {
 
 /** "2026-11-30" -> "30/11/2026". */
 export function brDate(iso: DateISO): string {
-  return iso.split("-").reverse().join("/");
+  return formatDate(iso);
 }
 
 // Sessao gerada: id deterministico para a presenca se ancorar.

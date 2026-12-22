@@ -22,6 +22,11 @@ export interface SliceLoader {
   where(key: string, field: string, values: readonly (string | undefined | null)[]): Promise<Row[]>;
   /** Colecao vazia que aceita inclusoes (ex.: auditoria, so grava). */
   none(key: string): void;
+  /**
+   * Quem chama, quando e professor: o id dele na equipe ("" se o usuario nao
+   * esta ligado a ninguem). Os outros perfis veem o espaco todo (`undefined`).
+   */
+  readonly teacherId?: string;
 }
 
 /** Monta o recorte de uma chamada a partir dos argumentos dela. */

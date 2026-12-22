@@ -10,9 +10,7 @@ import { dateInSpace } from "@gestarahub/core/date";
 // Helpers
 // ---------------------------------------------------------------------------
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export function todayISO(): DateISO {
   return dateInSpace();

@@ -226,3 +226,59 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
           retention-days: 7
+
+  e2e-admin:
+    name: E2E do painel admin
+    # Mesmas regras do e2e completo do app: PR para a main, push na main e à mão.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-unused
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-unused
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "2.121.0"
+
+      - name: Instalar dependências e navegador
+        run: |
+          pnpm install --frozen-lockfile
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "Chrome do runner: $(google-chrome --version)"
+          else
+            pnpm --filter @gestarahub/admin exec playwright install --with-deps chrome
+          fi
+
+      - name: Reservar as portas do Supabase local
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="60100 65000"
+
+      - name: Subir Supabase local e o papel do painel
+        run: |
+          pnpm setup:local -- --no-demo
+          pnpm admin:setup
+
+      - name: Rodar o e2e do painel sobre build de produção
+        env:
+          E2E_SERVER: prod
+        run: pnpm --filter @gestarahub/admin e2e
+
+      - name: Anexar evidências em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-admin-report
+          path: |
+            apps/admin/playwright-report
+            apps/admin/test-results
+          retention-days: 7

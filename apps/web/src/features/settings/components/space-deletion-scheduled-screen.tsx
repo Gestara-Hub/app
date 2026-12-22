@@ -5,9 +5,10 @@ import { CalendarX2, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/(auth)/actions";
 import { toast } from "@/lib/toast";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { cancelSpaceDeletionAction } from "@/services/settings/spaceDeletionActions";
 import { SpaceExportCodeStep, useSpaceExport } from "./space-export-code";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 function longDate(iso: string): string {
   try {
@@ -79,17 +80,12 @@ export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceN
         </div>
       </div>
       <Sheet open={Boolean(spaceExport.started)} onOpenChange={(open) => (open ? undefined : spaceExport.cancel())}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+        <FormDrawerContent
           onInteractOutside={(event) => event.preventDefault()}
         >
-          <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-            <SheetTitle className="text-lg font-semibold text-foreground">Baixar dados</SheetTitle>
-            <SheetDescription className="text-sm text-muted-foreground">Um arquivo com os dados do espaço.</SheetDescription>
-          </SheetHeader>
+          <FormDrawerHeader title="Baixar dados" description="Um arquivo com os dados do espaço." />
           <SpaceExportCodeStep state={spaceExport} />
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
     </main>
   );

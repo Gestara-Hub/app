@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useModalityVocabulary, useTeamWords } from "@/features/settings";
@@ -32,6 +32,7 @@ import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { cn } from "@/lib/utils";
 import { usePromoteStudents, usePromotionCandidates } from "../hooks/use-clients";
 import { levelOf, monthsSince } from "./progression-ui";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * "Graduar vários" (doc product/30 §3): os alunos escolhidos sobem juntos, com
@@ -217,12 +218,7 @@ function GraduateManyForm({
 
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">{vocabulary.promoteVerb} alunos</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">
-          {contextLabel ? `${contextLabel}. ` : ""}Quem está apto já vem marcado.
-        </SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title={<>{vocabulary.promoteVerb} alunos</>} description={<>{contextLabel ? `${contextLabel}. ` : ""}Quem está apto já vem marcado.</>} />
 
       <DialogBody className="space-y-4">
         {loading ? (
@@ -413,9 +409,7 @@ export function GraduateManyDrawer({ open, onOpenChange, students, ...rest }: Gr
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present && students.length > 0 ? (
@@ -426,7 +420,7 @@ export function GraduateManyDrawer({ open, onOpenChange, students, ...rest }: Gr
             onClose={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

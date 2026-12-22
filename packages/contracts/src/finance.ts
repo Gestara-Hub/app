@@ -394,6 +394,33 @@ export interface OnlinePaymentSettings {
   closure?: GatewayClosure;
   /** Saques e estornos que nao sairam (16/12/2026): so o servidor grava; o sino avisa por 7 dias. */
   moneyOutFailures?: MoneyOutFailure[];
+  /**
+   * Confirmacao anual dos dados da conta de recebimento (19/12/2026): o parceiro
+   * avisa 40 dias antes; vencida, o Pix e o link param. So o servidor grava.
+   */
+  commercialInfoExpiration?: CommercialInfoExpiration;
+  /** Valores bloqueados no saldo pelo parceiro (19/12/2026): so o servidor grava; saem ao desbloquear. */
+  balanceBlocks?: BalanceBlock[];
+}
+
+export interface CommercialInfoExpiration {
+  /** Ultimo dia para confirmar. */
+  scheduledDate: DateISO;
+  expired: boolean;
+  at: DateTimeISO;
+}
+
+/** Origem do bloqueio: disputa de Pix de um pagador, ordem judicial, o proprio parceiro ou reserva de recebiveis. */
+export type BalanceBlockReason = "pix_dispute" | "judicial" | "administrative" | "receivables" | "other";
+
+export interface BalanceBlock {
+  /** Id do aviso no parceiro: o mesmo nao entra duas vezes. */
+  id: string;
+  reason: BalanceBlockReason;
+  amountCents: number;
+  at: DateTimeISO;
+  /** Pagamento ligado ao bloqueio, quando o parceiro informa. */
+  gatewayPaymentId?: string;
 }
 
 /** Dinheiro que o parceiro nao deixou sair: saque que falhou ou estorno negado. */

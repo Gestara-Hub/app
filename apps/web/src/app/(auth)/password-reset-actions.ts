@@ -31,7 +31,7 @@ export async function requestPasswordResetAction(input: {
   email: string;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   return withErrorScope(async () => {
-    const email = input.email.trim().toLowerCase();
+    const email = String(input?.email ?? "").trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return { ok: false, message: "Informe um e-mail válido." };
     }

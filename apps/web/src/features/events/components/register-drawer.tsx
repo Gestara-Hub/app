@@ -13,7 +13,7 @@ import { DateField, DialogFormFooter, FieldShell, fieldErrorId, InputCurrency, S
 import { StudentMultiSelect, type StudentPickRow } from "@/components/shared/student-multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { usePromoteEventWaitlist, useRegisterForEvent } from "../hooks/use-events";
 import { registerFormSchema, type RegisterFormValues } from "../event-schema";
 import { dayLabel, sessionTimeLabel } from "../event-copy";
+import { FormDrawerHeader } from "@/components/shared/form-drawer";
 
 interface RegisterDrawerProps {
   open: boolean;
@@ -321,10 +322,7 @@ export function RegisterDrawer({ open, onOpenChange, event, registrations, promo
         className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-xl md:max-w-2xl"
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">{promoteProp ? "Promover da espera" : "Inscrever alunos"}</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{event.name}</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={promoteProp ? "Promover da espera" : "Inscrever alunos"} description={event.name} />
         {present ? (
           <RegisterForm
             key={promoteProp?.id ?? "new"}

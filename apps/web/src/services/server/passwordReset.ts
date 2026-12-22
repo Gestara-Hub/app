@@ -129,6 +129,9 @@ export async function resetPasswordWithToken(
     .update({ status: "revoked" })
     .eq("auth_user_id", check.authUserId)
     .eq("status", "pending");
+  // Sai de todos os aparelhos (revisao de seguranca de 21/12/2026, migracao 136).
+  const { error: endError } = await admin.rpc("end_user_sessions", { p_auth: check.authUserId });
+  if (endError) logError("[password-reset] Sessões antigas não encerradas:", endError);
   await auditForAuthUser(admin, check.authUserId, "trocou a senha pelo link de redefinição enviado por e-mail");
   return { ok: true, email: check.email };
 }

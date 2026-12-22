@@ -21,7 +21,7 @@ import type {
   Id,
   MoveStudentsInput,
   ReservationKind,
-  SubstituteInstructorPayload,
+  ChangeSessionPayload,
   UpdateClassGroup,
 } from "@gestarahub/contracts";
 
@@ -311,26 +311,31 @@ export function useAttendanceSummary(date: DateISO) {
   });
 }
 
-export function useSubstituteInstructor() {
+/**
+ * "Alterar aula" (doc product/32, etapa 2): horario e/ou quem da a aula so
+ * naquela data. Muda o calendario, a chamada, o pagamento por aula e os
+ * lembretes: relê turmas, Financeiro (prévia dos professores) e Auditoria.
+ */
+function invalidateSessionChange(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: queryKeys.classes.all });
+  qc.invalidateQueries({ queryKey: queryKeys.teacherPay.all });
+  qc.invalidateQueries({ queryKey: queryKeys.audit.all });
+}
+
+export function useChangeSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      sessionId,
-      payload,
-    }: {
-      sessionId: Id;
-      payload: SubstituteInstructorPayload;
-    }) => turmasService.substituteInstructor(sessionId, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.classes.all }),
+    mutationFn: ({ sessionId, payload }: { sessionId: Id; payload: ChangeSessionPayload }) =>
+      turmasService.changeSession(sessionId, payload),
+    onSuccess: () => invalidateSessionChange(qc),
   });
 }
 
-export function useRestorePrimaryInstructor() {
+export function useUndoSessionChange() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (sessionId: Id) =>
-      turmasService.restorePrimaryInstructor(sessionId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.classes.all }),
+    mutationFn: (sessionId: Id) => turmasService.undoSessionChange(sessionId),
+    onSuccess: () => invalidateSessionChange(qc),
   });
 }
 

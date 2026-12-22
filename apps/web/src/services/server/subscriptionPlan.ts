@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PendingPlanChange, Subscription, SubscriptionInterval } from "@gestarahub/contracts";
-import { apiError, validationError } from "@gestarahub/core/api-error";
+import { apiError, validationError, forbiddenError } from "@gestarahub/core/api-error";
 import { dateInSpace, resolveSpaceTimeZone } from "@gestarahub/core/date";
 import {
   addPlanCycle,
@@ -468,7 +468,7 @@ export async function confirmPlanChangePayment(
   const payment = await getPayment(paymentId);
   const reference = decodePlanChangeReference(payment.externalReference);
   if (!reference || reference.organizationId !== organizationId) {
-    throw apiError("FORBIDDEN", "Pagamento de outro espaço.", { httpStatus: 403 });
+    throw forbiddenError("Pagamento de outro espaço.");
   }
   if (!PAID_STATUSES.includes(payment.status)) return { isPaid: false };
   return { isPaid: true, subscription: await applyUpgrade(admin, organizationId, subscription, pending, author) };

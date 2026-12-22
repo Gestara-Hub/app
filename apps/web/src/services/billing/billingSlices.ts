@@ -21,7 +21,6 @@ const NOT_USED_BY_BILLING = new Set([
   "financialCategories",
   "teacherPayRules",
   "waitlist",
-  "sessionOverrides",
   "scheduleExceptions",
 ]);
 

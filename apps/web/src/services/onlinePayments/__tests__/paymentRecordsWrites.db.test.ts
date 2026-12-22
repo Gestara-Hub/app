@@ -11,6 +11,19 @@ import { adminClient, createTestTenant, signInAs, type TestTenant } from "@/test
  */
 
 const cancelGatewayPayment = vi.fn();
+// Pagamento conferido no Asaas antes de gravar (revisao de 21/12/2026).
+const remotePayment = vi.hoisted(() => ({ externalReference: "" as string | null, value: 150 }));
+vi.mock("@/lib/asaas", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/asaas")>()),
+  getPayment: async (id: string) => ({
+    id,
+    externalReference: remotePayment.externalReference,
+    value: remotePayment.value,
+    status: "PENDING",
+    invoiceUrl: `https://sandbox.asaas.com/i/${id}`,
+  }),
+  getPixQrCode: async () => ({ payload: "pix-do-asaas", encodedImage: "" }),
+}));
 vi.mock("../gateway", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../gateway")>()),
   cancelGatewayPayment: (...args: unknown[]) => cancelGatewayPayment(...args),
@@ -79,7 +92,7 @@ async function addPayment(status: "awaiting" | "canceled", gatewayPaymentId: str
 async function rowOf(id: string) {
   const { data } = await admin
     .from("online_payments")
-    .select("organization_id, client_id, status, paid_at, gateway_cancel_pending")
+    .select("organization_id, client_id, status, paid_at, gateway_cancel_pending, amount_cents, pix_copy_paste")
     .eq("id", id)
     .single();
   return data;
@@ -121,14 +134,29 @@ describe("códigos gravados pelo servidor", () => {
     }) as OnlinePayment;
 
   it("o código novo fica no espaço da sessão, em aberto e com o aluno da cobrança", async () => {
-    const created = payment({ organizationId: randomUUID(), status: "paid", paidAt: new Date().toISOString() });
+    remotePayment.externalReference = chargeId;
+    const created = payment({
+      organizationId: randomUUID(),
+      status: "paid",
+      paidAt: new Date().toISOString(),
+      amountCents: 1,
+      pixCopyPaste: "pix-de-outra-pessoa",
+    });
     await insertOnlinePaymentInDb(created);
+    // Valor e Pix vem do Asaas, nao do navegador.
     expect(await rowOf(created.id)).toMatchObject({
       organization_id: tenant.organizationId,
       client_id: studentId,
       status: "awaiting",
       paid_at: null,
+      amount_cents: 15000,
+      pix_copy_paste: "pix-do-asaas",
     });
+  });
+
+  it("pagamento do Asaas de outra cobrança não é gravado (revisão de 21/12/2026)", async () => {
+    remotePayment.externalReference = randomUUID();
+    await expect(insertOnlinePaymentInDb(payment())).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("cobrança de outro espaço não recebe código", async () => {

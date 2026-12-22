@@ -217,7 +217,7 @@ Aplicado em 21/10/2026 em: detalhe e remarcação do agendamento, detalhe da aud
 ### 2.7. Formulário em drawer: rodapé sempre no fim (22/10/2026)
 
 Formulário de cadastro e edição abre em drawer (`Sheet` à direita). O rodapé fica preso no fim do drawer, mesmo com poucos campos; nunca logo abaixo dos inputs.
-- `SheetContent` com `flex h-full flex-col gap-0 overflow-hidden p-0`; o `<form>` é filho direto, com `flex min-h-0 flex-1 flex-col overflow-hidden`.
+- **Casca comum (19/12/2026):** `FormDrawerContent` (dentro do `<Sheet>`, largura `md` padrão, `lg`, `xl` ou `wide`) e `FormDrawerHeader` (título e descrição) de `@/components/shared/form-drawer`. Trocaram a mesma lista de classes repetida em 50 gavetas; gaveta nova usa os dois. O `<form>` é filho direto, com `flex min-h-0 flex-1 flex-col overflow-hidden`.
 - Campos dentro de `<DialogBody className="space-y-4">` (só eles rolam).
 - Rodapé (`DialogFormFooter` ou `DialogFooter`) com `shrink-0 border-t border-border/40 bg-background p-6 pt-4`, fora do `DialogBody`.
 - **Feedback enquanto salva (16/11/2026):** o drawer continua aberto até a resposta do servidor, com barra indeterminada fina no topo (`.dialog-saving-bar` em `SheetContent` / `DialogContent`, sem o atraso de 250 ms das listas), overlay translúcido com `inert` sobre o `DialogBody` para bloquear alterações e trava do fechamento (`X`, `Esc`, clique fora e `Cancelar`). `DialogFormFooter` liga automático pelo `isPending`; rodapés próprios passam `saving={pending}` no `DialogFooter` ou usam `useReportDialogSaving(pending)`.
@@ -265,6 +265,7 @@ Antes, a gravação dava por concluída assim que o servidor respondia: o toast 
 - Só espera as consultas montadas (`refetchType: "active"`, o padrão); as de outras telas ficam marcadas e releem ao abrir. Auditoria e lembretes, invalidados pelo próprio cache, seguem em segundo plano. Teto de 10 s para uma leitura lenta não prender o botão.
 - Invalidação no `onSettled` do hook (fica fora da janela) devolve a promessa (ex.: estorno, `invalidateMoney`). Invalidação dentro do `mutate(v, { onSuccess })` da tela não é esperada: invalide no hook.
 - Gravação que não deve esperar: `meta: { backgroundRefetch: true }`.
+- **Listas pequenas: o item salvo entra direto (19/12/2026).** Documentos da ficha, modalidades, planos e pacotes não esperam reler: o hook põe o item devolvido pelo servidor nas listas guardadas (`putListItem` de `@/lib/list-cache`, com o filtro da chave e a ordem da tela; inativar troca a situação, excluir tira com `removeListItem`) e marca `backgroundRefetch`, e a conferência vem em segundo plano, sem carregamento nem esmaecimento. No `onSuccess`, não devolva a promessa da invalidação (`void`), senão a gravação espera. A ordem tem de ser a mesma do servidor (documentos: `compareDocumentsForList` de `@gestarahub/core/person-documents`). Listas com paginação e filtros do servidor (alunos, cobranças) seguem relendo.
 - **Sinal na tela:** a barra fina do topo liga enquanto uma gravação está em andamento (`MutationProgress`, depois de 250 ms, para clique rápido não piscar), também quando a confirmação já fechou.
 
 ## 3. Usabilidade Mobile (iOS Safari & iOS/Android Chrome)

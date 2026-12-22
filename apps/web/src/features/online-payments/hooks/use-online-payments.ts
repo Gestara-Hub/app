@@ -14,6 +14,8 @@ import {
   listSubaccountReceiptsAction,
   getSubaccountOnboardingAction,
   replaceSubaccountApiKeyAction,
+  confirmCommercialInfoAction,
+  loadCommercialInfoAction,
   type MoneyOutConfirmation,
   type SetupSubaccountInput,
   type SubaccountReceiptsQuery,
@@ -195,6 +197,39 @@ export function useCancelGatewayClosure() {
     mutationFn: () => onlinePaymentsService.cancelClosure(),
     onSuccess: (res) => {
       if (res.success) invalidate();
+    },
+  });
+}
+
+/** Dados da conta de recebimento para a confirmacao anual (so o dono; lidos no parceiro ao abrir). */
+export function useCommercialInfo(enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.onlinePayments.all, "commercial-info"] as const,
+    queryFn: async () => {
+      const result = await loadCommercialInfoAction();
+      if (!result.ok) throw new Error(result.message);
+      return result.value;
+    },
+    enabled,
+    staleTime: 0,
+    retry: false,
+    meta: { silentError: true },
+  });
+}
+
+/** Confirma os dados no parceiro: o aviso sai do sino e da tela. */
+export function useConfirmCommercialInfo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (incomeValueCents: number) => {
+      const result = await confirmCommercialInfoAction({ incomeValueCents });
+      if (!result.ok) throw new Error(result.message);
+      return result.value;
+    },
+    meta: { silentError: true },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organization.detail });
+      qc.invalidateQueries({ queryKey: queryKeys.onlinePayments.all });
     },
   });
 }

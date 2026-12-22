@@ -3,7 +3,7 @@ import { PublicLegalFooter } from "@/components/shared/public-legal-footer";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Clock, MessageCircle } from "lucide-react";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDate } from "@gestarahub/core/format";
 import logoLightImage from "@/assets/logo-light.svg";
 import logoDarkImage from "@/assets/logo-dark.svg";
 import { loadChargeInvoice } from "@/services/server/paymentPage";
@@ -60,7 +60,7 @@ export default async function ChargeInvoicePage({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Aluno: <strong className="text-foreground">{invoice.studentName}</strong> · Vence em{" "}
-                  {invoice.dueDate.split("-").reverse().join("/")}
+                  {formatDate(invoice.dueDate)}
                 </p>
               </div>
               <p className="text-center text-sm text-muted-foreground">

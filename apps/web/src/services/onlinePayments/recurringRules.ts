@@ -51,11 +51,12 @@ export function activeAuthorizationOf(
  * (Cobrancas e Financeiro). Idempotente; persiste quando muda algo.
  * Retorna quantas pagou.
  */
-export function applyRecurringAutoPayments(): number {
+/** Com `studentId`, so as cobrancas daquele aluno (ficha do aluno, que le so as dele). */
+export function applyRecurringAutoPayments(studentId?: Id): number {
   if (!tenantHasFeature("online_payments") || !currentSettings().enabled)
     return 0;
   const active = store.recurringAuthorizations.filter(
-    (a) => a.status === "active",
+    (a) => a.status === "active" && (!studentId || a.studentId === studentId),
   );
   if (active.length === 0) return 0;
   // Debita so o que vence a partir da autorizacao: o atraso de antes dela

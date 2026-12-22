@@ -1,4 +1,4 @@
-import { AuditView } from "@/features/audit/components/audit-view";
+import { AuditView } from "@/features/audit";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function AuditPage() {

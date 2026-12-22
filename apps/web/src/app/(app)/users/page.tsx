@@ -1,4 +1,4 @@
-import { UsersView } from "@/features/users/components/users-view";
+import { UsersView } from "@/features/users";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function UsersPage() {

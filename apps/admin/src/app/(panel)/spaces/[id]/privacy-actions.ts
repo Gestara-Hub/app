@@ -6,7 +6,7 @@ import { validationFailure } from "@/lib/action-errors";
 import { requireAdmin } from "@/lib/server/context";
 import { AuthAdminUnavailable } from "@/lib/server/auth-admin";
 import { finishSpacePurge, purgeSpace, type SpacePurgeResult } from "@/lib/server/space-purge";
-import { PrivacyError, setGatewayClosure, setSpaceStatus } from "@/lib/server/privacy";
+import { PrivacyError, blockSpaceForAbuse, scheduleAbusePurge, setGatewayClosure, setSpaceStatus } from "@/lib/server/privacy";
 import { UserTwoFactorError, resetUserTwoFactor } from "@/lib/server/user-two-factor";
 import { UserAccessEmailError, changeUserAccessEmail } from "@/lib/server/user-access-email";
 import { userAccessEmailSchema } from "@/lib/form-schemas";
@@ -135,10 +135,16 @@ export async function purgeSpaceAction(_prev: PlanFormState, formData: FormData)
   const { admin } = await requireAdmin("lgpd:manage");
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
-  if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
+  const space = await getSpace(parsed.data.spaceId);
+  if (!space) return { error: "Espaço não encontrado." };
   let result: SpacePurgeResult;
   try {
-    result = await purgeSpace({ organizationId: parsed.data.spaceId, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
+    result = await purgeSpace({
+      organizationId: parsed.data.spaceId,
+      reason: parsed.data.reason,
+      admin: { id: admin.id, name: admin.name },
+      abuse: Boolean(space.abuse?.due),
+    });
   } catch (error) {
     if (error instanceof PrivacyError || error instanceof AuthAdminUnavailable) return { error: error.message };
     throw error;
@@ -150,6 +156,49 @@ export async function purgeSpaceAction(_prev: PlanFormState, formData: FormData)
     return { error: `Dados excluídos, mas faltou apagar ${result.failures.join(" e ")}. Use "Terminar a exclusão".` };
   }
   return { ok: true, message: `Espaço excluído de vez: ${purgeSummary(result)}.` };
+}
+
+/**
+ * Bloquear por abuso (22/12/2026, migracao 137): inativa com o motivo, tira
+ * todos do espaco dos aparelhos, cancela convites e barra o e-mail dessas
+ * pessoas no cadastro de espaco novo. So o proprietario do painel.
+ */
+export async function blockSpaceForAbuseAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  const { admin } = await requireAdmin("lgpd:manage");
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
+  if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
+  let logins: number;
+  try {
+    logins = await blockSpaceForAbuse({ organizationId: parsed.data.spaceId, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
+  } catch (error) {
+    if (error instanceof PrivacyError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/spaces/${parsed.data.spaceId}`);
+  revalidatePath("/spaces");
+  revalidatePath("/security");
+  revalidatePath("/");
+  return { ok: true, message: `Espaço bloqueado por abuso. ${logins} ${logins === 1 ? "pessoa saiu" : "pessoas saíram"} de todos os aparelhos.` };
+}
+
+/** Agenda a exclusao de vez de um espaco bloqueado por abuso (7 dias para guardar a prova). */
+export async function scheduleAbusePurgeAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
+  const { admin } = await requireAdmin("lgpd:manage");
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationFailure(parsed.error, "Confira os campos.");
+  if (!(await getSpace(parsed.data.spaceId))) return { error: "Espaço não encontrado." };
+  let after: Date;
+  try {
+    after = await scheduleAbusePurge({ organizationId: parsed.data.spaceId, reason: parsed.data.reason, admin: { id: admin.id, name: admin.name } });
+  } catch (error) {
+    if (error instanceof PrivacyError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/spaces/${parsed.data.spaceId}`);
+  revalidatePath("/");
+  const day = after.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  return { ok: true, message: `Exclusão agendada. A partir de ${day} aparece "Excluir de vez".` };
 }
 
 /** Repete os arquivos e os logins de um espaco ja excluido de vez. */

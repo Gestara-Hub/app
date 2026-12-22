@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { SettingsTabs } from "@/features/settings/components/settings-tabs";
+import { SettingsTabs } from "@/features/settings";
 import { requirePermission } from "@/features/auth/require-permission";
 import { ScheduleExceptionsCard } from "@/features/turmas";
 

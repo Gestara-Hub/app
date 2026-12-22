@@ -11,13 +11,7 @@ import type { Id, ReportCardModality } from "@gestarahub/contracts";
 import {
   DialogBody,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ModuleEmptyGuide } from "@/components/shared/module-empty-guide";
 import { isSupabaseOrganization } from "@/lib/session";
@@ -37,6 +31,7 @@ import {
   resultWord,
   weightLabel,
 } from "./grade-ui";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 function ModalityCard({ modality }: { modality: ReportCardModality }) {
   const { data: categories } = useCategories();
@@ -218,9 +213,7 @@ export function StudentGradesDialog({
   if (!client) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
         <SheetHeader className="shrink-0 p-6 pb-3 pr-16 text-left border-b border-border/40">
@@ -238,7 +231,7 @@ export function StudentGradesDialog({
         <DialogBody className="pb-6">
           {present ? <ReportCardContent studentId={client.id} initialModalityId={initialModalityId} /> : null}
         </DialogBody>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

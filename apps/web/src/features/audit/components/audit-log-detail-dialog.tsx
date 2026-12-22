@@ -8,7 +8,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, ChevronDown, Copy, Fingerprint, Lock, ShieldAlert } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ import { formatDateTime } from "@gestarahub/core/format";
 import type { AuditLogEntry } from "@gestarahub/contracts";
 import { useModel } from "@/features/auth";
 import { AuditEntityIcon, auditActionClass, auditTargetHref } from "../audit-meta";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 // Chip discreto (rótulo neutro).
 function Chip({ children }: { children: React.ReactNode }) {
@@ -74,9 +75,7 @@ export function AuditLogDetailDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
       >
         {/* Hero: autor + ação + quando. */}
         <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
@@ -216,7 +215,7 @@ export function AuditLogDetailDialog({
             Fechar
           </Button>
         </div>
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

@@ -361,7 +361,23 @@ function augustTeacherPay(t: Record<string, unknown>) {
       usages: [usage("cg-p", "2026-08-10")],
     }),
   ];
-  t.sessionOverrides = [{ sessionId: "cg-p~2026-08-05~17:00", instructorId: "pr-2", createdAt: TS, updatedAt: TS }];
+  // Substituto numa aula (aula alterada so na pessoa, doc product/32 etapa 2).
+  t.scheduleExceptions = [
+    {
+      id: "chg-1",
+      organizationId: ORG,
+      unitId: "unit-academia-x",
+      kind: "changed",
+      scope: "session",
+      classGroupId: "cg-p",
+      sessionStart: "17:00",
+      startDate: "2026-08-05",
+      endDate: "2026-08-05",
+      instructorId: "pr-2",
+      createdAt: TS,
+      updatedAt: TS,
+    },
+  ];
   t.teacherPayRules = [
     {
       id: "rule-bruna",

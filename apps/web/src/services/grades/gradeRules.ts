@@ -1,3 +1,4 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type {
   ApiErrorField,
   Assessment,
@@ -52,9 +53,7 @@ export const NOT_FOUND = "Avaliação não encontrada.";
 
 export const CLASS_NOT_FOUND = "Turma não encontrada.";
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 /** Colecao do tenant ativo (opcional no store: nasce no 1o uso, sem migracao). */
 export function assessmentsStore(): Assessment[] {
@@ -100,10 +99,10 @@ export function assertCanManage(group: ClassGroup): void {
   const actor = getCurrentActor();
   if (!actor) return;
   if (!can(actor.profile, "grades:manage")) {
-    throw apiError("FORBIDDEN", "Você não tem permissão para lançar notas.", { httpStatus: 403 });
+    throw forbiddenError("Você não tem permissão para lançar notas.");
   }
   if (!teacherSeesClass(group)) {
-    throw apiError("FORBIDDEN", "Você só lança notas nas suas turmas.", { httpStatus: 403 });
+    throw forbiddenError("Você só lança notas nas suas turmas.");
   }
 }
 

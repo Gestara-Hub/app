@@ -10,18 +10,13 @@ import {
   DialogClose,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import type { CreateTimeBlock } from "@gestarahub/contracts";
 import { useProfessionals } from "@/features/professionals";
 import { useCreateTimeBlock } from "../hooks/use-time-blocks";
 import { blockFormSchema, type BlockFormValues } from "../block-schema";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 function BlockForm({
   formId,
@@ -93,7 +88,7 @@ function BlockForm({
           <TextArea<BlockFormValues>
             name="reason"
             label="Motivo"
-            placeholder="Ex.: Almoço, folga (opcional)"
+            placeholder="Informe o motivo (opcional)"
             disabled={pending}
           />
         </DialogBody>
@@ -129,24 +124,17 @@ export function BlockFormDialog({
 }: BlockFormDialogProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Bloquear horário</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            O horário bloqueado não aceita agendamento e aparece destacado na Agenda.
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Bloquear horário" description="O horário bloqueado não aceita agendamento e aparece destacado na Agenda." />
         <BlockForm
           key={String(open)}
           formId="block-form-drawer"
           onSuccess={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}
         />
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

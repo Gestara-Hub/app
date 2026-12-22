@@ -7,7 +7,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, ExternalLink, Plus, Receipt, Wallet } from "lucide-react";
 import type { EventView, FinancialEntry } from "@gestarahub/contracts";
 import { todayISO } from "@gestarahub/core/date";
-import { formatCents, plural } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth, plural } from "@gestarahub/core/format";
 import { InitialsAvatar, ListContainer, ListEmptyState, ListRow, SearchInput } from "@/components/shared/list";
 import { ListItemActionsMenu, ListItemContextMenu, type ListItemAction } from "@/components/shared/list-item-actions-menu";
 import { ModuleEmptyGuide } from "@/components/shared/module-empty-guide";
@@ -28,7 +28,6 @@ import {
   cleanSingleSubtitle,
   matchesStatusFilter,
   renderSubtitle,
-  shortDate,
   statusLabelOf,
   statusRepeatsTab,
   useChargeActions,
@@ -53,9 +52,9 @@ function entrySubtitle(e: FinancialEntry, today: string): { text: string; overdu
   if (e.status === "paid") return { text: `pago${e.method ? ` via ${paymentMethodLabel(e.method)}` : ""}` };
   if (e.dueDate < today) {
     const days = Math.max(1, differenceInCalendarDays(parseISO(today), parseISO(e.dueDate)));
-    return { text: `venceu ${shortDate(e.dueDate)} · ${plural(days, "dia", "dias")}`, overdue: true };
+    return { text: `venceu ${formatDayMonth(e.dueDate)} · ${plural(days, "dia", "dias")}`, overdue: true };
   }
-  return { text: `vence ${shortDate(e.dueDate)}` };
+  return { text: `vence ${formatDayMonth(e.dueDate)}` };
 }
 
 export function EventFinanceTab({ event }: { event: EventView }) {

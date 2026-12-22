@@ -318,7 +318,7 @@ export function OnlinePaymentsSettingsTab({
               type="button"
               variant="ghost"
               onClick={() => setTermsOpen(true)}
-              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground -ml-2 sm:ml-0"
+              className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2 sm:ml-0"
             >
               <FileText className="size-3.5" />
               Ver termos e taxas contratadas

@@ -40,7 +40,7 @@ import { SectionBar } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import {
   Select,
   SelectContent,
@@ -64,6 +64,7 @@ import { useUserPreferences } from "@/features/preferences";
 import { STATUS_META, TRIGGER_META } from "../message-meta";
 import { MessageBubble } from "./message-bubble";
 import { SendMessageDialog, type MessageRecipient } from "./send-message-dialog";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 type KindFilter = MessageLogKind;
 type PeriodFilter = "all" | "today" | "7d" | "month";
@@ -636,18 +637,9 @@ export function MessageDetailSheet({
 
   return (
     <Sheet open={Boolean(message)} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {selected ? TRIGGER_META[selected.trigger]?.label ?? "Mensagem" : "Mensagem"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {selected ? `${selected.recipientName} · ${phoneLabel(selected.recipientPhone)}` : ""}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={selected ? TRIGGER_META[selected.trigger]?.label ?? "Mensagem" : "Mensagem"} description={selected ? `${selected.recipientName} · ${phoneLabel(selected.recipientPhone)}` : ""} />
         {selected ? (
           <>
             <DialogBody className="space-y-3">
@@ -690,7 +682,7 @@ export function MessageDetailSheet({
             </DialogFooter>
           </>
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

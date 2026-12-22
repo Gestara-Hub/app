@@ -53,16 +53,12 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
 import { handleFormApiError } from "@/lib/form-errors";
-import { formatCents, plural } from "@gestarahub/core/format";
+import { formatCents, formatDate, formatDayMonth, plural } from "@gestarahub/core/format";
 import type {
   Address,
-  ClassBillingMode,
   Client,
   CreateClient,
-  LessonPackage,
   MinorConsentStatus,
-  OrganizationSettings,
-  PlanPeriod,
 } from "@gestarahub/contracts";
 import { useCan, useModel, useSubscriptionTier } from "@/features/auth";
 import { useWhatsAppSend } from "@/features/communication";
@@ -87,11 +83,28 @@ import { whatsappDigits } from "@gestarahub/core/phone";
 import { cpfDigits, isValidCpf } from "@gestarahub/core/payer";
 import { NOTES_MAX, clientFormSchema, defaultPaymentMode, isPackageSale, type ClientFormValues } from "../client-schema";
 import { RecurringAuthorizationSection } from "./recurring-authorization-section";
+import {
+  DISCOUNT_TYPE_OPTIONS,
+  GUARDIAN_RELATIONSHIPS,
+  MAX_FIRST_CHARGE_CENTS,
+  MEMBERSHIP_STATUS_OPTIONS,
+  PACKAGE_INSTALLMENT_OPTIONS,
+  packageFacts,
+  PAYMENT_MODE_OPTIONS,
+  PERIOD_SUFFIX,
+  SCHOLARSHIP_BY_OPTIONS,
+  SCHOLARSHIP_KIND_OPTIONS,
+  SCHOLARSHIP_REASONS,
+  STRATEGY_LABEL,
+  TIMING_LABEL,
+  todayDateISO,
+  toDefaults,
+  whatsappConsentHint,
+} from "./client-form-options";
 import { addDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { whatsappNumber } from "@/lib/whatsapp";
 import {
-  MAX_INSTALLMENTS,
   chargesDueBefore,
   isCurrentOpenMembershipCharge,
   resolveMembershipTerms,
@@ -99,169 +112,6 @@ import {
 } from "@gestarahub/core/billing";
 import { ageLabel } from "@/lib/birthdays";
 import { dateInSpace } from "@gestarahub/core/date";
-
-/** Teto da 1a cobranca (R$ 100.000,00): evita valor digitado errado. */
-const MAX_FIRST_CHARGE_CENTS = 10_000_000;
-
-const MEMBERSHIP_STATUS_OPTIONS = [
-  { value: "active", label: "Ativa (treinando normalmente)" },
-  { value: "paused", label: "Trancada / Pausada (não gera cobrança)" },
-  { value: "canceled", label: "Cancelada (desistente/saída)" },
-];
-
-const PERIOD_SUFFIX: Record<PlanPeriod, string> = {
-  monthly: "mês",
-  biweekly: "quinzena",
-  weekly: "semana",
-};
-
-const STRATEGY_LABEL = { prorated: "Proporcional", full_cycle: "Mês cheio" } as const;
-const TIMING_LABEL = { prepaid: "Antecipado", postpaid: "Depois do uso" } as const;
-
-const shortDate = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
-
-const PAYMENT_MODE_OPTIONS: SegmentedChoiceOption[] = [
-  { value: "membership", label: "Paga mensalidade", description: "Plano e desconto opcional" },
-  { value: "package", label: "Pacote de aulas", description: "Compra um número de aulas" },
-  { value: "scholarship", label: "Bolsista", description: "Integral ou parcial" },
-  { value: "none", label: "Não paga mensalidade", description: "Curso, avulso ou experimental" },
-];
-
-const PACKAGE_INSTALLMENT_OPTIONS = Array.from({ length: MAX_INSTALLMENTS }, (_, i) => ({
-  value: String(i + 1),
-  label: i === 0 ? "À vista" : `${i + 1}x`,
-}));
-
-/** "10 aulas · vale 30 dias" (ou "sem validade"), como em "Vender pacote". */
-function packageFacts(pkg: LessonPackage): string {
-  const validity = !pkg.validityDays
-    ? "sem validade"
-    : pkg.validityDays === 365
-      ? "vale 1 ano"
-      : `vale ${pkg.validityDays} dias`;
-  return `${plural(pkg.lessons, "aula", "aulas")} · ${validity}`;
-}
-
-const SCHOLARSHIP_BY_OPTIONS: SegmentedChoiceOption[] = [
-  { value: "percent", label: "% de bolsa", description: "Desconto em % do plano" },
-  { value: "amount", label: "Valor a pagar", description: "Quanto o aluno paga" },
-];
-
-const SCHOLARSHIP_KIND_OPTIONS: SegmentedChoiceOption[] = [
-  { value: "full", label: "Integral", description: "Não paga mensalidade" },
-  { value: "partial", label: "Parcial", description: "Paga uma parte" },
-];
-
-const GUARDIAN_RELATIONSHIPS = ["Mãe", "Pai", "Avó", "Avô", "Tio(a)"];
-
-const SCHOLARSHIP_REASONS = ["Atleta", "Social", "Família de professor", "Parceria"];
-
-const DISCOUNT_TYPE_OPTIONS = [
-  { value: "fixed", label: "Valor em R$" },
-  { value: "percentage", label: "Porcentagem (%)" },
-];
-
-// Lido na hora (nao no carregamento do modulo): o fuso do espaco ja esta ligado.
-const todayDateISO = () => dateInSpace();
-
-function toDefaults(
-  client?: Client,
-  orgSettings?: OrganizationSettings,
-  isClasses = true,
-  areaBillingMode: ClassBillingMode = "membership",
-  canSellPackage = false,
-): ClientFormValues {
-  const addr = client?.address;
-  const isScholar = Boolean(client?.discount?.scholarship);
-  const hasDiscount = Boolean(!isScholar && client?.discount && client.discount.value > 0);
-  const paymentMode = defaultPaymentMode({ client, isClasses, areaBillingMode });
-  const initialStartDate = client?.planStartDate || todayDateISO();
-  const initialStrategy = client?.billingStrategy || orgSettings?.midMonthStrategy || "prorated";
-  const initialTiming = client?.cyclePaymentTiming || orgSettings?.billingTiming || "prepaid";
-  const defaultDueDay = client?.dueDay ?? orgSettings?.defaultDueDay ?? 10;
-
-  return {
-    name: client?.name ?? "",
-    phone: client?.phone ?? "",
-    email: client?.email ?? "",
-    notes: client?.notes ?? "",
-    birthDate: client?.birthDate ?? "",
-    cpf: client?.cpf ?? "",
-    guardians: (client?.guardians ?? []).map((g) => ({
-      name: g.name,
-      relationship: g.relationship ?? "",
-      phone: g.phone ?? "",
-      email: g.email ?? "",
-      cpf: g.cpf ?? "",
-      financial: g.financial ?? false,
-    })),
-    address: {
-      postalCode: addr?.postalCode ?? "",
-      street: addr?.street ?? "",
-      number: addr?.number ?? "",
-      complement: addr?.complement ?? "",
-      neighborhood: addr?.neighborhood ?? "",
-      city: addr?.city ?? "",
-      state: addr?.state ?? "",
-    },
-    planId: client?.planId ?? "",
-    planStartDate: initialStartDate,
-    billPastMonths: "no",
-    billingStrategy: initialStrategy,
-    cyclePaymentTiming: initialTiming,
-    firstChargeAmount: undefined,
-    firstChargeDueDate: initialStartDate,
-    dueDay: defaultDueDay,
-    membershipStatus: client?.membershipStatus ?? "active",
-    hasDiscount,
-    discountType: client?.discount?.type ?? "fixed",
-    discountValue: client?.discount?.value ?? 0,
-    discountReason: client?.discount?.reason ?? "",
-    paymentMode,
-    // Aluno novo com "Pacote de aulas": o cadastro ja vende o pacote.
-    sellsPackage: !client && canSellPackage,
-    packageId: "",
-    packagePriceCents: 0,
-    packageInstallments: "1",
-    packageFirstDueDate: todayDateISO(),
-    scholarshipKind:
-      isScholar && !(client?.discount?.type === "percentage" && client.discount.value >= 100)
-        ? "partial"
-        : "full",
-    scholarshipBy: isScholar && client?.discount?.type === "fixed" ? "amount" : "percent",
-    scholarshipPercent:
-      isScholar && client?.discount?.type === "percentage" && client.discount.value < 100
-        ? client.discount.value
-        : 50,
-    // Valor a pagar: preenchido quando o plano carrega (precisa do preco).
-    scholarshipPayCents: undefined,
-    discountValidUntil: client?.discount?.validUntil ?? "",
-    minorConsentStatus: client?.minorConsentStatus ?? "not_applicable",
-    minorConsentAt: client?.minorConsentAt ?? "",
-    minorConsentBy: client?.minorConsentBy ?? "",
-    hasPaperConsent: client?.minorConsentStatus === "confirmed_paper",
-    whatsappConsent: client?.whatsappConsentStatus === "granted",
-  };
-}
-
-/**
- * Linha de apoio da autorizacao do WhatsApp: quando e quem registrou. Com o
- * telefone preenchido e ainda sem autorizacao, lembra de perguntar na hora, com
- * o aluno na frente (10/12/2026; o switch segue desligado por padrao: e o
- * registro do consentimento, doc product/27 M1).
- */
-function whatsappConsentHint(client: Client | undefined, askNow: { minor: boolean } | null): string {
-  const when = client?.whatsappConsentAt ? format(parseISO(client.whatsappConsentAt), "dd/MM/yyyy") : "";
-  const by = client?.whatsappConsentBy ? ` · ${client.whatsappConsentBy}` : "";
-  if (client?.whatsappConsentStatus === "granted") return `Autorizado em ${when}${by}.`;
-  if (client?.whatsappConsentStatus === "revoked") return `Pediu para parar em ${when}${by}.`;
-  if (askNow) {
-    return askNow.minor
-      ? "Pergunte ao responsável se aceita receber avisos e ligue aqui."
-      : "Pergunte ao aluno se aceita receber avisos e ligue aqui.";
-  }
-  return "Lembretes e avisos automáticos só saem com a autorização do aluno ou responsável.";
-}
 
 interface ClientFormProps {
   client?: Client;
@@ -276,6 +126,8 @@ interface ClientFormProps {
    * (Completar cadastro).
    */
   initialFocus?: ClientFormFocus;
+  /** Cadastro novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 export type ClientFormFocus = "plan" | "phone" | "email" | "birthDate" | "cpf" | "guardians";
@@ -288,6 +140,7 @@ export function ClientForm({
   isPage = false,
   onDirtyChange,
   initialFocus,
+  initialName,
 }: ClientFormProps) {
   const isEdit = Boolean(client);
   const isClasses = useModel() === "classes";
@@ -336,7 +189,10 @@ export function ClientForm({
     resolver: zodResolver(clientFormSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: toDefaults(client, orgSettings, isClasses, areaBillingMode, canSellPackage),
+    defaultValues: {
+      ...toDefaults(client, orgSettings, isClasses, areaBillingMode, canSellPackage),
+      ...(!client && initialName ? { name: initialName } : {}),
+    },
   });
 
   const isDirty = form.formState.isDirty;
@@ -898,8 +754,8 @@ export function ClientForm({
   const planSwitchNotice =
     isPlanSwitch && lastPaidPeriod && paidUntil && nextAfterPaid
       ? (planStartDate || "") <= paidUntil
-        ? `O período de ${shortDate(lastPaidPeriod.periodStart ?? "")} a ${shortDate(paidUntil)} já foi pago${lastPaidPeriod.planName ? ` no plano ${lastPaidPeriod.planName}` : ""} e não será cobrado de novo. O plano novo começa a cobrar no período seguinte.`
-        : `O período de ${shortDate(lastPaidPeriod.periodStart ?? "")} a ${shortDate(paidUntil)} já foi pago${lastPaidPeriod.planName ? ` no plano ${lastPaidPeriod.planName}` : ""}. O plano novo vale a partir de ${shortDate(nextAfterPaid)}. Se o plano estava errado, desfaça o pagamento em Cobranças antes de trocar.`
+        ? `O período de ${formatDayMonth(lastPaidPeriod.periodStart ?? "")} a ${formatDayMonth(paidUntil)} já foi pago${lastPaidPeriod.planName ? ` no plano ${lastPaidPeriod.planName}` : ""} e não será cobrado de novo. O plano novo começa a cobrar no período seguinte.`
+        : `O período de ${formatDayMonth(lastPaidPeriod.periodStart ?? "")} a ${formatDayMonth(paidUntil)} já foi pago${lastPaidPeriod.planName ? ` no plano ${lastPaidPeriod.planName}` : ""}. O plano novo vale a partir de ${formatDayMonth(nextAfterPaid)}. Se o plano estava errado, desfaça o pagamento em Cobranças antes de trocar.`
       : null;
   const usesOrgRule =
     billingStrategy === (orgSettings?.midMonthStrategy ?? "prorated") &&
@@ -1434,7 +1290,7 @@ export function ClientForm({
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>
                   Autorizado eletronicamente pelo responsável via WhatsApp
-                  {client.minorConsentAt ? ` (${dateInSpace(client.minorConsentAt).split("-").reverse().join("/")})` : ""}.
+                  {client.minorConsentAt ? ` (${formatDate(dateInSpace(client.minorConsentAt))})` : ""}.
                 </span>
               </div>
             ) : client?.minorConsentStatus === "confirmed_paper" ? (
@@ -1442,7 +1298,7 @@ export function ClientForm({
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>
                   Termo físico presencial arquivado na unidade
-                  {client.minorConsentAt ? ` (${dateInSpace(client.minorConsentAt).split("-").reverse().join("/")})` : ""}.
+                  {client.minorConsentAt ? ` (${formatDate(dateInSpace(client.minorConsentAt))})` : ""}.
                 </span>
               </div>
             ) : (
@@ -1734,9 +1590,8 @@ export function ClientForm({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => scrollToGuardians(minorPending[0].key)}
-                    className="h-8 shrink-0 cursor-pointer gap-1.5 border-amber-500/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-amber-500/20 hover:text-foreground"
+                    className="shrink-0 cursor-pointer gap-1.5 border-amber-500/40 bg-background px-3 font-medium text-foreground hover:bg-amber-500/20 hover:text-foreground"
                   >
                     <Users className="size-3.5" />
                     {minorPending[0].action}
@@ -2014,7 +1869,7 @@ export function ClientForm({
                         name="firstChargeDueDate"
                         label="Vencimento da 1ª cobrança"
                         disabled={pending}
-                        hint={`Referente a ${shortDate(billingCalculation.first.periodStart)} a ${shortDate(billingCalculation.first.periodEnd)}.`}
+                        hint={`Referente a ${formatDayMonth(billingCalculation.first.periodStart)} a ${formatDayMonth(billingCalculation.first.periodEnd)}.`}
                       />
                     </div>
 
@@ -2022,7 +1877,7 @@ export function ClientForm({
                     <div className="pt-2 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <p className="text-[11px] text-muted-foreground">
                         {billingCalculation.next
-                          ? `Próxima: ${shortDate(billingCalculation.next.dueDate)} · ${formatCents(billingCalculation.next.amountCents)}, referente a ${shortDate(billingCalculation.next.periodStart)} a ${shortDate(billingCalculation.next.periodEnd)}.`
+                          ? `Próxima: ${formatDayMonth(billingCalculation.next.dueDate)} · ${formatCents(billingCalculation.next.amountCents)}, referente a ${formatDayMonth(billingCalculation.next.periodStart)} a ${formatDayMonth(billingCalculation.next.periodEnd)}.`
                           : null}
                       </p>
 

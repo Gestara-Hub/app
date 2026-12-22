@@ -22,19 +22,14 @@ import {
 import {
   DialogBody,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { handleFormApiError } from "@/lib/form-errors";
 import { withKind } from "@/lib/text";
 import { useLessonPackages, useSellPackage, useStudentPackages } from "../hooks/use-packages";
 import { pastDueHint, pastEndHint, paymentSummary } from "../installments-summary";
 import { dateInSpace } from "@gestarahub/core/date";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -281,17 +276,10 @@ export function SellPackageDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Vender pacote</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {fixed ? `Pacote de aulas para ${fixed.name}.` : "Pacote de aulas para o aluno."}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Vender pacote" description={fixed ? `Pacote de aulas para ${fixed.name}.` : "Pacote de aulas para o aluno."} />
         {fixed ? (
           <SellPackageForm
             key={`${shown.session}-${fixed.id}`}
@@ -301,7 +289,7 @@ export function SellPackageDialog({
             onCancel={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

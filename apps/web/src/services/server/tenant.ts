@@ -1,4 +1,5 @@
-import type { AuditActor, Id, Permission, UserProfile } from "@gestarahub/contracts";
+import { CURRENT_PLATFORM_TERMS_VERSION, type AuditActor, type Id, type Permission, type UserProfile } from "@gestarahub/contracts";
+import { headers } from "next/headers";
 import { requestRoute } from "./requestRoute";
 import { isAuthApiError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { apiError, forbiddenError } from "@gestarahub/core/api-error";
@@ -34,8 +35,24 @@ export interface TenantContext {
   timeZone: SpaceTimeZone;
   /** Autor fixo, sem pessoa (rotina, inscricao pelo link): vale no lugar do usuario. */
   actor?: AuditActor;
+  /** Aceitou os Termos na versao em vigor (22/12/2026): `false` nao grava. Rotina do sistema: sem valor. */
+  termsAccepted?: boolean;
   /** Lanca FORBIDDEN se o perfil nao tem nenhuma das permissoes. */
   require(...permissions: Permission[]): void;
+}
+
+/** Quem nao aceitou os Termos na versao em vigor nao grava nada (22/12/2026). */
+export function termsRequired() {
+  return apiError("FORBIDDEN", "Aceite os Termos de uso para continuar.", { httpStatus: 403 });
+}
+
+/** Chamada de server action (cabecalho do Next): as gravacoes passam por aqui. */
+async function isServerActionCall(): Promise<boolean> {
+  try {
+    return Boolean((await headers()).get("next-action"));
+  } catch {
+    return false;
+  }
 }
 
 function unauthorized() {
@@ -54,7 +71,7 @@ export function isTransientAuthError(error: unknown): boolean {
 }
 
 const USER_ROW_FIELDS =
-  "id, auth_user_id, organization_id, profile, professional_id, organizations(status, settings, subscription, units(address))";
+  "id, auth_user_id, organization_id, profile, professional_id, terms_accepted_at, terms_version, organizations(status, settings, subscription, units(address))";
 
 function userRowOf(client: TenantClient, authUserId: string) {
   return client
@@ -108,6 +125,12 @@ export async function requireTenant(): Promise<TenantContext> {
   } | null;
   // Espaco inativado pelo painel: nenhuma acao passa (a sessao tambem acaba em getCurrentUser).
   if (organization?.status && organization.status !== "active") throw unauthorized();
+  // Termos (22/12/2026): a modal da tela so esconde a tela; quem chamava as
+  // actions direto, sem aceitar, criava alunos e enviava arquivos. Sem o aceite
+  // na versao em vigor, nenhuma action passa; as leituras da tela por tras da
+  // modal (rota /api/svc) seguem, e a gravacao por la e barrada em runInWorld.
+  const termsAccepted = Boolean(row.terms_accepted_at) && row.terms_version === CURRENT_PLATFORM_TERMS_VERSION;
+  if (!termsAccepted && (await isServerActionCall())) throw termsRequired();
   const timeZone = resolveSpaceTimeZone(organization?.settings, organization?.units?.[0]?.address);
   // Erros registrados dentro desta requisicao saem com o espaco e o usuario da
   // sessao; o "hoje" da acao sai do fuso do espaco.
@@ -119,6 +142,7 @@ export async function requireTenant(): Promise<TenantContext> {
     profile,
     professionalId: row.professional_id ? String(row.professional_id) : undefined,
     timeZone,
+    termsAccepted,
     require(...permissions) {
       if (!permissions.some((p) => can(profile, p))) throw forbiddenError();
     },

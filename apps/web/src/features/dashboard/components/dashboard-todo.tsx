@@ -5,17 +5,18 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowUpCircle,
-  ClipboardList,
   ArrowUpRight,
   Award,
   BellOff,
   Cake,
   CalendarClock,
+  CalendarOff,
   ChevronDown,
+  ClipboardList,
   Clock,
+  FileText,
   HandCoins,
   HeartHandshake,
-  FileText,
   MessageCircle,
   Receipt,
   Ticket,
@@ -235,6 +236,7 @@ const GROUP_LOOK: Record<ReminderGroup["key"], { icon: ReactNode; tone: string }
   event_certificates: { icon: <Award className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_spot_open: { icon: <Ticket className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_new_signups: { icon: <Ticket className="size-4" />, tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  holiday: { icon: <CalendarOff className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
 };
 
 const ALERT_TONE: Record<BellAlert["tone"], string> = {

@@ -19,13 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { MESSAGE_MAX_LENGTH, personalizeMessage, whatsappNumber } from "@/lib/whatsapp";
@@ -39,6 +33,7 @@ import {
 import type { ReminderGroup } from "../reminders";
 import { ReminderSequenceDialog } from "./reminder-sequence-dialog";
 import type { MessageSuggestion } from "../message-suggestions";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const schema = z.object({
   clientIds: z.array(z.string()).min(1, "Selecione ao menos um aluno."),
@@ -371,8 +366,7 @@ function SendMessageForm({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 px-2 text-xs"
+                  className="px-2"
                   // Sem a lista carregada o clique nao seleciona ninguem: espera chegar.
                   disabled={!fixed && !composerContext}
                   onClick={selectAllEligible}
@@ -397,8 +391,7 @@ function SendMessageForm({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-7 px-2 text-xs text-muted-foreground"
+                    className="px-2 text-muted-foreground"
                     onClick={() => {
                       applyClientSelection([]);
                       setConfirmingBatch(false);
@@ -539,21 +532,12 @@ export function SendMessageDialog({
         }}
       />
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+        <FormDrawerContent width="lg"
           onInteractOutside={(event) => event.preventDefault()}
         >
-          <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-            <SheetTitle className="text-lg font-semibold text-foreground">
-              {recipient ? `Mensagem para ${recipient.name}` : "Nova mensagem"}
-            </SheetTitle>
-            <SheetDescription className="text-sm text-muted-foreground">
-              {whatsapp.mode === "official"
+          <FormDrawerHeader title={recipient ? `Mensagem para ${recipient.name}` : "Nova mensagem"} description={whatsapp.mode === "official"
                 ? "Sai pelo WhatsApp oficial do espaço."
-                : "Abre o WhatsApp deste aparelho com a mensagem pronta."}
-            </SheetDescription>
-          </SheetHeader>
+                : "Abre o WhatsApp deste aparelho com a mensagem pronta."} />
           {present ? (
             <SendMessageForm
               onDone={() => onOpenChange(false)}
@@ -561,7 +545,7 @@ export function SendMessageDialog({
               fixed={recipient}
             />
           ) : null}
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
     </>
   );

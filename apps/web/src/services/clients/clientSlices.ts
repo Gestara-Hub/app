@@ -7,8 +7,31 @@ import type { MethodSlice, SliceLoader } from "../world/slices";
  * ficha le so o que e daquele aluno.
  */
 const clientsOnly: MethodSlice = async (_args, load) => {
-  await load.all("clients");
+  await Promise.all([load.all("clients"), teacherRoster(load)]);
 };
+
+/**
+ * O professor so ve os alunos das turmas dele (titular ou substituto de alguma
+ * aula): as turmas, as alteracoes de aula e, dessas turmas, matriculas e
+ * reservas. Sem isso o recorte relia o espaco inteiro (sobra do smoke de 31/10/2026).
+ */
+export async function teacherRoster(load: SliceLoader): Promise<void> {
+  const teacherId = load.teacherId;
+  if (teacherId === undefined) return;
+  const [groups, , exceptions] = await Promise.all([
+    load.all("classGroups"),
+    load.all("users"),
+    load.all("scheduleExceptions"),
+  ]);
+  const classIds = new Set(groups.filter((g) => g.instructorId === teacherId).map((g) => String(g.id)));
+  for (const e of exceptions) {
+    if (e.kind === "changed" && e.instructorId === teacherId && e.classGroupId) classIds.add(String(e.classGroupId));
+  }
+  await Promise.all([
+    load.where("enrollments", "classGroupId", [...classIds]),
+    load.where("reservations", "classGroupId", [...classIds]),
+  ]);
+}
 
 /** Experimental e conversao: reservas `trial`, matriculas, pacotes e turmas (nomes). */
 const trialsWorld: MethodSlice = async (_args, load) => {
@@ -77,7 +100,6 @@ export const clientSlices: Record<string, MethodSlice> = {
       load.where("clients", "id", studentIds),
       load.all("users"),
       load.all("classGroups"),
-      load.all("sessionOverrides"),
       load.all("scheduleExceptions"),
       load.where("enrollments", "studentId", studentIds),
       load.where("reservations", "studentId", studentIds),

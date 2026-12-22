@@ -1,6 +1,6 @@
 import type { Charge, ChargeStatus, ChargeView, Id, StudentPackage, StudentPackageView } from "@gestarahub/contracts";
 import { describeCharge } from "@gestarahub/core/billing";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDate } from "@gestarahub/core/format";
 import { packageState } from "@gestarahub/core/packages";
 import { messageGuardian } from "@gestarahub/core/payer";
 import { store } from "@/services/world/store";
@@ -101,7 +101,7 @@ export function recordChargeEvent(
   auditLogService.record({
     action,
     target: { type: "charge", id: c.id, label },
-    predicate: `${lead} ${label} (${formatCents(c.amountCents)}, vence ${c.dueDate.split("-").reverse().join("/")})${reason ? `: ${reason}` : ""}`,
+    predicate: `${lead} ${label} (${formatCents(c.amountCents)}, vence ${formatDate(c.dueDate)})${reason ? `: ${reason}` : ""}`,
   });
 }
 

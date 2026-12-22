@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { charCount, normalizeText, sameName, singularLabel, suggestionsNotTaken, withKind } from "@/lib/text";
+import { charCount, normalizeText, sameName, singularLabel, suggestionsNotTaken, withKind, wordPreview } from "@/lib/text";
 
 describe("sameName (inscrição pelo link)", () => {
   it("ignora acento, maiúscula e espaços a mais", () => {
@@ -78,5 +78,11 @@ describe("singularLabel (achado 30)", () => {
     expect(singularLabel("mensagens")).toBe("mensagem");
     expect(singularLabel("movimentações")).toBe("movimentação");
     expect(singularLabel("alunos com cobranças")).toBe("aluno com cobranças");
+  });
+
+  it("resumo de uma linha corta no espaço, nunca no meio da palavra", () => {
+    expect(wordPreview("curto")).toBe("curto");
+    expect(wordPreview("Olá, preciso de ajuda com a cobrança do mês", 20)).toBe("Olá, preciso de…");
+    expect(wordPreview("linha\n\ncom   quebras", 90)).toBe("linha com quebras");
   });
 });

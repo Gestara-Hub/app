@@ -108,6 +108,10 @@ describe("lista de espaços", () => {
     expect(await names({ area: "pilates_yoga" })).toEqual(["Estúdio Pro"]);
     expect(await names({ createdWithin: 30 })).not.toContain("Escola Antiga");
     expect(await names({ situation: "errors_24h" })).toEqual(["Academia Livre"]);
+    // Suspeitos (22/12/2026): Termos sem aceite depois de 1 h (a Escola Antiga nao tem dono que aceitou) e recusas em serie.
+    await owner`insert into public.error_logs (organization_id, fingerprint, source, level, event, message, last_reference) values (${org.troca}, ${`fp-negado-${tag}`}, 'server', 'warn', 'security.denied_burst', 'Mais de 30 pedidos recusados', ${`ZZ${tag.toUpperCase()}4`})`;
+    expect((await names({ situation: "suspect" })).sort()).toEqual(["Casa Troca", "Escola Antiga"]);
+    await owner`delete from public.error_logs where fingerprint = ${`fp-negado-${tag}`}`;
     expect(await names({ situation: "no_online" })).not.toContain("Estúdio Pro");
     expect(await names({ situation: "no_access_30d" })).not.toContain("Estúdio Pro");
     expect(await names({ situation: "no_access_30d" })).toContain("Academia Livre");
@@ -243,9 +247,18 @@ describe("saúde", () => {
     const mine = async (input: Partial<Parameters<typeof health.listErrors>[0]>) =>
       (await health.listErrors({ period: "24h", q: tag, page: 1, ...input })).rows.map((r) => r.fingerprint.replace(`-${tag}`, ""));
     // O texto do codigo e do fingerprint nao casa com `q`; busca pelo evento.
-    const all = (await health.listErrors({ period: "30d", page: 1 })).rows.filter((r) => r.fingerprint.endsWith(tag));
+    // Le todas as paginas: o banco local acumula erros de outros testes.
+    const everyPage = async (period: "24h" | "30d") => {
+      const rows = [];
+      for (let page = 1; ; page++) {
+        const result = await health.listErrors({ period, page });
+        rows.push(...result.rows);
+        if (!result.hasNext) return rows;
+      }
+    };
+    const all = (await everyPage("30d")).filter((r) => r.fingerprint.endsWith(tag));
     expect(all.map((r) => r.fingerprint.replace(`-${tag}`, "")).sort()).toEqual(["fp-antigo", "fp-cron", "fp-livre"]);
-    const day = (await health.listErrors({ period: "24h", page: 1 })).rows.filter((r) => r.fingerprint.endsWith(tag));
+    const day = (await everyPage("24h")).filter((r) => r.fingerprint.endsWith(tag));
     expect(day.map((r) => r.fingerprint.replace(`-${tag}`, "")).sort()).toEqual(["fp-cron", "fp-livre"]);
     expect((await health.listErrors({ period: "24h", source: "cron", page: 1 })).rows.some((r) => r.fingerprint === `fp-cron-${tag}`)).toBe(true);
     expect((await health.listErrors({ period: "24h", level: "warn", page: 1 })).rows.every((r) => r.level === "warn")).toBe(true);

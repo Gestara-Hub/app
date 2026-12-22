@@ -5,32 +5,27 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { InstallAppPrompt } from "@/components/layout/install-app-prompt";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
 import { StandaloneDocumentLinks } from "@/components/layout/standalone-document-links";
 import { LaunchSplashOverlay } from "@/components/layout/launch-splash";
 import { NewVersionNotice } from "@/features/releases";
 import { AttachmentUploaderProvider } from "@/components/layout/attachment-uploader-provider";
 import { NavigationTracker } from "@/components/layout/navigation-tracker";
 import { getCurrentUser, getSessionGoogleOnly, getSessionSpaceDeletion, getSessionTimeZone, hasDatabaseSession } from "@/features/auth/get-current-user";
-import { SpaceDeletionScheduledScreen } from "@/features/settings/components/space-deletion-scheduled-screen";
+import { SpaceDeletionScheduledScreen } from "@/features/settings";
 import { isSupabaseOrganization } from "@/lib/session";
 import { SessionProvider } from "@/features/auth/session-provider";
-import { SecurityPromptHost } from "@/features/auth/components/security-prompt-host";
-import { ScheduleNoticeHost } from "@/features/turmas/components/schedule-notice-host";
+import { SecurityPromptHost } from "@/features/auth";
+import { ScheduleNoticeHost } from "@/features/turmas";
 import { getOrganizationTier } from "@/features/auth/get-subscription-tier";
 import { organizationModelById } from "@/mocks/store";
 import { firstAllowedRoute, isRouteInModel } from "@/components/layout/nav";
 import { PATHNAME_HEADER } from "@/lib/request-path";
-import { DiscoveryNextStepBar } from "@/features/onboarding/components/discovery-next-step-bar";
-import { OnboardingTopBanner } from "@/features/onboarding/components/onboarding-top-banner";
-import { SetupGuard } from "@/features/onboarding/components/setup-guard";
-import { WhatsAppConfirmHost } from "@/features/communication/components/whatsapp-confirm-host";
-import { PlanPaymentHost } from "@/features/subscription/components/plan-payment-host";
-import { PlanNoticeBanner } from "@/features/subscription/components/plan-notice-banner";
-import { UrgentNoticesHost } from "@/features/dashboard/components/urgent-notices";
-import { AnnouncementBanner } from "@/features/support/components/announcement-banner";
-import { CrumbTracker } from "@/features/support/components/crumb-tracker";
-import { HelpHost } from "@/features/support/components/help-host";
-import { SupportHost } from "@/features/support/components/support-host";
+import { DiscoveryNextStepBar, OnboardingTopBanner, SetupGuard } from "@/features/onboarding";
+import { WhatsAppConfirmHost } from "@/features/communication";
+import { PlanNoticeBanner, PlanPaymentHost } from "@/features/subscription";
+import { UrgentNoticesHost } from "@/features/dashboard";
+import { AnnouncementBanner, CrumbTracker, HelpHost, SupportHost } from "@/features/support";
 import { UserPreferencesProvider } from "@/features/preferences";
 import {
   VIEW_MODE_STORAGE_PREFIX,
@@ -109,6 +104,7 @@ export default async function AppLayout({
             <InstallAppPrompt />
             <StandaloneDocumentLinks />
             <NewVersionNotice />
+            <ServiceWorkerRegistration />
             <ScheduleNoticeHost />
             {/* Gravacoes de uso ocultam todo texto daqui (dados de alunos): lib/analytics. */}
             <SidebarInset data-analytics-mask="" className="print:bg-white print:p-0">

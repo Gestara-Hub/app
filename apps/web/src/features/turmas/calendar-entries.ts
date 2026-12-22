@@ -29,6 +29,9 @@ export interface CalendarEntry {
   isFull: boolean;
   /** Aula cancelada (dia sem aula, doc product/32): continua no calendario, riscada. */
   isCanceled: boolean;
+  /** Aula alterada so nesta data (doc product/32, etapa 2): o horario da grade, se mudou. */
+  isChanged?: boolean;
+  changedFrom?: string;
   /** Texto do leitor de tela. */
   accessibleLabel: string;
 }
@@ -52,7 +55,12 @@ export function classEntry(s: ClassSessionListItem, accessibleLabel: string): Ca
     occupancyShort: canceled ? "Cancelada" : `${s.occupiedCount}/${s.capacity}`,
     isFull: full,
     isCanceled: canceled,
-    accessibleLabel: canceled ? `${accessibleLabel}, cancelada` : accessibleLabel,
+    ...(s.change ? { isChanged: true, changedFrom: s.change.originalStart } : {}),
+    accessibleLabel: canceled
+      ? `${accessibleLabel}, cancelada`
+      : s.change
+        ? `${accessibleLabel}, alterada${s.change.originalStart ? `, antes às ${s.change.originalStart}` : ""}`
+        : accessibleLabel,
   };
 }
 

@@ -15,10 +15,8 @@ import {
   validationError,
 } from "@/mocks/helpers";
 import { timeToMinutes } from "@gestarahub/core/scheduling";
+import { clone } from "@/services/world/ops";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 const NOT_FOUND = "Bloqueio não encontrado.";
 

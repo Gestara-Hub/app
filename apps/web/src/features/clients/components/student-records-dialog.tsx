@@ -30,13 +30,7 @@ import {
   DialogTitle,
   useReportDialogSaving,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,6 +53,7 @@ import {
 } from "../hooks/use-clients";
 import { ProgressionTermsEditor } from "./progression-terms-editor";
 import { ModalityPicker, TONES, TONE_META, nextClassReminder, useStudentModalities } from "./progression-ui";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 /** De qual aula e o registro (vindo da chamada) ou so a data (hoje). */
 export interface ClassRecordContext {
@@ -434,9 +429,7 @@ function RecordsContent({ client, context }: { client: Client; context: ClassRec
   }
 
   return (
-    <SheetContent
-      side="right"
-      className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+    <FormDrawerContent width="wide"
       onInteractOutside={(event) => event.preventDefault()}
     >
       <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
@@ -585,7 +578,7 @@ function RecordsContent({ client, context }: { client: Client; context: ClassRec
           </>
         )}
       </DialogBody>
-    </SheetContent>
+    </FormDrawerContent>
   );
 }
 

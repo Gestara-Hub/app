@@ -9,7 +9,7 @@ import {
 } from "./professionalLink";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { UpdateUser, UserProfile, UserView } from "@gestarahub/contracts";
-import { guard } from "./userActionsShared";
+import { guard, invalidUserPayload, statusChangeBlocked } from "./userActionsShared";
 import { resendInvitationAction } from "./inviteActions";
 import { logError, withErrorScope } from "@/lib/log";
 import { userProfileLabel } from "@/lib/labels";
@@ -116,6 +116,11 @@ export async function updateUserInDb(
     ) {
       return { success: false, error: "Você não tem permissão para esta ação." };
     }
+    const invalid = await invalidUserPayload(organizationId, payload, { partial: true });
+    if (invalid) return { success: false, ...invalid };
+    if (payload.status !== undefined && !["active", "inactive"].includes(payload.status as string)) {
+      return { success: false, error: "Situação inválida." };
+    }
     try {
       const admin = createSupabaseAdminClient();
 
@@ -130,6 +135,12 @@ export async function updateUserInDb(
       if (!currentUser) {
         return { success: false, error: "Usuário não encontrado." };
       }
+      const blocked = await statusChangeBlocked(
+        organizationId,
+        { id: userId, profile: currentUser.profile as UserProfile, status: String(currentUser.status) },
+        { profile: payload.profile, status: payload.status },
+      );
+      if (blocked) return { success: false, error: blocked };
 
       // Vinculo com o instrutor (professionalLink.ts): travado depois do aceite e
       // no maximo um usuario ativo por instrutor, inclusive ao reativar.
@@ -212,6 +223,17 @@ export async function updateUserInDb(
       }
       const reactivated = currentUser.status !== "active" && nextStatus === "active";
       const inactivated = currentUser.status === "active" && nextStatus === "inactive";
+      // Inativar pela edicao tambem cancela o convite em aberto (revisao de
+      // seguranca de 21/12/2026): antes so o "Inativar" do menu cancelava, e o
+      // link antigo ainda ativava o acesso.
+      if (nextStatus === "inactive") {
+        await admin
+          .from("organization_invitations")
+          .update({ status: "revoked" })
+          .eq("organization_id", organizationId)
+          .eq("user_id", userId)
+          .eq("status", "pending");
+      }
       await auditUserAction({
         action: reactivated ? "activated" : inactivated ? "inactivated" : "updated",
         user: { id: userId, name: afterName, profile: afterProfile },
@@ -246,10 +268,17 @@ export async function inactivateUserInDb(
       const admin = createSupabaseAdminClient();
       const { data: target } = await admin
         .from("users")
-        .select("name, profile")
+        .select("name, profile, status")
         .eq("id", userId)
         .eq("organization_id", organizationId)
         .maybeSingle();
+      if (!target) return { success: false, error: "Usuário não encontrado." };
+      const blocked = await statusChangeBlocked(
+        organizationId,
+        { id: userId, profile: target.profile as UserProfile, status: String(target.status) },
+        { status: "inactive" },
+      );
+      if (blocked) return { success: false, error: blocked };
 
       await admin
         .from("organization_invitations")

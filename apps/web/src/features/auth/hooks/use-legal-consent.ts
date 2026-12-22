@@ -65,9 +65,9 @@ export function useLegalConsent() {
           ),
           { accepted: true, acceptedAt: result.acceptedAt },
         );
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.legalConsent.all,
-        });
+        // Antes do aceite o servidor recusa as actions (22/12/2026): a tela
+        // por tras da modal busca de novo o que falhou.
+        void queryClient.invalidateQueries();
       }
     },
   });

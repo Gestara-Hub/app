@@ -9,12 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { focusField } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useReplaceSubaccountKey } from "../hooks/use-online-payments";
 import { ASAAS_LOGIN_URL } from "./account-readiness-card";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Chave da conta de recebimento sem valer (27/11/2026, doc product/19 "Chave de
@@ -79,10 +80,7 @@ function ReplaceKeyForm({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-        <SheetTitle className="text-lg font-semibold text-foreground">Cadastrar chave nova</SheetTitle>
-        <SheetDescription className="text-sm text-muted-foreground">Da sua conta de recebimento no Asaas.</SheetDescription>
-      </SheetHeader>
+      <FormDrawerHeader title="Cadastrar chave nova" description="Da sua conta de recebimento no Asaas." />
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <DialogBody className="space-y-4">
           <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
@@ -152,13 +150,11 @@ function ReplaceKeyDrawer({ open, onOpenChange }: { open: boolean; onOpenChange:
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         {present ? <ReplaceKeyForm onClose={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

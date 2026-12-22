@@ -1,11 +1,10 @@
 import { format, parseISO } from "date-fns";
 import { splitInstallments } from "@gestarahub/core/billing";
-import { formatCents } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth } from "@gestarahub/core/format";
 import { dateInSpace } from "@gestarahub/core/date";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const shortDate = (iso: string) => format(parseISO(iso), "dd/MM");
 const fullDate = (iso: string) => format(parseISO(iso), "dd/MM/yyyy");
 
 /** "a, b e c". */
@@ -30,7 +29,7 @@ export function installmentsSummary(totalCents: number, installments: number, fi
       : `${installments}x de ${formatCents(first)} (a primeira) e ${formatCents(rest)}`;
   const dates =
     parts.length <= 4
-      ? joinDates(parts.map((p) => shortDate(p.dueDate)))
+      ? joinDates(parts.map((p) => formatDayMonth(p.dueDate)))
       : `de ${fullDate(parts[0].dueDate)} a ${fullDate(parts.at(-1)!.dueDate)}`;
   return `${amounts}: ${dates}.`;
 }
@@ -42,7 +41,7 @@ export function installmentsSummary(totalCents: number, installments: number, fi
 export function paymentSummary(totalCents: number, installments: number, firstDueDate: string): string | null {
   if (installments > 1) return installmentsSummary(totalCents, installments, firstDueDate);
   if (!totalCents || !DATE_RE.test(firstDueDate) || Number.isNaN(parseISO(firstDueDate).getTime())) return null;
-  return `À vista: ${formatCents(totalCents)}, vence ${shortDate(firstDueDate)}.`;
+  return `À vista: ${formatCents(totalCents)}, vence ${formatDayMonth(firstDueDate)}.`;
 }
 
 /**

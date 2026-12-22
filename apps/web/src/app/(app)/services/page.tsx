@@ -1,4 +1,4 @@
-import { ServicesView } from "@/features/services/components/services-view";
+import { ServicesView } from "@/features/services";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function ServicesPage() {

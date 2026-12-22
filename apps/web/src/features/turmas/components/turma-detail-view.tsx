@@ -57,7 +57,7 @@ import { useModalityVocabulary } from "@/features/settings";
 import { normalizeText, withKind } from "@/lib/text";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { nowTime, todayISO } from "@gestarahub/core/date";
-import { plural } from "@gestarahub/core/format";
+import { formatDayMonth, plural } from "@gestarahub/core/format";
 import { classBillingMode } from "@gestarahub/core/billing";
 import { packageState, usablePackagesFor } from "@gestarahub/core/packages";
 import {
@@ -98,7 +98,7 @@ import { CancelClassDrawer } from "./cancel-class-drawer";
 import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
 import { ClassDaysOffNotice } from "./schedule-exceptions-card";
 import { CancelEnrollmentDrawer, RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
-import { slotsSummary } from "./turmas-view";
+import { slotsSummary } from "../turma-copy";
 import { EnrollStudentsDialog } from "./enroll-students-dialog";
 import { SetupCompleteDialog } from "./setup-complete-dialog";
 import { TurmaFormDrawer } from "./turma-form-drawer";
@@ -114,7 +114,6 @@ const SEARCH_MIN_STUDENTS = 8;
 /** Abaixo de 75% de presenca a linha avisa "Presença baixa". */
 const LOW_ATTENDANCE = 0.75;
 
-const ddmm = (iso: string) => format(parseISO(iso), "dd/MM");
 
 
 
@@ -450,7 +449,7 @@ export function TurmaDetailView({
     const mode = classBillingMode(turma);
     if (mode === "course") {
       if (!turma.endDate) return "Curso";
-      return `${turma.isEnded ? "Curso encerrado em" : "Curso até"} ${ddmm(turma.endDate)}`;
+      return `${turma.isEnded ? "Curso encerrado em" : "Curso até"} ${formatDayMonth(turma.endDate)}`;
     }
     if (mode === "package") return "Pacote de aulas";
     if (mode === "free") return "Sem cobrança";
@@ -461,7 +460,7 @@ export function TurmaDetailView({
     modalityInName ? null : turma.modalityName,
     // Sem encontros diz "Sem horário"; antes de comecar, quando comeca (TUR-28).
     slotsSummary(turma.meetingSlots) || "Sem horário",
-    turma.startDate > todayISO() ? `Começa em ${ddmm(turma.startDate)}` : null,
+    turma.startDate > todayISO() ? `Começa em ${formatDayMonth(turma.startDate)}` : null,
     turma.instructorName,
     billingShort,
     capacityLabel(turma.enrolledCount, turma.capacity),

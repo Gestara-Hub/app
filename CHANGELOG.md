@@ -2,6 +2,52 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.21 (2026-12-21)
+
+Desde v2026.12.18.
+
+### Documentação
+
+- seguranca: captcha, recusas em série, tela Segurança e migrações em produção
+- seguranca: revisão das ações, anexos, e-mail temporário e abuso
+
+### Novo
+
+- painel: tela Segurança, aba Atividade do espaço e suspeitos de abuso
+- seguranca: captcha no cadastro, alerta de recusas e eventos de segurança
+- painel: bloquear e excluir espaço por abuso, e-mail temporário marcado
+- anexos: imagem regravada, PDF ativo recusado e download com permissão
+- ajuda: artigo de Eventos e cadastro aberto pela busca já com o nome
+- app: atalhos no ícone, tela "Sem internet", compartilhar e tela acesa
+- turmas: lembrete de feriado com aula marcada e feriados estaduais
+- admin: rodar rotina de novo, parâmetros do suporte e erro conhecido fora do resumo
+- turmas: aula alterada só naquela data (horário e quem dá a aula)
+- listas: item salvo entra direto na lista, sem reler
+- recebimentos: avisos de dados da conta a confirmar e saldo bloqueado do Asaas
+
+### Correções
+
+- acesso: Termos de uso exigidos no servidor
+- acesso: revisão das ações do servidor e e-mail temporário barrado
+- pagamentos: avisos do Asaas reconsultados, código conferido e saque
+
+### Manutenção
+
+- mundo: esquema gerado com as colunas do bloqueio por abuso
+
+### Reorganização
+
+- turmas: slotsSummary em turma-copy, sem ciclo de importação
+- web: auxiliares comuns, casca única das gavetas e páginas pelas entradas das áreas
+
+### Outros
+
+- botoes: botões de texto na altura padrão, sem tamanho próprio
+
+### Desempenho
+
+- recortes: lista de alunos do professor e ficha do aluno sem ler o espaço inteiro
+
 ## 2026.12.18 (2026-12-18)
 
 Desde v2026.12.16-2.

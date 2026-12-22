@@ -16,12 +16,15 @@ import {
   readPlatformLinks,
   readPlatformTexts,
   readRollout,
+  readSupportParams,
+  supportParamDef,
   readSwitches,
   recordPilotChange,
   writeFlag,
   writePlatformLink,
   writePlatformText,
   writeRollout,
+  writeSupportParam,
   writeSwitch,
 } from "@/lib/server/platform-settings";
 
@@ -167,6 +170,37 @@ export async function setPlatformTextAction(_prev: SettingsActionResult | null, 
   if (before === value) return { ok: true };
   await writePlatformText(def.key, value);
   await recordAudit({ admin, action: "settings.platform_text", target: { key: def.key }, before: { value: before }, after: { value } });
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
+/**
+ * Parametro do suporte (doc technical/26 §6.11, 19/12/2026): numero inteiro
+ * dentro dos limites, ou e-mail (vazio desliga os avisos). Valor em reais vira
+ * centavos.
+ */
+export async function setSupportParamAction(_prev: SettingsActionResult | null, formData: FormData): Promise<SettingsActionResult> {
+  const { admin } = await requireAdmin("settings:manage");
+  const def = supportParamDef(String(formData.get("key") ?? ""));
+  if (!def) return { ok: false, error: "Parâmetro desconhecido." };
+  const raw = String(formData.get("value") ?? "").trim();
+  let value: number | string;
+  if (def.kind === "email") {
+    if (raw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return { ok: false, error: "Informe um e-mail válido ou deixe vazio." };
+    value = raw;
+  } else {
+    const n = def.money ? Math.round(Number(raw.replace(/\./g, "").replace(",", ".")) * 100) : Number(raw);
+    const min = def.min ?? 0;
+    const max = def.max ?? Number.MAX_SAFE_INTEGER;
+    if (!raw || !Number.isFinite(n) || !Number.isInteger(n) || n < min || n > max) {
+      return { ok: false, error: def.money ? "Informe um valor em reais." : `Informe um número de ${min} a ${max}.` };
+    }
+    value = n;
+  }
+  const before = (await readSupportParams()).find((p) => p.def.key === def.key)?.value;
+  if (before === value) return { ok: true };
+  await writeSupportParam(def.key, value);
+  await recordAudit({ admin, action: "settings.support_param", target: { key: def.key }, before: { value: before }, after: { value } });
   revalidatePath("/settings");
   return { ok: true };
 }

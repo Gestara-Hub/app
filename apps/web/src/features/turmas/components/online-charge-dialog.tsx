@@ -35,7 +35,7 @@ import {
   platformSplitCents,
   type LinkPaymentMethod,
 } from "@gestarahub/core/payment-fees";
-import { formatCents, formatDateTime } from "@gestarahub/core/format";
+import { formatCents, formatDateTime, formatDayMonth } from "@gestarahub/core/format";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,11 +64,11 @@ import type { OnlineChargeCheckout } from "@/services/onlinePayments";
 import { IllustrativeQr } from "./illustrative-qr";
 import Link from "next/link";
 import { PixQrCode } from "@/components/shared/pix-qr-code";
+import { ShareButton } from "@/components/shared/share-button";
 import { payerIssueMessage } from "@gestarahub/core/payer";
 import { dateInSpace, currentSpaceTimeZone } from "@gestarahub/core/date";
 import { dueVerb } from "./charge-parts";
 
-const shortDate = (iso: string) => format(parseISO(iso), "dd/MM");
 
 const METHOD_OPTIONS: {
   value: OnlinePaymentMethod;
@@ -124,7 +124,7 @@ function whatsappMessage(input: {
             : "a mensalidade";
   const from = input.orgName ? ` da ${input.orgName}` : "";
   const ofStudent = input.guardianName ? ` de ${firstName}` : "";
-  const header = `Olá, ${greetingName}! Segue ${what}${ofStudent}${from} no valor de ${formatCents(input.payment.amountCents)}, com vencimento em ${shortDate(input.charge.dueDate)}.`;
+  const header = `Olá, ${greetingName}! Segue ${what}${ofStudent}${from} no valor de ${formatCents(input.payment.amountCents)}, com vencimento em ${formatDayMonth(input.charge.dueDate)}.`;
   // Endereco do GestaraHub (/p/<codigo>): a pagina confere a validade antes de
   // mostrar o Pix ou levar ao cartao. Sem codigo (pagamento antigo), o de antes.
   const body = input.payment.publicCode
@@ -306,7 +306,7 @@ export function OnlineChargeDialog({
             <DialogTitle>Cobrar online</DialogTitle>
             <DialogDescription>
               {charge
-                ? `${charge.studentName} · ${formatCents(charge.amountCents)} · ${dueVerb(charge.dueDate, charge.status)} ${shortDate(charge.dueDate)}`
+                ? `${charge.studentName} · ${formatCents(charge.amountCents)} · ${dueVerb(charge.dueDate, charge.status)} ${formatDayMonth(charge.dueDate)}`
                 : null}
             </DialogDescription>
           </DialogHeader>
@@ -609,6 +609,9 @@ export function OnlineChargeDialog({
                     Enviar pelo WhatsApp
                   </Button>
                 </span>
+                {awaitingLink ? (
+                  <ShareButton content={{ title: "Link de pagamento", text: "Segue o link para o pagamento.", url: awaitingLink }} />
+                ) : null}
                 <Button
                   type="button"
                   variant="ghost"

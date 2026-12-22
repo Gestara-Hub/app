@@ -15,7 +15,9 @@ import {
   changeUserAccessEmailAction,
   closeGatewayAccountAction,
   finishSpacePurgeAction,
+  blockSpaceForAbuseAction,
   inactivateSpaceAction,
+  scheduleAbusePurgeAction,
   purgeSpaceAction,
   reactivateSpaceAction,
   resetUserTwoFactorAction,
@@ -83,6 +85,31 @@ export function ActionRow<S extends z.ZodType<FieldValues, FieldValues>>({
       <p className="font-medium">{title}</p>
       <p className="min-w-0 break-words text-sm text-muted-foreground">{description}</p>
     </ListRow>
+  );
+}
+
+/** So o botao com a gaveta, para uma linha de outra lista (tela Seguranca). */
+export function BlockSpaceForAbuseButton({ spaceId }: { spaceId: string }) {
+  return (
+    <FormDrawer
+      title="Bloquear por abuso"
+      description="Inativa o espaço, tira todos de todos os aparelhos, cancela convites e impede que essas pessoas criem outro espaço com o mesmo e-mail."
+      trigger={
+        <Button variant="outline" className="text-destructive hover:text-destructive">
+          Bloquear
+        </Button>
+      }
+    >
+      <ActionDrawerForm
+        spaceId={spaceId}
+        action={blockSpaceForAbuseAction}
+        schema={reasonOnlySchema}
+        confirmText="Todas as pessoas deste espaço saem agora de todos os aparelhos e não entram mais. Os dados ficam guardados até você excluir."
+        confirmTitle="Bloquear por abuso"
+        submitLabel="Bloquear por abuso"
+        destructive
+      />
+    </FormDrawer>
   );
 }
 
@@ -266,13 +293,47 @@ export function ReactivateSpaceForm({ spaceId }: { spaceId: string }) {
   );
 }
 
-/** "Excluir de vez" (doc product/24 §8.3): depois dos 30 dias da exclusao agendada pelo dono. */
-export function PurgeSpaceForm({ spaceId, spaceName }: { spaceId: string; spaceName: string }) {
+/** Bloquear por abuso (22/12/2026, migracao 137). */
+export function BlockSpaceForAbuseForm({ spaceId }: { spaceId: string }) {
+  return (
+    <ActionRow
+      title="Bloquear por abuso"
+      buttonLabel="Bloquear"
+      description="Para uso indevido, como testes de invasão ou cadastro falso. Inativa o espaço, tira todos de todos os aparelhos, cancela convites e impede que essas pessoas criem outro espaço com o mesmo e-mail."
+      spaceId={spaceId}
+      action={blockSpaceForAbuseAction}
+      schema={reasonOnlySchema}
+      confirmText="Todas as pessoas deste espaço saem agora de todos os aparelhos e não entram mais. Os dados ficam guardados até você excluir."
+      submitLabel="Bloquear por abuso"
+      destructive
+    />
+  );
+}
+
+/** Agenda a exclusao de vez do espaco bloqueado por abuso (7 dias para guardar a prova). */
+export function ScheduleAbusePurgeForm({ spaceId }: { spaceId: string }) {
+  return (
+    <ActionRow
+      title="Excluir o espaço bloqueado"
+      buttonLabel="Agendar exclusão"
+      description='Espera 7 dias para guardar a Auditoria como prova; depois aparece "Excluir de vez". O dono não consegue desfazer.'
+      spaceId={spaceId}
+      action={scheduleAbusePurgeAction}
+      schema={reasonOnlySchema}
+      confirmText="Daqui a 7 dias o espaço pode ser excluído de vez. Até lá, reativar o espaço cancela a exclusão."
+      submitLabel="Agendar exclusão"
+      destructive
+    />
+  );
+}
+
+/** "Excluir de vez" (doc product/24 §8.3): depois dos 30 dias da exclusao agendada pelo dono ou dos 7 do bloqueio por abuso. */
+export function PurgeSpaceForm({ spaceId, spaceName, abuse = false }: { spaceId: string; spaceName: string; abuse?: boolean }) {
   return (
     <ActionRow
       title="Excluir o espaço de vez"
       buttonLabel="Excluir de vez"
-      description="Os 30 dias para o dono desfazer passaram. Apaga a operação, os arquivos e os logins sem outro espaço; cobranças, pagamentos, lançamentos e aceites ficam sem nome, pelo prazo da lei."
+      description={`${abuse ? "Os 7 dias do bloqueio por abuso passaram." : "Os 30 dias para o dono desfazer passaram."} Apaga a operação, os arquivos e os logins sem outro espaço; cobranças, pagamentos, lançamentos e aceites ficam sem nome, pelo prazo da lei.`}
       spaceId={spaceId}
       action={purgeSpaceAction}
       schema={reasonOnlySchema}

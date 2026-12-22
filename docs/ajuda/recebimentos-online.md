@@ -65,6 +65,15 @@ Guia: /online-payments
 + campo "Filtrar por forma": Escolha "Saques" para ver só as retiradas e quem pediu.
 + botão "Extrato em PDF": Escolha um mês para baixar o extrato, com os saques no fim.
 
+## Confirmar os dados da conta
+Resumo: Uma vez por ano o parceiro pede para confirmar os dados. Só o dono confirma.
+Avisamos no sino, em Recebimentos online e por e-mail com 40 dias de antecedência. Se o prazo passar, o Pix e o link de pagamento param até a confirmação.
+Toque em "Confirmar dados", confira titular, e-mail, telefone e endereço e atualize o faturamento mensal se mudou. Telefone e endereço vêm de Configurações.
+
+## Valor bloqueado no saldo
+Resumo: O parceiro pode segurar um valor do saldo. Avisamos quando acontece e quando libera.
+Uma contestação de Pix de quem pagou, uma ordem judicial ou uma análise do parceiro podem bloquear parte do saldo. Esse valor não pode ser sacado até liberar. O aviso fica no sino e em Recebimentos online.
+
 ## Retirada para o banco
 Guia: /online-payments
 + botão "Sacar via Pix": Clique aqui para tirar o saldo para o seu banco.

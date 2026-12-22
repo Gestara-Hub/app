@@ -1,4 +1,4 @@
-import { formatCents, plural, pluralWord } from "@gestarahub/core/format";
+import { formatCents, formatDayMonth, plural, pluralWord } from "@gestarahub/core/format";
 
 /**
  * Troca de plano do aluno (achado 28 do teste de 23/10): o que a confirmacao
@@ -13,7 +13,6 @@ interface ChargeLike {
   dueDate: string;
 }
 
-const shortDate = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 
 /** Mensalidades em aberto que o plano novo substitui (periodo a partir do inicio). */
 export function replacedMembershipCharges(
@@ -38,7 +37,7 @@ export function pausedChargeDescription(
   charges: readonly { amountCents: number; dueDate: string; status: string }[],
 ): string {
   const list = charges
-    .map((c) => `${formatCents(c.amountCents)} (vence ${shortDate(c.dueDate)})`)
+    .map((c) => `${formatCents(c.amountCents)} (vence ${formatDayMonth(c.dueDate)})`)
     .join(" e ");
   return `${pluralWord(charges.length, "A mensalidade", "As mensalidades")} em curso ${pluralWord(charges.length, "está", "estão")} em aberto: ${list}. Cancelar tira ${pluralWord(charges.length, "a cobrança", "as cobranças")} da lista; manter deixa ${pluralWord(charges.length, "a cobrança", "as cobranças")} valendo.`;
 }
@@ -51,7 +50,7 @@ export function planSwitchDescription(input: {
   firstCharge?: { amountCents: number; dueDate: string };
 }): string {
   const { fromPlan, toPlan, startDate, replaced, firstCharge } = input;
-  const parts = [`O plano muda de ${fromPlan} para ${toPlan}, valendo a partir de ${shortDate(startDate)}.`];
+  const parts = [`O plano muda de ${fromPlan} para ${toPlan}, valendo a partir de ${formatDayMonth(startDate)}.`];
   parts.push(
     replaced.count > 0
       ? `${plural(replaced.count, "mensalidade em aberto", "mensalidades em aberto")} (${formatCents(replaced.totalCents)}) ${pluralWord(replaced.count, "deixa", "deixam")} de valer e ${pluralWord(replaced.count, "é refeita", "são refeitas")} pelo plano novo.`
@@ -60,7 +59,7 @@ export function planSwitchDescription(input: {
   if (firstCharge) {
     parts.push(
       firstCharge.amountCents > 0
-        ? `A primeira cobrança do plano novo é de ${formatCents(firstCharge.amountCents)}, com vencimento em ${shortDate(firstCharge.dueDate)}.`
+        ? `A primeira cobrança do plano novo é de ${formatCents(firstCharge.amountCents)}, com vencimento em ${formatDayMonth(firstCharge.dueDate)}.`
         : "A primeira cobrança do plano novo sai isenta.",
     );
   }

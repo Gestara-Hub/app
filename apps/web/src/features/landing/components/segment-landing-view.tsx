@@ -212,7 +212,7 @@ export function SegmentLandingView({
               <p className="mx-auto max-w-xl text-sm sm:text-base text-muted-foreground">
                 Crie sua conta grátis no GestaraHub, escolha a área de {segment.badge.toLowerCase()} e já comece com tudo pronto para usar.
               </p>
-              <Button asChild size="lg" className="gap-2 px-8 font-semibold shadow-md">
+              <Button asChild className="gap-2 px-8 font-semibold shadow-md">
                 <Link
                   href={ctaHref}
                   onClick={() =>

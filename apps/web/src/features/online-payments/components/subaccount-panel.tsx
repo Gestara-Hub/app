@@ -577,9 +577,8 @@ export function SubaccountPanel({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => void receiptsQuery.refetch()}
-                    className="gap-1.5 h-8 text-xs"
+                    className="gap-1.5"
                   >
                     <RotateCw className="size-3.5" />
                     Tentar novamente

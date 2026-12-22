@@ -39,7 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { isSupabaseOrganization } from "@/lib/session";
 import { useCurrentUser } from "@/features/auth";
 import {
@@ -77,6 +77,7 @@ import {
   payoutLineTitle,
 } from "./teacher-payout-status-badge";
 import { dateInSpace } from "@gestarahub/core/date";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 const fullDate = (iso: string) => format(parseISO(iso), "dd/MM/yyyy");
 const sessionDate = (iso: string) => format(parseISO(iso), "EEE, dd/MM", { locale: ptBR });
@@ -108,9 +109,7 @@ export function TeacherPayoutDetailDialog({
 
   return (
     <Sheet open={professionalId !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-lg"
+      <FormDrawerContent width="lg"
         showCloseButton={false}
         // Nao fecha por clique fora: evita perder o ajuste sendo digitado.
         onInteractOutside={(event) => event.preventDefault()}
@@ -139,7 +138,7 @@ export function TeacherPayoutDetailDialog({
             onConfigure={onConfigure}
           />
         )}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

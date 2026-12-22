@@ -2,11 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ScheduleException } from "@gestarahub/contracts";
 import {
+  addressState,
   brazilHolidays,
   cancellationOf,
   decidingException,
   easterSunday,
   exceptionsWithin,
+  sessionChangeOf,
   upcomingBrazilHolidays,
   type ExceptionSessionRef,
 } from "../src/schedule-exceptions.ts";
@@ -107,6 +109,37 @@ describe("excecao que decide a aula", () => {
   });
 });
 
+describe("aula alterada (etapa 2, 19/12/2026)", () => {
+  const change = {
+    id: "chg",
+    organizationId: "org",
+    unitId: "unit",
+    kind: "changed",
+    scope: "session",
+    classGroupId: "cg",
+    sessionStart: "15:00",
+    startDate: "2026-09-29",
+    endDate: "2026-09-29",
+    changedStart: "18:00",
+    changedEnd: "19:00",
+    createdAt: "",
+    updatedAt: "",
+  } as ScheduleException;
+  const holiday = { ...change, id: "hol", kind: "no_class", scope: "space", changedStart: undefined, changedEnd: undefined } as ScheduleException;
+  const ref = { classGroupId: "cg", date: "2026-09-29", start: "15:00", instructorId: "pr" };
+
+  it("não decide se a aula acontece: o feriado continua cancelando", () => {
+    assert.equal(cancellationOf(ref, [change]), undefined);
+    assert.equal(cancellationOf(ref, [change, holiday])?.id, "hol");
+  });
+
+  it("acha a alteração pela turma, data e início da grade", () => {
+    assert.equal(sessionChangeOf(ref, [holiday, change])?.id, "chg");
+    assert.equal(sessionChangeOf({ ...ref, start: "18:00" }, [change]), undefined);
+    assert.equal(sessionChangeOf({ ...ref, date: "2026-10-06" }, [change]), undefined);
+  });
+});
+
 describe("feriados sugeridos", () => {
   it("Pascoa nos anos conhecidos", () => {
     assert.equal(easterSunday(2024), "2024-03-31");
@@ -135,5 +168,19 @@ describe("feriados sugeridos", () => {
     assert.equal(list[1].date, "2027-01-01");
     assert.ok(list.every((h) => h.date >= "2026-12-10" && h.date <= "2027-12-10"));
     assert.ok(list.some((h) => h.date === "2027-11-20"));
+  });
+
+  it("com a UF do espaço entram os feriados estaduais; sem UF, só os nacionais", () => {
+    const sp = brazilHolidays(2026, "sp");
+    assert.equal(sp.length, 14);
+    assert.deepEqual(sp.find((h) => h.kind === "state"), { date: "2026-07-09", name: "Revolução Constitucionalista", kind: "state" });
+    assert.equal(brazilHolidays(2026, "XX").length, 13);
+    assert.ok(upcomingBrazilHolidays("2026-09-01", "RS").some((h) => h.date === "2026-09-20" && h.kind === "state"));
+  });
+
+  it("UF do endereço da unidade", () => {
+    assert.equal(addressState({ state: " rj " }), "RJ");
+    assert.equal(addressState("Rua sem UF, 10"), undefined);
+    assert.equal(addressState(undefined), undefined);
   });
 });

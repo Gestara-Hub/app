@@ -19,10 +19,8 @@ import {
 } from "@/mocks/helpers";
 import { auditLogService } from "../audit/auditLogService";
 import type { AuditChange } from "@gestarahub/contracts";
+import { clone } from "@/services/world/ops";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 const NOT_FOUND = "Serviço não encontrado.";
 

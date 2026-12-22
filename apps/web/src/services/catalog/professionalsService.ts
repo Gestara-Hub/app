@@ -33,15 +33,13 @@ import {
   validateProfessionalPayload,
 } from "./teamRules";
 import { encodeArgs } from "../world/transport";
+import { clone } from "@/services/world/ops";
 
 /**
  * Equipe. Conta real: banco pelo servidor (`catalog/teamActions`, doc 15,
  * fatia 2.1). Demonstracao: store.
  */
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 function isRealAccount(): boolean {
   return realAccountInBrowser();

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import {
   getAccessEmailStatusAction,
   requestAccessEmailChangeAction,
@@ -16,6 +16,7 @@ import {
 } from "@/app/(auth)/email-change-actions";
 import { focusField } from "@/lib/form-errors";
 import { isValidEmail } from "@/lib/email-format";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 type Field = "newEmail" | "password" | "code";
 
@@ -258,16 +259,11 @@ function AccessEmailForm({ onClose }: { onClose: () => void }) {
 export function AccessEmailDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">E-mail de acesso</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">O e-mail com que você entra no sistema.</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="E-mail de acesso" description="O e-mail com que você entra no sistema." />
         {open ? <AccessEmailForm onClose={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

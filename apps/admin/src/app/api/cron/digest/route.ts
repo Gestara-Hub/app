@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/server/email";
 import { getEnv } from "@/lib/server/env";
 import { sql } from "@/lib/server/db";
 import { supportNotifyEmail } from "@/lib/server/support";
+import { readReplyTargetDays } from "@/lib/server/platform-settings";
 
 /**
  * Resumo diario do suporte por e-mail (agende uma vez por dia util, de manha):
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
     waitingCustomer: waiting,
     now: new Date(),
     panelUrl: request.nextUrl.origin,
+    targetDays: await readReplyTargetDays(),
   };
   const digest = buildDigest(digestInput);
   if (!digest) return NextResponse.json({ ok: true, sent: false, reason: "nothing_waiting" });

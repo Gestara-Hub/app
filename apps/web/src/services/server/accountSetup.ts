@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { emailDomain, recordSecurityEvent } from "@/lib/security/security-events";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   Category,
@@ -132,6 +133,8 @@ export async function createOwnerAccount(
     security: true,
   });
 
+  // Cadastro novo na tela Seguranca do painel (dominio do e-mail e marca do IP).
+  recordSecurityEvent({ kind: "signup", event: "signup", detail: emailDomain(input.email), userId: userRecord.id, organizationId: organization.id });
   return { ok: true, user: userRecord, organization, unit, categories: [] };
 }
 

@@ -7,7 +7,15 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendOrganizationInvitationEmail } from "@/lib/email/ses";
 import { userProfileLabel } from "@/lib/labels";
 import type { CreateUser, UserProfile, UserView } from "@gestarahub/contracts";
-import { SEVEN_DAYS_MS, guard, hashToken, resolveAppBaseUrl } from "./userActionsShared";
+import {
+  INVITE_LIMIT_ERROR,
+  SEVEN_DAYS_MS,
+  guard,
+  hashToken,
+  inviteLimitReached,
+  invalidUserPayload,
+  resolveAppBaseUrl,
+} from "./userActionsShared";
 import { logError, withErrorScope } from "@/lib/log";
 import { auditUserAction } from "./usersAudit";
 import { requireTenant } from "../server/tenant";
@@ -87,6 +95,9 @@ export async function createUserAndInviteAction(
   return withErrorScope(async () => {
     const denied = await guard(organizationId, { manage: true, targetProfile: payload.profile });
     if (denied) return { success: false, error: denied };
+    const invalid = await invalidUserPayload(organizationId, payload, { partial: false });
+    if (invalid) return { success: false, ...invalid };
+    if (sendInvite && (await inviteLimitReached(organizationId))) return { success: false, error: INVITE_LIMIT_ERROR };
     try {
       const admin = createSupabaseAdminClient();
       const normalizedEmail = payload.email.trim().toLowerCase();
@@ -246,6 +257,10 @@ export async function resendInvitationAction(
 
       const user = userRes.data;
       const organizationName = orgRes.data?.name || "Sua Organização";
+      // Acesso ja ativado ou pessoa inativa: nao manda convite (revisao de 21/12/2026).
+      if (user.auth_user_id) return { success: false, error: "Esta pessoa já ativou o acesso." };
+      if (user.status === "inactive") return { success: false, error: "Reative a pessoa antes de reenviar o convite." };
+      if (await inviteLimitReached(organizationId)) return { success: false, error: INVITE_LIMIT_ERROR };
 
       // Gera novo token de 7 dias
       const rawToken = randomBytes(32).toString("hex");
@@ -340,10 +355,13 @@ export async function replaceUserEmailAction(
         return { success: false, error: "Para trocar o seu e-mail, use E-mail de acesso no menu da sua conta." };
       }
       const admin = createSupabaseAdminClient();
-      const normalizedEmail = newEmail.trim().toLowerCase();
+      const normalizedEmail = String(newEmail ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
         return { success: false, error: "Informe um e-mail válido." };
       }
+      const { disposableEmailError } = await import("@/lib/security/disposable-email");
+      const disposable = await disposableEmailError(normalizedEmail);
+      if (disposable) return { success: false, error: disposable };
 
       const [currentRes, duplicateRes, orgRes] = await Promise.all([
         admin

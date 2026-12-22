@@ -78,15 +78,16 @@ Guia: /classes
 + botão "Cancelar matrícula": Responda as perguntas e confirme.
 As respostas valem para todos os selecionados. Use "Sair da seleção" para desistir sem cancelar nada.
 
-## Trocar a pessoa de uma aula
+## Alterar uma aula (horário ou quem dá a aula)
+Resumo: Mude o horário ou troque quem dá a aula (substituto) só naquela data.
 Guia: /classes
 + lista "turma cadastrada|turmas cadastradas": Escolha a turma na lista e clique nela para abrir.
-+ botão "Próxima aula": Abra a aula do dia que terá substituto.
++ botão "Próxima aula": Abra a aula que vai mudar.
 + botão "Mais ações da aula": Abra o menu da aula.
-+ item "Trocar|Alterar substituto": Escolha esta opção para pôr um substituto.
-+ campo "substituto": Escolha quem dá a aula nesta data.
-+ botão "Confirmar alteração": Clique aqui para guardar a troca.
-Na aula do dia, use "Trocar instrutor" (ou "Trocar professor") para colocar um substituto só naquela data. As outras aulas seguem com o titular. Para voltar atrás, use "Restaurar titular" na mesma janela.
++ item "Alterar aula": Escolha esta opção para mudar a aula.
++ campo "Quem dá a aula": Escolha quem dá a aula nesta data.
++ botão "Salvar": Clique aqui para guardar a alteração.
+Só aquela data muda; as outras aulas seguem a grade. Chamada, reservas e avulsas continuam na aula. O calendário mostra "Alterada" e o horário de antes. O sistema não deixa a aula bater com outra aula da turma ou de quem dá a aula. Para voltar ao normal, use "Desfazer alteração" no menu da aula. É aqui que fica o antigo "Trocar instrutor" (ou professor).
 
 ## Cancelar uma aula
 Resumo: Só aquela data sai; as outras aulas seguem normais.

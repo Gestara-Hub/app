@@ -17,7 +17,7 @@ import { formatCents, plural, pluralWord } from "@gestarahub/core/format";
 import { ComboboxField, DateField, InputText, SegmentedChoiceField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCan } from "@/features/auth";
 import { useProfessionals } from "@/features/professionals";
 import { useTeamWords } from "@/features/settings";
@@ -27,6 +27,7 @@ import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useClassGroups, useCreateScheduleException, useScheduleExceptionPreview } from "../hooks/use-turmas";
 import { RefundQueue, type RefundTarget } from "./cancel-enrollment-drawer";
+import { FormDrawerContent } from "@/components/shared/form-drawer";
 
 /**
  * Dias sem aula (doc product/32): uma gaveta para cancelar uma aula, parar uma
@@ -470,9 +471,7 @@ export function ScheduleExceptionDrawer({ preset, onOpenChange }: ScheduleExcept
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+        <FormDrawerContent
           onInteractOutside={(event) => event.preventDefault()}
         >
           {present && shown ? (
@@ -483,7 +482,7 @@ export function ScheduleExceptionDrawer({ preset, onOpenChange }: ScheduleExcept
               onRefunds={setRefundQueue}
             />
           ) : null}
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
       <RefundQueue queue={refundQueue} onDone={nextRefund} />
     </>

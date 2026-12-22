@@ -11,3 +11,4 @@ export { PendingSubscriptionInvoiceCard } from "./components/pending-subscriptio
 export { PlanHistory } from "./components/plan-history";
 export { PlanInvoices } from "./components/plan-invoices";
 export { requestPlanRefund } from "./plan-refund";
+export { PlanPaymentHost } from "./components/plan-payment-host";

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PlatformSwitchKey } from "@gestarahub/contracts";
 import { isSupabaseOrganization } from "@/lib/session";
 import { getPausedPlatformSwitchesAction } from "@/services/server/platformSwitchesActions";
+import { queryKeys } from "@/lib/queryKeys";
 
 /**
  * Pausa da plataforma ligada (07/12/2026): `true` mostra o aviso e trava o botao.
@@ -13,7 +14,7 @@ import { getPausedPlatformSwitchesAction } from "@/services/server/platformSwitc
 export function usePlatformPaused(key: PlatformSwitchKey, organizationId: string | undefined): boolean {
   const real = Boolean(organizationId && isSupabaseOrganization(organizationId));
   const { data } = useQuery({
-    queryKey: ["platform", "paused"],
+    queryKey: queryKeys.platform.paused,
     queryFn: () => getPausedPlatformSwitchesAction(),
     enabled: real,
     staleTime: 30_000,

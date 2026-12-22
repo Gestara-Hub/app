@@ -40,6 +40,8 @@ import { OnlinePaymentsRefresh } from "./online-payments-refresh";
 import { useSubaccountBalance, useSubaccountOnboarding } from "../hooks/use-online-payments";
 import { AccountReadinessCard } from "./account-readiness-card";
 import { ApiKeyInvalidCard } from "./api-key-invalid-card";
+import { CommercialInfoCard } from "./commercial-info-card";
+import { balanceBlockCopy } from "@/lib/account-notice-copy";
 import { PlatformPauseNotice } from "@/components/shared/platform-pause-notice";
 import { usePlatformPaused } from "@/hooks/use-platform-pauses";
 
@@ -288,6 +290,20 @@ export function OnlinePaymentsView() {
           {withdrawalsPaused ? <PlatformPauseNotice switchKey="online_payments.withdrawals_enabled" /> : null}
           {/* Chave da conta sem valer (27/11/2026): o Pix e o link param ate a troca. */}
           {org.settings?.onlinePayments?.apiKeyStatus?.state === "invalid" ? <ApiKeyInvalidCard canManage={canManage} /> : null}
+          {/* Confirmacao anual dos dados (19/12/2026): vencida, o Pix e o link param. */}
+          {onlineSettings?.commercialInfoExpiration ? (
+            <CommercialInfoCard expiration={onlineSettings.commercialInfoExpiration} isOwner={isOwner} />
+          ) : null}
+          {/* Saldo bloqueado pelo parceiro (19/12/2026): some ao liberar. */}
+          {(onlineSettings?.balanceBlocks ?? []).map((block) => (
+            <p
+              key={block.id}
+              role="status"
+              className="min-w-0 break-words rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400"
+            >
+              {balanceBlockCopy(block).text}
+            </p>
+          ))}
           {onlineSettings?.closure ? (
             <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
               {onlineSettings.closure.status === "closed"

@@ -1,3 +1,4 @@
+import { formatDate } from "@gestarahub/core/format";
 import type { FinancialEntryType, PaymentMethod } from "@gestarahub/contracts";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -5,9 +6,7 @@ import { PAYMENT_METHODS } from "@/lib/labels";
 import { apiError } from "@/services/world/ops";
 import { dateInSpace, isIsoDate } from "@gestarahub/core/date";
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export function todayISO(): string {
   return dateInSpace();
@@ -19,7 +18,7 @@ export function currentCompetence(): string {
 
 /** "2026-09-10" -> "10/09/2026" (sem passar por Date, evita UTC). */
 export function dateLabel(date: string): string {
-  return date.split("-").reverse().join("/");
+  return formatDate(date);
 }
 
 /** "2026-10" -> "outubro". */

@@ -293,7 +293,7 @@ const COLLECTIONS = [
   "studentPackages",
   "waitlist",
   "reservations",
-  "sessionOverrides",
+  "scheduleExceptions",
   "assessments",
   "studentMeasurements",
   "personDocuments",

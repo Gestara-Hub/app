@@ -41,6 +41,7 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<boolean
       return true;
     }
 
+    if (!data) noteRateLimited(options.key);
     return Boolean(data);
   } catch (err) {
     logError("[rate-limit] Falha inesperada ao checar rate limit:", err);
@@ -58,4 +59,17 @@ export async function resetRateLimit(key: string): Promise<void> {
   } catch (err) {
     logError("[rate-limit] Falha ao resetar rate limit:", err);
   }
+}
+
+/** Contadores internos que nao viram evento (o proprio alerta e o limite dos eventos). */
+const QUIET_PREFIXES = ["denied", "denied_alert", "sec_events", "crumbs", "browser-error", "browser-error-ip", "browser-error-anon"];
+
+/**
+ * Limite estourado vira evento de seguranca (22/12/2026). So o prefixo da
+ * chave: o resto pode ter e-mail ou IP.
+ */
+function noteRateLimited(key: string): void {
+  const prefix = key.split(":")[0] ?? key;
+  if (QUIET_PREFIXES.includes(prefix)) return;
+  void import("./security-events").then(({ recordSecurityEvent }) => recordSecurityEvent({ kind: "rate_limited", event: prefix })).catch(() => undefined);
 }

@@ -21,10 +21,8 @@ import {
   type SlotConflictCode,
   type SlotContext,
 } from "@gestarahub/core/scheduling";
+import { clone } from "@/services/world/ops";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 function occupies(status: Appointment["status"]): boolean {
   return status !== "canceled" && status !== "no_show";

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@gestarahub/core/format";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Download, Loader2 } from "lucide-react";
 import { RequiredMark } from "@/components/form";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DialogBody } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { MoneyOutCodeStep, type MoneyOutCodeStarted } from "@/features/online-payments";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
@@ -18,16 +19,10 @@ import {
   type SpaceDeletionCheck,
 } from "@/services/settings/spaceDeletionActions";
 import { SpaceExportCodeStep, useSpaceExport } from "./space-export-code";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
-function shortDate(iso?: string): string {
-  if (!iso) return "";
-  try {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
-    return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
-  } catch {
-    return "";
-  }
-}
+
+const dateLabel = (iso?: string) => (iso ? formatDate(iso) : "");
 
 /**
  * "Excluir o espaço" (Zona de perigo etapa 3, 14/12/2026, doc product/24 §8.3):
@@ -156,10 +151,10 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
               {check.paidPlan ? (
                 <li>
                   O plano {check.paidPlan.label} não renova
-                  {check.paidPlan.renewsOn ? `. Vale até ${shortDate(check.paidPlan.renewsOn)}` : ""}, sem reembolso.
+                  {check.paidPlan.renewsOn ? `. Vale até ${dateLabel(check.paidPlan.renewsOn)}` : ""}, sem reembolso.
                 </li>
               ) : null}
-              <li>Até {shortDate(check.purgeAfter)}, dá para desfazer.</li>
+              <li>Até {dateLabel(check.purgeAfter)}, dá para desfazer.</li>
               <li className="font-medium text-foreground">Depois, os dados do espaço são apagados.</li>
             </ul>
             <Button type="button" variant="outline" className="w-full" disabled={busy || spaceExport.busy} onClick={() => void spaceExport.begin()}>
@@ -220,17 +215,12 @@ export function SpaceDeletionDrawer({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Excluir o espaço</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">Você tem 30 dias para desfazer.</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Excluir o espaço" description="Você tem 30 dias para desfazer." />
         {present ? <SpaceDeletionBody organizationId={organizationId} onClose={() => onOpenChange(false)} /> : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

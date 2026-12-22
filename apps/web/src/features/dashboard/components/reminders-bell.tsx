@@ -6,7 +6,7 @@ import { Bell } from "lucide-react";
 import { plural } from "@gestarahub/core/format";
 import { Button } from "@/components/ui/button";
 import { DialogSavingBar } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { useCan, useCurrentUser, useModel } from "@/features/auth";
@@ -21,6 +21,7 @@ import {
   documentBellAlerts,
   apiKeyInvalidBellAlert,
   moneyOutFailureBellAlerts,
+  accountNoticeBellAlerts,
   gatewayRejectedBellAlert,
   planBellAlert,
   whatsappPendingConnectionBellAlert,
@@ -38,6 +39,7 @@ import {
 } from "../bell-pulse";
 import { DashboardTodo, useReminderCount } from "./dashboard-todo";
 import { dateInSpace } from "@gestarahub/core/date";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Sino no topo (doc product/25): o numero de pendencias dos lembretes e, ao
@@ -79,6 +81,7 @@ export function useBellAlerts(today: string): BellAlert[] {
         gatewayRejectedBellAlert(organization?.settings?.onlinePayments),
         apiKeyInvalidBellAlert(organization?.settings?.onlinePayments),
         ...moneyOutFailureBellAlerts(organization?.settings?.onlinePayments, today),
+        ...accountNoticeBellAlerts(organization?.settings?.onlinePayments),
         whatsappPendingConnectionBellAlert(connection),
         metaHealthBellAlert(connection),
       ].filter((alert): alert is BellAlert => alert !== null)
@@ -162,17 +165,10 @@ function RemindersBellButton() {
         ) : null}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="right"
-          className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+        <FormDrawerContent
         >
           <DialogSavingBar visible={open && isFetchingReminders} label="Carregando" />
-          <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-            <SheetTitle className="text-lg font-semibold text-foreground">Lembretes</SheetTitle>
-            <SheetDescription className="text-sm text-muted-foreground">
-              {count > 0 ? plural(count, "pendência", "pendências") : "Tudo em dia."}
-            </SheetDescription>
-          </SheetHeader>
+          <FormDrawerHeader title="Lembretes" description={count > 0 ? plural(count, "pendência", "pendências") : "Tudo em dia."} />
           {/* Um link do lembrete leva para outra tela: fecha o painel junto (17/11/2026). */}
           <div
             className="min-h-0 flex-1 overflow-y-auto"
@@ -182,7 +178,7 @@ function RemindersBellButton() {
           >
             <DashboardTodo today={today} bare alerts={alerts} />
           </div>
-        </SheetContent>
+        </FormDrawerContent>
       </Sheet>
     </>
   );

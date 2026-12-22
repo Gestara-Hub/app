@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PLATFORM_TEXTS, type PlatformTexts } from "@gestarahub/contracts";
 import { isSupabaseOrganization } from "@/lib/session";
 import { getPlatformTextsAction } from "@/services/server/platformSwitchesActions";
+import { queryKeys } from "@/lib/queryKeys";
 
 const DEFAULTS = Object.fromEntries(PLATFORM_TEXTS.map((t) => [t.key, t.defaultValue])) as PlatformTexts;
 
@@ -14,7 +15,7 @@ const DEFAULTS = Object.fromEntries(PLATFORM_TEXTS.map((t) => [t.key, t.defaultV
 export function usePlatformTexts(organizationId: string | undefined): PlatformTexts {
   const real = Boolean(organizationId && isSupabaseOrganization(organizationId));
   const { data } = useQuery({
-    queryKey: ["platform", "texts"],
+    queryKey: queryKeys.platform.texts,
     queryFn: () => getPlatformTextsAction(),
     enabled: real,
     staleTime: 5 * 60_000,

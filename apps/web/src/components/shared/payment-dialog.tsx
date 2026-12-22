@@ -8,18 +8,12 @@ import { DateField, FileDropField, InputText, PaymentMethodField } from "@/compo
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogBody, useReportDialogSaving } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { RECEIPT_FILE_RULES, uploadedAttachments } from "@/lib/files";
 import { handleFormApiError } from "@/lib/form-errors";
 import { paymentFormSchema, type PaymentFormValues } from "@/lib/payment-form";
 import { dateInSpace } from "@gestarahub/core/date";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 const todayISO = () => dateInSpace();
 const defaults = (): Partial<PaymentFormValues> => ({ method: undefined, paidOn: todayISO(), receipts: [], transactionCode: "" });
@@ -134,15 +128,10 @@ export function PaymentDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">{title}</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{description}</SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={title} description={description} />
 
         <FormProvider {...form}>
           <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -187,7 +176,7 @@ export function PaymentDialog({
           </form>
         </FormProvider>
         {confirmDialog}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

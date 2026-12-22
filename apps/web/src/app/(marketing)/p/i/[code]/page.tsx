@@ -5,6 +5,7 @@ import { Download, Send } from "lucide-react";
 import logoLightImage from "@/assets/logo-light.svg";
 import logoDarkImage from "@/assets/logo-dark.svg";
 import { Button } from "@/components/ui/button";
+import { ShareButton } from "@/components/shared/share-button";
 import { PublicLegalFooter } from "@/components/shared/public-legal-footer";
 import { cn } from "@/lib/utils";
 import { whatsappShareLink } from "@/lib/whatsapp";
@@ -83,6 +84,11 @@ export default async function TicketPage({
                 Enviar no WhatsApp
               </a>
             </Button>
+            <ShareButton
+              className={cn(valid && "sm:col-span-2")}
+              content={{ title: `Ingresso: ${ticket.eventName}`, text: `Meu ingresso para ${ticket.eventName}.`, url }}
+              file={valid ? { url: `/p/i/${ticket.code}/image`, name: `ingresso-${ticket.code}.png`, type: "image/png" } : undefined}
+            />
           </div>
         ) : null}
 

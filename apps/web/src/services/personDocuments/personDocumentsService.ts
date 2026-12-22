@@ -1,3 +1,4 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type {
   ApiErrorField,
   CreatePersonDocument,
@@ -19,10 +20,11 @@ import {
   documentLabel,
   documentTitleMode,
   isDocumentKindOf,
+  compareDocumentsForList,
   isSelectableDocumentKind,
 } from "@gestarahub/core/person-documents";
 import { can } from "@/lib/permissions";
-import { apiError, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
+import { clone, newId, notFoundError, nowIso, readOp, validationError, writeOp } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { getCurrentActor } from "@/services/world/actor";
 import { afterWorldCommit } from "@/services/world/effects";
@@ -46,10 +48,6 @@ import { getDocumentFileRemover } from "./personDocumentRules";
 
 const NOT_FOUND = "Documento não encontrado.";
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
-
 function documentsStore(): PersonDocument[] {
   if (!store.personDocuments) store.personDocuments = [];
   return store.personDocuments;
@@ -61,7 +59,7 @@ function actorCan(permission: Permission): boolean {
 }
 
 function forbidden(message: string) {
-  return apiError("FORBIDDEN", message, { httpStatus: 403 });
+  return forbiddenError(message);
 }
 
 function ownerIdOf(doc: Pick<PersonDocument, "ownerKind" | "clientId" | "professionalId">): Id {
@@ -139,9 +137,6 @@ function auditTarget(doc: Pick<PersonDocument, "ownerKind" | "clientId" | "profe
   return { type: doc.ownerKind, id, label: ownerName(doc.ownerKind, id) } as const;
 }
 
-/** Ordem da lista: vencidos e vencendo primeiro, depois os mais novos. */
-const EXPIRY_ORDER = { expired: 0, expiring: 1, valid: 2, none: 3 } as const;
-
 export const personDocumentsServiceImpl = {
   /** Documentos de um aluno ou instrutor. */
   list(ownerKind: PersonDocumentOwnerKind, ownerId: Id): Promise<PersonDocumentView[]> {
@@ -152,9 +147,7 @@ export const personDocumentsServiceImpl = {
       return documentsStore()
         .filter((d) => d.ownerKind === ownerKind && ownerIdOf(d) === ownerId)
         .map((d) => toView(d, today))
-        .sort(
-          (a, b) => EXPIRY_ORDER[a.expiry] - EXPIRY_ORDER[b.expiry] || b.createdAt.localeCompare(a.createdAt),
-        );
+        .sort(compareDocumentsForList);
     });
   },
 

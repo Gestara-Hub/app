@@ -1,8 +1,7 @@
 "use client";
 
+import { formatDate } from "@gestarahub/core/format";
 import { useState } from "react";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { AlertTriangle } from "lucide-react";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { Button } from "@/components/ui/button";
@@ -14,19 +13,13 @@ import { isDemoSpace } from "@/lib/demo";
 import { useOrganization } from "../hooks/use-settings";
 import { SpaceDeletionDrawer } from "./space-deletion-drawer";
 
+const dateLabel = (iso?: string) => (iso ? formatDate(iso) : "");
+
 /**
  * Zona de perigo (14/12/2026, doc product/24 §8): fim da aba Geral, so o dono.
  * Encerrar a conta de recebimento (etapa 1) e excluir o espaco com 30 dias para
  * desfazer (etapa 3). Fora da demonstracao.
  */
-function shortDate(iso?: string): string {
-  if (!iso) return "";
-  try {
-    return format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
-  } catch {
-    return "";
-  }
-}
 
 export function DangerZoneCard() {
   const user = useCurrentUser();
@@ -83,9 +76,9 @@ export function DangerZoneCard() {
               <p className="text-sm font-medium text-foreground">Encerrar conta de recebimento</p>
               <p className="mt-0.5 break-words text-xs text-muted-foreground">
                 {closure?.status === "closed"
-                  ? `Conta encerrada no Asaas em ${shortDate(closure.closedAt)}.`
+                  ? `Conta encerrada no Asaas em ${dateLabel(closure.closedAt)}.`
                   : closure?.status === "requested"
-                    ? `Pedido em ${shortDate(closure.requestedAt)}. A equipe do GestaraHub encerra no Asaas.`
+                    ? `Pedido em ${dateLabel(closure.requestedAt)}. A equipe do GestaraHub encerra no Asaas.`
                     : "Para de receber Pix, cartão e boleto pelo Asaas."}
               </p>
             </div>

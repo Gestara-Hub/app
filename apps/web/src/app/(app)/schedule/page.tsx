@@ -1,4 +1,4 @@
-import { AgendaView } from "@/features/appointments/components/agenda-view";
+import { AgendaView } from "@/features/appointments";
 import { requirePermission } from "@/features/auth/require-permission";
 
 export default async function SchedulePage() {

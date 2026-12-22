@@ -31,11 +31,13 @@ export function buildDigest(input: {
   now: Date;
   panelUrl: string;
   icon?: EmailIconState;
+  /** Meta de resposta em dias uteis (Configuracoes); padrao 2. */
+  targetDays?: number;
 }): { subject: string; text: string; html: string } | null {
-  const { threads, waitingCustomer, now, panelUrl, icon } = input;
+  const { threads, waitingCustomer, now, panelUrl, icon, targetDays } = input;
   if (threads.length === 0) return null;
   const rows = threads
-    .map((thread) => ({ thread, sla: slaFor(thread.since, now) }))
+    .map((thread) => ({ thread, sla: slaFor(thread.since, now, targetDays) }))
     .sort((a, b) => Number(b.thread.urgent) - Number(a.thread.urgent) || a.thread.since.getTime() - b.thread.since.getTime());
   const late = rows.filter((row) => row.sla.state === "late").length;
   const urgent = rows.filter((row) => row.thread.urgent).length;

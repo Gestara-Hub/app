@@ -18,6 +18,7 @@ import { textIncludes } from "@/lib/text";
 import { runAction, type ActionResult } from "../server/action";
 import { decodeArgs } from "../world/transport";
 import { loadUnit, UNIQUE_VIOLATION } from "../server/organization";
+import { can } from "@/lib/permissions";
 import { requireTenant, type TenantContext } from "../server/tenant";
 import { professionalFromRow, roleFromRow } from "./catalogRows";
 import {
@@ -180,15 +181,25 @@ export async function listProfessionalsAction(
           (p.role ? textIncludes(p.role.name, term) : false),
       );
     }
-    return sortProfessionals(views);
+    return sortProfessionals(views).map((view) => visibleTo(ctx, view));
   });
+}
+
+/**
+ * Contato da equipe so para quem ve a Equipe (revisao de seguranca de
+ * 21/12/2026): o professor precisa dos nomes para as turmas e a agenda, nao do
+ * e-mail, telefone e endereco dos colegas.
+ */
+function visibleTo(ctx: TenantContext, view: ProfessionalView): ProfessionalView {
+  if (can(ctx.profile, "team:view")) return view;
+  return { ...view, email: undefined, phone: undefined, address: undefined };
 }
 
 export async function getProfessionalAction(id: Id): Promise<ActionResult<ProfessionalView>> {
   return runAction(async () => {
     const ctx = await requireTenant();
     const [professional, roles] = await Promise.all([fetchProfessional(ctx, id), fetchRoles(ctx)]);
-    return toProfessionalView(professional, roles);
+    return visibleTo(ctx, toProfessionalView(professional, roles));
   });
 }
 

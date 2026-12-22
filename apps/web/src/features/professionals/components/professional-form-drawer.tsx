@@ -3,14 +3,9 @@
 import type { ProfessionalView } from "@gestarahub/contracts";
 import { useModel } from "@/features/auth";
 import { useTeamWords } from "@/features/settings";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ProfessionalForm } from "./professional-form";
+import { FormDrawerHeader } from "@/components/shared/form-drawer";
 
 export interface ProfessionalFormDrawerProps {
   open: boolean;
@@ -47,18 +42,13 @@ export function ProfessionalFormDrawer({
         className="w-full sm:max-w-xl md:max-w-2xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {isEdit
+        <FormDrawerHeader title={isEdit
               ? isClasses
                 ? `Editar ${team.lower}`
                 : "Editar profissional"
               : isClasses
                 ? `Novo ${team.lower}`
-                : "Novo profissional"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">{description}</SheetDescription>
-        </SheetHeader>
+                : "Novo profissional"} description={description} />
         <ProfessionalForm
           key={professional?.id ?? (open ? "open" : "closed")}
           professional={professional}

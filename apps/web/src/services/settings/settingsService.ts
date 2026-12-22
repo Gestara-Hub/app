@@ -13,7 +13,7 @@ import { hydrateTenantStore, persist, setActiveOrganization, store } from "@/moc
 import { unwrap } from "../server/action";
 import { serviceAction } from "../world/serviceActions";
 import { encodeArgs } from "../world/transport";
-import { readOp, writeOp, validationError } from "@/services/world/ops";
+import { clone, readOp, writeOp, validationError } from "@/services/world/ops";
 import { fetchService, realAccountInBrowser } from "../world/delegate";
 import { auditLogService } from "../audit/auditLogService";
 import { getOrganizationGatewayAction } from "../onlinePayments/actions";
@@ -22,9 +22,6 @@ import { logError } from "@/lib/log";
 /** Nome do espaco e da unidade. */
 const MAX_NAME = 80;
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 export type UpdateOrganization = Partial<
   Pick<
@@ -207,6 +204,9 @@ async function mergeGatewayIntoCache(): Promise<void> {
             closure: remoteOnline.closure as OnlinePaymentSettings["closure"],
             // Saque que falhou e estorno negado: so o servidor grava (avisos do parceiro).
             moneyOutFailures: remoteOnline.moneyOutFailures as OnlinePaymentSettings["moneyOutFailures"],
+            // Dados da conta a confirmar e saldo bloqueado: so o servidor grava (avisos do parceiro).
+            commercialInfoExpiration: remoteOnline.commercialInfoExpiration as OnlinePaymentSettings["commercialInfoExpiration"],
+            balanceBlocks: remoteOnline.balanceBlocks as OnlinePaymentSettings["balanceBlocks"],
           },
         },
         ...(remote.subscription && typeof remote.subscription === "object" && "tier" in remote.subscription

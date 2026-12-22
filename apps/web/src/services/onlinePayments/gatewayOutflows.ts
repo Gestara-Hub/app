@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logError, logWarn, reportError } from "@/lib/log";
 import { formatCents } from "@gestarahub/core/format";
 import { recordSystemAudit } from "../server/systemAudit";
+import { AsaasApiError, getTransfer } from "@/lib/asaas";
+import { subaccountKeyOf } from "./gatewayCleanup";
 import {
   PENDING_MATCH_WINDOW_MS,
   decideOutflow,
@@ -93,6 +95,13 @@ async function findOutflow(admin: SupabaseClient, request: ValidationRequest, no
     .is("gateway_operation_id", null)
     .gte("created_at", new Date(now.getTime() - PENDING_MATCH_WINDOW_MS).toISOString());
   const row = pickPendingOutflow(request, (candidates ?? []) as OutflowRow[], now);
+  // Saque casado so pelo valor e destino (revisao de seguranca de 21/12/2026):
+  // o aviso nao diz de qual subconta veio, e um pedido igual feito com a chave
+  // de outra subconta casaria com o deste espaco. Confere no Asaas que a
+  // transferencia existe na subconta do espaco casado.
+  if (row && request.type === "TRANSFER" && !(await transferBelongsTo(String(row.organization_id), request.operationId))) {
+    return null;
+  }
   if (row && request.operationId) {
     const { error } = await admin
       .from("gateway_outflows")
@@ -102,6 +111,19 @@ async function findOutflow(admin: SupabaseClient, request: ValidationRequest, no
     if (error) logWarn("[gatewayOutflows] Id do Asaas não gravado na validação:", error);
   }
   return row;
+}
+
+async function transferBelongsTo(organizationId: string, transferId: string | null): Promise<boolean> {
+  if (!transferId) return false;
+  const apiKey = await subaccountKeyOf(organizationId);
+  if (!apiKey) return false;
+  try {
+    await getTransfer(transferId, apiKey);
+    return true;
+  } catch (err) {
+    if (err instanceof AsaasApiError && (err.status === 404 || err.status === 400 || err.status === 403)) return false;
+    throw err;
+  }
 }
 
 /** Decide e grava a decisao. Toda recusa vira erro para a plataforma: pode ser chave usada fora do app. */

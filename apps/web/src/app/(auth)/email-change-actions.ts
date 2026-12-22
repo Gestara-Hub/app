@@ -13,7 +13,8 @@ import { secondFactorState } from "@/lib/security/second-factor";
 import { isGoogleOnlyAccount, maskEmail } from "@/lib/security/two-factor-rules";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { recordAuditLogInDb } from "@/services/audit/auditLogBackend";
+import { disposableEmailError } from "@/lib/security/disposable-email";
+import { recordServerAuditLog } from "@/services/audit/auditLogWriter";
 import {
   confirmEmailChange,
   createEmailChangeToken,
@@ -166,6 +167,8 @@ export async function requestAccessEmailChangeAction(input: {
     if (!isValidEmail(normalizeEmail(input.newEmail))) {
       return { ok: false, message: "Informe um e-mail válido.", field: "newEmail" };
     }
+    const disposable = await disposableEmailError(normalizeEmail(input.newEmail));
+    if (disposable) return { ok: false, message: disposable, field: "newEmail" };
     if (isGoogleOnlyUser(user)) {
       const code = (input.code ?? "").replace(/\s/g, "");
       if (!/^\d{6}$/.test(code)) return { ok: false, message: "Digite os 6 números do e-mail.", field: "code" };
@@ -212,7 +215,7 @@ export async function requestAccessEmailChangeAction(input: {
         await discardEmailChangeToken(admin, created.token);
         return { ok: false, message: sent.error };
       }
-      await recordAuditLogInDb({
+      await recordServerAuditLog({
         action: "updated",
         target: { type: "user", id: current.id, label: current.name, profile: current.profile },
         predicate: "pediu para trocar o e-mail de acesso",

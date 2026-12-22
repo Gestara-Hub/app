@@ -1,3 +1,4 @@
+import { forbiddenError } from "@gestarahub/core/api-error";
 import type {
   Event,
   EventAttendance,
@@ -7,7 +8,7 @@ import type {
   Id,
 } from "@gestarahub/contracts";
 import { dateInSpace } from "@gestarahub/core/date";
-import { apiError, newId, notFoundError } from "@/services/world/ops";
+import { newId, notFoundError } from "@/services/world/ops";
 import { store } from "@/services/world/store";
 import { actorTeacherId } from "../classes/teacherScope";
 
@@ -17,9 +18,7 @@ import { actorTeacherId } from "../classes/teacherScope";
  * por aqui para nunca tocar `undefined`.
  */
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 export function todayISO(): string {
   return dateInSpace();
@@ -150,7 +149,7 @@ export function teacherSeesEvent(event: Pick<Event, "instructors">, teacherId = 
 }
 
 export function assertTeacherSeesEvent(event: Pick<Event, "instructors">, message = "Você só vê os eventos que conduz."): void {
-  if (!teacherSeesEvent(event)) throw apiError("FORBIDDEN", message, { httpStatus: 403 });
+  if (!teacherSeesEvent(event)) throw forbiddenError(message);
 }
 
 /** O professor conduz este bloco do evento (chamada e Calendario so no que conduz). */
@@ -167,7 +166,7 @@ export function assertTeacherConductsSession(
   session: Pick<EventSession, "instructorIds">,
   message = "Você só faz a chamada nos dias que conduz.",
 ): void {
-  if (!teacherConductsSession(event, session)) throw apiError("FORBIDDEN", message, { httpStatus: 403 });
+  if (!teacherConductsSession(event, session)) throw forbiddenError(message);
 }
 
 export { actorTeacherId };

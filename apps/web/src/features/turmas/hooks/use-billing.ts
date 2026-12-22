@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { byName, filterAtIndex, matchesCatalogFilter, putListItem } from "@/lib/list-cache";
 import { queryKeys } from "@/lib/queryKeys";
 import { billingService } from "@/services/billing";
 import { onlinePaymentsService } from "@/services/onlinePayments";
@@ -19,6 +20,7 @@ import type {
   Id,
   OnlinePaymentMethod,
   PaymentMethod,
+  Plan,
   PlanFilter,
   RefundChargeInput,
   UpdatePlan,
@@ -38,7 +40,7 @@ function invalidateMoney(qc: QueryClient): Promise<unknown> {
     qc.invalidateQueries({ queryKey: queryKeys.onlinePayments.all }),
     qc.invalidateQueries({ queryKey: queryKeys.audit.all }),
     // Parcelas de curso: contagem de pagas e futuras na lista de matriculados.
-    qc.invalidateQueries({ queryKey: ["classes", "enrollments"] }),
+    qc.invalidateQueries({ queryKey: queryKeys.classes.allEnrollments }),
     // Saldo em aberto e parcelas na ficha do aluno.
     qc.invalidateQueries({ queryKey: queryKeys.clients.summaries }),
   ]);
@@ -52,13 +54,28 @@ export function usePlans(filter?: PlanFilter) {
   });
 }
 
+/**
+ * Planos (19/12/2026, doc 07 §2.11): o plano devolvido entra direto nas listas
+ * guardadas e o resto do dinheiro e conferido em segundo plano. A gravacao nao
+ * espera as releituras (o `void` tambem: devolver a promessa no `onSuccess`
+ * faria esperar).
+ */
+function putPlan(qc: QueryClient, plan: Plan) {
+  putListItem(qc, ["billing", "plans"], plan, {
+    filterOf: filterAtIndex(2),
+    matches: matchesCatalogFilter,
+    compare: byName,
+  });
+  void invalidateMoney(qc);
+}
+
 export function useCreatePlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreatePlan) => billingService.createPlan(payload),
     // Pisca o item salvo na lista (lib/record-highlight).
-    meta: { highlight: true },
-    onSuccess: () => invalidateMoney(qc),
+    meta: { highlight: true, backgroundRefetch: true },
+    onSuccess: (plan) => putPlan(qc, plan),
   });
 }
 
@@ -68,8 +85,8 @@ export function useUpdatePlan() {
     mutationFn: ({ id, payload }: { id: Id; payload: UpdatePlan }) =>
       billingService.updatePlan(id, payload),
     // Pisca o item salvo na lista (lib/record-highlight).
-    meta: { highlight: true },
-    onSuccess: () => invalidateMoney(qc),
+    meta: { highlight: true, backgroundRefetch: true },
+    onSuccess: (plan) => putPlan(qc, plan),
   });
 }
 
@@ -78,7 +95,8 @@ export function useInactivatePlan() {
   return useMutation({
     mutationFn: (id: Id) =>
       billingService.updatePlan(id, { status: "inactive" }),
-    onSuccess: () => invalidateMoney(qc),
+    meta: { backgroundRefetch: true },
+    onSuccess: (plan) => putPlan(qc, plan),
   });
 }
 
@@ -87,7 +105,8 @@ export function useReactivatePlan() {
   return useMutation({
     mutationFn: (id: Id) =>
       billingService.updatePlan(id, { status: "active" }),
-    onSuccess: () => invalidateMoney(qc),
+    meta: { backgroundRefetch: true },
+    onSuccess: (plan) => putPlan(qc, plan),
   });
 }
 

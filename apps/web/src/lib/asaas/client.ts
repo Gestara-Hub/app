@@ -475,6 +475,11 @@ export async function createTransfer(
   });
 }
 
+/** Uma transferência da subconta (404 quando é de outra conta). */
+export async function getTransfer(transferId: string, subaccountApiKey: string): Promise<AsaasTransferResponse> {
+  return asaasFetch<AsaasTransferResponse>(`/transfers/${encodeURIComponent(transferId)}`, { apiKey: subaccountApiKey });
+}
+
 /**
  * Lista as transferências / saques realizados na subconta.
  */

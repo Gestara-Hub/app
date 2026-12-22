@@ -26,9 +26,39 @@ const MB = 1024 * 1024;
  */
 export const MAX_UPLOAD_BYTES = 4 * MB;
 
+/**
+ * Tipos que o armazenamento aceita (bucket attachments, migracao do storage):
+ * a rota de envio confere antes de mandar (21/12/2026).
+ */
+export const STORED_FILE_TYPES: readonly string[] = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
+
+/**
+ * O conteudo bate com o tipo declarado? Confere a assinatura dos primeiros
+ * bytes (21/12/2026): o tipo vem do navegador e uma chamada montada a mao
+ * mandava qualquer coisa com o nome de imagem.
+ */
+export function contentMatchesType(head: Uint8Array, type: string): boolean {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  const ascii = (text: string, at = 0) => [...text].every((ch, i) => head[at + i] === ch.charCodeAt(0));
+  switch (type) {
+    case "image/jpeg":
+      return starts(0xff, 0xd8, 0xff);
+    case "image/png":
+      return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/gif":
+      return ascii("GIF87a") || ascii("GIF89a");
+    case "image/webp":
+      return ascii("RIFF") && ascii("WEBP", 8);
+    case "application/pdf":
+      return ascii("%PDF-");
+    default:
+      return false;
+  }
+}
+
 /** Comprovante de pagamento: imagem ou PDF, ate 4 MB cada, no maximo 5. */
 export const RECEIPT_FILE_RULES = {
-  accept: ["image/*", "application/pdf"],
+  accept: STORED_FILE_TYPES,
   maxSizeBytes: MAX_UPLOAD_BYTES,
   maxFiles: 5,
   acceptLabel: "imagem ou PDF",
@@ -48,7 +78,7 @@ export const PERSON_DOCUMENT_FILE_RULES = {
 
 /** Logo do certificado: uma imagem de ate 1 MB (doc 21, secao 1). */
 export const CERTIFICATE_LOGO_RULES = {
-  accept: ["image/*"],
+  accept: STORED_FILE_TYPES.filter((type) => type.startsWith("image/")),
   maxSizeBytes: 1 * MB,
   maxFiles: 1,
   acceptLabel: "imagem",

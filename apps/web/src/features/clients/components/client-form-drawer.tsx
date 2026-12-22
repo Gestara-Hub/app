@@ -2,14 +2,9 @@
 
 import type { Client } from "@gestarahub/contracts";
 import { useModel } from "@/features/auth";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { ClientForm, type ClientFormFocus } from "./client-form";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 interface ClientFormDrawerProps {
   open: boolean;
@@ -17,6 +12,8 @@ interface ClientFormDrawerProps {
   client?: Client;
   /** Abre ja com foco aqui ("Trocar plano" ou "Completar cadastro" da ficha). */
   initialFocus?: ClientFormFocus;
+  /** Cadastro novo ja com o nome (vindo da Ajuda). */
+  initialName?: string;
 }
 
 /**
@@ -29,48 +26,41 @@ export function ClientFormDrawer({
   onOpenChange,
   client,
   initialFocus,
+  initialName,
 }: ClientFormDrawerProps) {
   const isClasses = useModel() === "classes";
   const isEdit = Boolean(client);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="wide"
         onInteractOutside={(event) => event.preventDefault()}
         // Com um alvo pedido, o foco vai para ele (o formulario cuida), nao para o nome.
         onOpenAutoFocus={initialFocus ? (event) => event.preventDefault() : undefined}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {isEdit
+        <FormDrawerHeader title={isEdit
               ? isClasses
                 ? "Editar aluno"
                 : "Editar cliente"
               : isClasses
                 ? "Novo aluno"
-                : "Novo cliente"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {isEdit
+                : "Novo cliente"} description={isEdit
               ? isClasses
                 ? "Atualize os dados do aluno."
                 : "Atualize os dados do cliente."
               : isClasses
                 ? "Cadastre um novo aluno com plano e responsáveis."
-                : "Cadastre um novo cliente."}
-          </SheetDescription>
-        </SheetHeader>
+                : "Cadastre um novo cliente."} />
         <ClientForm
           key={`${client?.id ?? (open ? "open" : "closed")}-${initialFocus ?? ""}`}
           client={client}
           initialFocus={initialFocus}
+          initialName={client ? undefined : initialName}
           formId="client-form-drawer"
           onSuccess={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}
         />
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

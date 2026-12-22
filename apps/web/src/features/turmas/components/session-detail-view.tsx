@@ -29,11 +29,12 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogFormFooter, RequiredMark } from "@/components/form";
 import { DialogBody } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { ListContainer, ListRow } from "@/components/shared/list";
 import { BeltBadge } from "@/components/shared/belt-badge";
@@ -52,6 +53,7 @@ import { ageAt, currentLevelOf, resolveModalityTrack, resolveTrackStyle } from "
 import { cn } from "@/lib/utils";
 import { useModalityVocabulary } from "@/features/settings";
 import { useAudioFeedback } from "@/features/preferences";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { getErrorMessage, getFieldErrors } from "@gestarahub/core/api-error";
 import { formatCents, plural } from "@gestarahub/core/format";
 import {
@@ -81,10 +83,10 @@ import {
   useClassSession,
   useReserveSession,
   useSaveAttendance,
-  useRestorePrimaryInstructor,
+  useUndoSessionChange,
   useRestoreSession,
 } from "../hooks/use-turmas";
-import { SubstituteInstructorDialog } from "./substitute-instructor-dialog";
+import { ChangeSessionDialog } from "./change-session-dialog";
 import { ScheduleExceptionDrawer } from "./schedule-exception-drawer";
 import { requestScheduleNotice } from "../schedule-notice";
 import { calendarHrefFor } from "../calendar-filters";
@@ -104,6 +106,7 @@ import {
   type AttendanceDraft,
   type StoredAttendanceDraft,
 } from "../attendance-draft";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /**
  * Saldo do pacote de quem paga a aula com pacote: "7 de 10 aulas", "Última
@@ -181,7 +184,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const currentUser = useCurrentUser();
   const reserveMut = useReserveSession();
   const cancelReservationMut = useCancelReservation();
-  const restoreMut = useRestorePrimaryInstructor();
+  const undoChangeMut = useUndoSessionChange();
   const restoreSessionMut = useRestoreSession();
   const [cancelOpen, setCancelOpen] = useState(false);
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
@@ -214,6 +217,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   // Ficha do aluno: `clients:view`, ou so a dos alunos dele (professor): sem elas, o nome fica sem link.
   const canOpenProfile = can("clients:view") || can("clients:view_own");
   const canMark = can("attendance:mark");
+  // Chamada da aula de hoje: a tela nao apaga enquanto a pessoa marca (doc technical/10).
+  useWakeLock(canMark && session?.date === dateInSpace() && session.status !== "canceled");
   const canEnroll = can("enrollment:manage");
   const canManage = can("classes:manage");
   // Graduar e registrar a evolucao (a atendente nao; o professor so nas aulas dele).
@@ -222,7 +227,7 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
   const [addOpen, setAddOpen] = useState(false);
   // Cada abertura comeca do zero (aluno e tipo da inscricao anterior nao ficam).
   const [addKey, setAddKey] = useState(0);
-  const [substituteOpen, setSubstituteOpen] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
   // Chamada com botao "Salvar" (12/11/2026): os toques ficam so na tela (e num
   // rascunho no aparelho) ate salvar ou concluir; sair antes pergunta.
   const [draft, setDraft] = useState<AttendanceDraft>(new Map());
@@ -467,12 +472,12 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     setStoredResolved(true);
   };
 
-  const restorePrimary = async () => {
+  const undoChange = async () => {
     try {
-      await restoreMut.mutateAsync(session.id);
-      toast.success(`${team.title} titular restaurado com sucesso.`);
+      await undoChangeMut.mutateAsync(session.id);
+      toast.success("A aula voltou ao normal.");
     } catch (err) {
-      toast.error(getErrorMessage(err, "Erro ao restaurar titular."));
+      toast.error(getErrorMessage(err, "Não foi possível desfazer a alteração."));
     }
   };
 
@@ -583,21 +588,21 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
     ...(canManage && !isCanceled
       ? [
           {
-            key: "substitute",
-            label: session.isSubstitute ? "Alterar substituto" : `Trocar ${team.lower}`,
+            key: "change",
+            label: "Alterar aula",
             icon: <UserCheck className="size-4" />,
-            onSelect: () => setSubstituteOpen(true),
+            onSelect: () => setChangeOpen(true),
           },
         ]
       : []),
-    ...(canManage && session.isSubstitute && !isCanceled
+    ...(canManage && session.change && !isCanceled
       ? [
           {
-            key: "restore",
-            label: "Restaurar titular",
+            key: "undo-change",
+            label: "Desfazer alteração",
             icon: <RotateCcw className="size-4" />,
-            disabled: restoreMut.isPending,
-            onSelect: () => void restorePrimary(),
+            disabled: undoChangeMut.isPending,
+            onSelect: () => void undoChange(),
           },
         ]
       : []),
@@ -646,10 +651,15 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
               {session.instructorName}
             </span>
           </p>
-          {session.isSubstitute ? (
-            <p className="text-xs text-muted-foreground">
-              Substitui {session.primaryInstructorName}
-              {session.substitutionReason ? ` · ${session.substitutionReason}` : ""}
+          {/* Aula alterada so nesta data (doc product/32, etapa 2). */}
+          {session.change ? (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <Badge variant="outline" className="border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300">
+                Alterada
+              </Badge>
+              {session.change.originalStart ? <span>antes {session.change.originalStart}</span> : null}
+              {session.isSubstitute ? <span>Substitui {session.primaryInstructorName}</span> : null}
+              {session.change.reason ? <span className="min-w-0 break-words">{session.change.reason}</span> : null}
             </p>
           ) : null}
         </div>
@@ -1039,7 +1049,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
             ? {
                 scope: "session",
                 classGroupId: session.classGroupId,
-                sessionStart: session.start,
+                // A aula e identificada pelo horario da grade, mesmo alterada.
+                sessionStart: session.change?.originalStart ?? session.start,
                 startDate: session.date,
                 endDate: session.date,
                 subtitle: `${session.className} · ${whenLabel}`,
@@ -1104,12 +1115,8 @@ export function SessionDetailView({ sessionId }: { sessionId: string }) {
         isPending={reserveMut.isPending}
       />
 
-      {/* Diálogo para Trocar Instrutor (Substituto) */}
-      <SubstituteInstructorDialog
-        open={substituteOpen}
-        onOpenChange={setSubstituteOpen}
-        session={session}
-      />
+      {/* "Alterar aula": horário e quem dá a aula, só nesta data. */}
+      <ChangeSessionDialog open={changeOpen} onOpenChange={setChangeOpen} session={session} />
     </>
   );
 }
@@ -1255,17 +1262,10 @@ function AddStudentSessionDialog({
   // Drawer a direita, como os outros formularios (doc 07 §2.7; pedido de 31/10/2026).
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex h-full w-full flex-col gap-0 overflow-hidden border-l border-border/60 p-0 shadow-2xl sm:max-w-md"
+      <FormDrawerContent
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">Adicionar aluno nesta aula</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            Aula de {format(parseISO(session.date), "EEEE, dd/MM", { locale: ptBR })}. Entra como {kindsText}.{noDropin}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title="Adicionar aluno nesta aula" description={<>Aula de {format(parseISO(session.date), "EEEE, dd/MM", { locale: ptBR })}. Entra como {kindsText}.{noDropin}</>} />
 
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DialogBody className="space-y-4">
@@ -1349,7 +1349,7 @@ function AddStudentSessionDialog({
           </DialogBody>
           <DialogFormFooter isPending={isPending} className="shrink-0 border-t border-border/40 bg-background p-6 pt-4" />
         </form>
-      </SheetContent>
+      </FormDrawerContent>
       <QuickClientDrawer
         open={quickOpen}
         onOpenChange={setQuickOpen}

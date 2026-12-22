@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminClient, createTestTenant, signInAs, signOut, type TestTenant } from "@/test/db";
+import { adminClient, createTestTenant, ownerSql, signInAs, signOut, type TestTenant } from "@/test/db";
 import { dbError, setErrorScopeRunner, setErrorSink } from "@/lib/log";
 import { recordErrorToDb, runWithErrorScope } from "@/lib/log/server-sink";
 import { runAction } from "../action";
@@ -265,6 +265,28 @@ describe("registro de erros", () => {
       const back = await sendDailyErrorDigest();
       expect(back.errors).toBeGreaterThan(pendingTest);
     } finally {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("resumo diário: erro marcado como conhecido no painel fica de fora", async () => {
+    vi.stubEnv("AWS_ACCESS_KEY_ID", "");
+    vi.stubEnv("AWS_SECRET_ACCESS_KEY", "");
+    vi.stubEnv("ERROR_DIGEST_EMAIL", "erros@gestarahub.test");
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const sql = await ownerSql();
+    let fingerprint = "";
+    try {
+      await signInAs(tenant.owner);
+      await runAction(async () => { await requireTenant(); throw new Error("quebrou e é conhecido"); }, "teste.conhecido");
+      fingerprint = String((await rows("teste.conhecido"))[0].fingerprint);
+      await sql`INSERT INTO platform.known_errors (fingerprint, admin_name) VALUES (${fingerprint}, 'Teste')`;
+      await sendDailyErrorDigest();
+      expect((await rows("teste.conhecido"))[0].notified_at).toBeNull();
+    } finally {
+      if (fingerprint) await sql`DELETE FROM platform.known_errors WHERE fingerprint = ${fingerprint}`;
+      await sql.end();
       vi.unstubAllEnvs();
       vi.restoreAllMocks();
     }

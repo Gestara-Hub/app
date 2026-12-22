@@ -127,10 +127,9 @@ export function PaginationBar({
           <div className="flex items-center gap-1 sm:hidden">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => goTo(page - 1)}
               disabled={page <= 1 || disabled}
-              className="h-8 gap-1 border-border/60 text-xs disabled:opacity-25"
+              className="gap-1 border-border/60 disabled:opacity-25"
               aria-label="Página anterior"
             >
               <ChevronLeft className="size-3.5" />
@@ -141,10 +140,9 @@ export function PaginationBar({
             </span>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => goTo(page + 1)}
               disabled={page >= totalPages || disabled}
-              className="h-8 gap-1 border-border/60 text-xs disabled:opacity-25"
+              className="gap-1 border-border/60 disabled:opacity-25"
               aria-label="Próxima página"
             >
               <span>Próxima</span>

@@ -14,6 +14,11 @@ export { normalizeText, phoneIncludes, textIncludes } from "@/lib/text";
 
 export { newId } from "@/lib/new-id";
 
+/** Copia funda do que sai do servico (a tela nunca mexe no mundo guardado). */
+export function clone<T>(value: T): T {
+  return structuredClone(value);
+}
+
 export function nowIso(): DateTimeISO {
   return new Date().toISOString();
 }

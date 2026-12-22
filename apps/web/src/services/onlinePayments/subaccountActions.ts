@@ -1,5 +1,7 @@
 "use server";
 
+import { mergeOnlineSettings } from "./onlineSettingsKeys";
+
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { afterResponse } from "@/lib/after-response";
@@ -397,11 +399,6 @@ function safeActivationError(err: unknown): { error: string; field?: SetupSubacc
   return { error: "Não foi possível ativar a conta agora. Tente de novo em instantes." };
 }
 
-/** As tarifas vivem na coluna gateway_fees; nunca dentro de settings. */
-function stripGatewayFees<T extends Record<string, unknown>>(online: T): T {
-  return Object.fromEntries(Object.entries(online).filter(([key]) => key !== "gatewayFees")) as T;
-}
-
 /**
  * Consulta o status do gateway da organização no banco de dados.
  */
@@ -465,30 +462,15 @@ export async function updateOrganizationOnlineSettingsAction(
       const currentSettings = (orgData?.settings as Record<string, unknown>) || {};
       const currentOnline =
         (currentSettings.onlinePayments as Record<string, unknown>) || {};
-      // So o servidor grava a analise da conta e a situacao da chave (avisos do parceiro e rotina).
-      // O encerramento da conta (Zona de perigo) tambem: so closureActions e o painel.
-      const {
-        asaasStatus: _asaasStatus,
-        apiKeyStatus: _apiKeyStatus,
-        closure: _closure,
-        moneyOutFailures: _moneyOutFailures,
-        ...safeUpdates
-      } = updates;
-      void [_asaasStatus, _apiKeyStatus, _closure, _moneyOutFailures];
+      // So as escolhas da tela; a conta do parceiro (ids, situacao, chave,
+      // encerramento, avisos) fica como esta no banco (onlineSettingsKeys.ts).
       // Encerramento pedido ou feito: a cobranca online nao liga de novo.
-      if (currentOnline.closure && safeUpdates.enabled === true) return false;
+      if (currentOnline.closure && updates?.enabled === true) return false;
+      const merged = mergeOnlineSettings(currentOnline, updates);
 
       const { error } = await adminClient
         .from("organizations")
-        .update({
-          settings: {
-            ...currentSettings,
-            onlinePayments: stripGatewayFees({
-              ...currentOnline,
-              ...safeUpdates,
-            }),
-          },
-        })
+        .update({ settings: { ...currentSettings, onlinePayments: merged ?? {} } })
         .eq("id", organizationId);
 
       if (error) {

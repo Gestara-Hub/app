@@ -100,6 +100,8 @@ const SYNONYM_GROUPS: string[][] = [
   ["falta", "ausencia", "ausente"],
   ["aula", "encontro"],
   ["faixa", "nivel", "graduacao"],
+  ["evento", "seminario", "aulao", "workshop"],
+  ["inscricao", "inscrever", "inscrito"],
 ];
 
 const SYNONYMS = new Map<string, string[]>();

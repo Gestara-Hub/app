@@ -889,6 +889,50 @@ export async function sendErrorDigestEmail(input: {
   return { ok: true };
 }
 
+/**
+ * Alerta de seguranca (22/12/2026): uma pessoa com muitos pedidos recusados em
+ * pouco tempo (chamadas montadas a mao). Para quem cuida do sistema.
+ */
+export async function sendSecurityAlertEmail(input: {
+  toEmail: string;
+  title: string;
+  detail: string;
+  organizationId?: string | null;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const subject = `GestaraHub: ${input.title}`;
+  const meta = input.organizationId ? `Espaço ${input.organizationId}` : undefined;
+  const text = `${input.title}\n\n${input.detail}${meta ? `\n${meta}` : ""}\n\nNo painel: Espaços, aba Dados e LGPD, "Bloquear por abuso".`;
+  const credentials = sesCredentialsFromEnv();
+  if (!credentials) {
+    console.info("[ses] Credenciais AWS SES ausentes. Alerta de segurança (só desenvolvimento):\n" + text);
+    return { ok: true };
+  }
+  const iconBase64 = await getEmailIconBase64();
+  const html = renderOpsAlertEmail({
+    tone: "danger",
+    sectionLabel: "Segurança",
+    badge: "ALERTA",
+    title: input.title,
+    subtitle: "Pode ser alguém testando o servidor com chamadas montadas à mão.",
+    items: [{ badge: { text: "Recusas", tone: "danger" }, title: input.detail, meta }],
+    note: 'Para barrar: no painel, abra o espaço e use "Bloquear por abuso" em Dados e LGPD.',
+    footer: "GestaraHub · Monitoramento interno",
+    icon: { hasInlineIcon: Boolean(iconBase64), hostedIconUrl: hostedEmailIconUrl() },
+  });
+  const result = await sendSesEmail({
+    credentials,
+    from: emailSenderFromEnv(),
+    to: [{ email: input.toEmail.trim() }],
+    subject,
+    html,
+    text,
+    ...(iconBase64 ? { attachments: [inlineIconAttachment(iconBase64)] } : {}),
+  });
+  await recordEmail({ kind: "error_digest", toEmail: input.toEmail, subject }, result);
+  if (!result.ok) return { ok: false, error: `Amazon SES ${result.status ?? "rede"}: ${result.error.slice(0, 300)}` };
+  return { ok: true };
+}
+
 export interface SendPlanNoticeEmailInput {
   /** Espaco no registro de envios; sem ele, o da sessao. */
   organizationId?: string;

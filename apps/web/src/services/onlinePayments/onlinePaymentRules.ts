@@ -1,3 +1,4 @@
+import { formatDate } from "@gestarahub/core/format";
 import type {
   ApiErrorField,
   Charge,
@@ -84,9 +85,7 @@ export function payerRequired(): boolean {
 
 export type UpdateOnlinePaymentSettings = Partial<OnlinePaymentSettings>;
 
-export function clone<T>(value: T): T {
-  return structuredClone(value);
-}
+export { clone } from "@/services/world/ops";
 
 /** Data LOCAL de hoje (nao UTC). */
 export function todayISO(): string {
@@ -94,7 +93,7 @@ export function todayISO(): string {
 }
 
 export function brDate(iso: string): string {
-  return iso.slice(0, 10).split("-").reverse().join("/");
+  return formatDate(iso.slice(0, 10));
 }
 
 export function studentName(id: Id): string {

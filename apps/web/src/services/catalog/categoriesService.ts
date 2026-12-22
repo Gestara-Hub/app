@@ -40,15 +40,13 @@ import {
 } from "./categoryRules";
 import { encodeArgs } from "../world/transport";
 import { dateInSpace } from "@gestarahub/core/date";
+import { clone } from "@/services/world/ops";
 
 /**
  * Modalidades (categorias). Conta real: le e grava pelo servidor
  * (`catalog/categoriesActions`, doc 15, fatia 2.1). Demonstracao: store.
  */
 
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
 
 const NOT_FOUND = "Categoria não encontrada.";
 

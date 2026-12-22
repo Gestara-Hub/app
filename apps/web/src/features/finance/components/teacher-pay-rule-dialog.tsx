@@ -19,13 +19,7 @@ import { Button } from "@/components/ui/button";
 import {
   DialogBody,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import { teacherPayComponentLabel } from "@/lib/labels";
 import { useRetainedValue } from "@/lib/use-retained-value";
@@ -40,6 +34,7 @@ import {
   teacherPayRuleFormSchema,
   type TeacherPayRuleFormValues,
 } from "../teacher-pay-schema";
+import { FormDrawerHeader } from "@/components/shared/form-drawer";
 
 type Values = TeacherPayRuleFormValues;
 
@@ -75,16 +70,9 @@ export function TeacherPayRuleDialog({ teacher: current, competence, onOpenChang
         className="w-full sm:max-w-xl md:max-w-2xl p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 border-b border-border/40 p-6 pb-4 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {teacher?.rule ? "Editar pagamento" : "Configurar pagamento"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {teacher
+        <FormDrawerHeader title={teacher?.rule ? "Editar pagamento" : "Configurar pagamento"} description={teacher
               ? `Como ${teacher.name} recebe por mês. As partes são somadas.`
-              : null}
-          </SheetDescription>
-        </SheetHeader>
+              : null} />
         {teacher ? (
           <TeacherPayRuleForm
             key={teacher.professionalId}
@@ -197,7 +185,7 @@ function TeacherPayRuleForm({
                         name={`${base}.percent` as Path<Values>}
                         id={`${base}.percent`}
                         label="Porcentagem"
-                        placeholder="Ex.: 30"
+                        placeholder="Informe a porcentagem"
                         min={0}
                         max={100}
                         step={0.5}

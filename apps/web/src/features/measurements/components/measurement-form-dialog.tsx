@@ -10,12 +10,13 @@ import { MAX_MEASUREMENT_NOTES_LENGTH, normalizeMeasureValue } from "@gestarahub
 import { DateField, DialogFormFooter, FieldShell, TextArea, fieldAria } from "@/components/form";
 import { DialogBody } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import { toast } from "@/lib/toast";
 import { useDialogPresence } from "@/lib/use-dialog-presence";
 import { useRetainedValue } from "@/lib/use-retained-value";
 import { useCreateMeasurement, useUpdateMeasurement } from "../hooks/use-measurements";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 interface Values {
   date: string;
@@ -176,19 +177,10 @@ export function MeasurementFormDialog({
   const present = useDialogPresence(open);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="shrink-0 p-6 pb-4 border-b border-border/40 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {measurement ? "Editar avaliação" : "Nova avaliação"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {[studentName, modality?.name].filter(Boolean).join(" · ")}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={measurement ? "Editar avaliação" : "Nova avaliação"} description={[studentName, modality?.name].filter(Boolean).join(" · ")} />
         {present && modality ? (
           <MeasurementForm
             key={measurement?.id ?? `new-${modality.id}`}
@@ -199,7 +191,7 @@ export function MeasurementFormDialog({
             onDone={() => onOpenChange(false)}
           />
         ) : null}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }

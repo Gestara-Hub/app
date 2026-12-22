@@ -20,16 +20,11 @@ import {
 import {
   DialogBody,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { handleFormApiError } from "@/lib/form-errors";
 import { useCreateLessonPackage, useUpdateLessonPackage } from "../hooks/use-packages";
 import { useClassGroups } from "../hooks/use-turmas";
+import { FormDrawerContent, FormDrawerHeader } from "@/components/shared/form-drawer";
 
 /** Validade em dias: campo aberto (1 a 730) com atalhos; vazio = sem validade (decisao de 31/10/2026). */
 export const MAX_VALIDITY_DAYS = 730;
@@ -248,19 +243,10 @@ export function PackageFormDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg p-0 gap-0 overflow-hidden shadow-2xl flex flex-col h-full border-l border-border/60"
+      <FormDrawerContent width="lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <SheetHeader className="p-6 pb-4 border-b border-border/40 shrink-0 pr-16 text-left">
-          <SheetTitle className="text-lg font-semibold text-foreground">
-            {editing ? "Editar pacote" : "Novo pacote"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {editing ? "Vale para as próximas vendas." : "Aulas vendidas juntas, usadas na chamada."}
-          </SheetDescription>
-        </SheetHeader>
+        <FormDrawerHeader title={editing ? "Editar pacote" : "Novo pacote"} description={editing ? "Vale para as próximas vendas." : "Aulas vendidas juntas, usadas na chamada."} />
         {classesPending ? null : (
           <PackageForm
             key={`${shown.session}-${editing?.id ?? "new"}`}
@@ -270,7 +256,7 @@ export function PackageFormDialog({
             onCancel={() => onOpenChange(false)}
           />
         )}
-      </SheetContent>
+      </FormDrawerContent>
     </Sheet>
   );
 }
