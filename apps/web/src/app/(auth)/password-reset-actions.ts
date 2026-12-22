@@ -37,8 +37,9 @@ export async function requestPasswordResetAction(input: {
     }
 
     const ip = await getClientIp();
-    const allowedIp = await checkRateLimit({ key: `password_reset_ip:${ip}`, maxRequests: 5, windowSeconds: 600 });
+    const allowedIp = await checkRateLimit({ failClosed: true, key: `password_reset_ip:${ip}`, maxRequests: 5, windowSeconds: 600 });
     const allowedEmail = await checkRateLimit({
+      failClosed: true,
       key: `password_reset_email:${email}`,
       maxRequests: 3,
       windowSeconds: 900,
@@ -73,7 +74,7 @@ export async function completePasswordResetAction(input: {
 }): Promise<{ ok: true; email: string } | { ok: false; message: string; expired?: boolean }> {
   return withErrorScope(async () => {
     const ip = await getClientIp();
-    if (!(await checkRateLimit({ key: `password_reset_complete:${ip}`, maxRequests: 10, windowSeconds: 600 }))) {
+    if (!(await checkRateLimit({ failClosed: true, key: `password_reset_complete:${ip}`, maxRequests: 10, windowSeconds: 600 }))) {
       return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
     }
     const result = await resetPasswordWithToken(createSupabaseAdminClient(), input.token, input.password);

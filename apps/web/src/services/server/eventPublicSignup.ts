@@ -190,12 +190,12 @@ export async function submitPublicEventSignup(
   if (!input.acceptTerms) fields.push({ field: "acceptTerms", message: "Aceite para concluir a inscrição." });
   if (fields.length > 0) throw apiError("VALIDATION", "Confira os campos.", { httpStatus: 422, fields });
 
-  if (!(await checkRateLimit({ key: `event_signup:ip:${meta.ip}`, maxRequests: 10, windowSeconds: 3600 }))) {
+  if (!(await checkRateLimit({ failClosed: true, key: `event_signup:ip:${meta.ip}`, maxRequests: 10, windowSeconds: 3600 }))) {
     throw apiError("VALIDATION", "Muitas inscrições deste aparelho. Aguarde alguns minutos.", { httpStatus: 429 });
   }
   const row = await findEventByCode(input.code);
   if (!row) throw apiError("NOT_FOUND", "Este link de inscrição não existe.", { httpStatus: 404 });
-  if (!(await checkRateLimit({ key: `event_signup:phone:${row.id}:${phone}`, maxRequests: 3, windowSeconds: 3600 }))) {
+  if (!(await checkRateLimit({ failClosed: true, key: `event_signup:phone:${row.id}:${phone}`, maxRequests: 3, windowSeconds: 3600 }))) {
     throw apiError("VALIDATION", "Muitas tentativas com este telefone. Aguarde alguns minutos.", { httpStatus: 429 });
   }
 

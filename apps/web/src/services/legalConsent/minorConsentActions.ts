@@ -11,13 +11,18 @@ import { getCurrentUser } from "@/features/auth/get-current-user";
 import { computeTermsDocumentHash } from "./consentShared";
 import { maskBirthDate, maskPersonName } from "@gestarahub/core/privacy";
 import { recordServerAudit, recordSystemAudit, userActor } from "@/services/server/systemAudit";
+import { signMinorConsentToken, verifyMinorConsentToken } from "@/lib/security/minor-consent-token";
+
+/** Aviso quando o link venceu ou foi alterado. */
+const LINK_EXPIRED = "Este link venceu. Peça um novo ao espaço.";
 
 /**
  * Autorizacao do responsavel pelo aluno menor (LGPD art. 14): pelo link, no papel e a pagina publica.
  */
 
 export interface ConfirmMinorConsentInput {
-  studentId: string;
+  /** Codigo do link (lib/security/minor-consent-token), nunca o id do aluno. */
+  token: string;
   guardianName?: string;
   guardianPhone?: string;
   relationship?: string;
@@ -44,11 +49,8 @@ export async function confirmMinorConsentAction(
 
     // Pagina publica (auditoria de 30/10/2026): limite por IP, so registra o que
     // ainda esta pendente (nao sobrescreve uma autorizacao dada) e texto com tamanho maximo.
-    if (!(await checkRateLimit({ key: `minor_consent:${ipAddress}`, maxRequests: 10, windowSeconds: 3600 }))) {
+    if (!(await checkRateLimit({ failClosed: true, key: `minor_consent:${ipAddress}`, maxRequests: 10, windowSeconds: 3600 }))) {
       return { success: false, error: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
-    }
-    if (typeof input?.studentId !== "string" || input.studentId.length > 100) {
-      return { success: false, error: "Aluno não encontrado." };
     }
     const optionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
     if (!optionalText(input.guardianName) || !optionalText(input.guardianPhone) || !optionalText(input.relationship)) {
@@ -58,13 +60,15 @@ export async function confirmMinorConsentAction(
     if (tooLong(input.guardianName, 120) || tooLong(input.guardianPhone, 20) || tooLong(input.relationship, 60)) {
       return { success: false, error: "Confira os dados digitados." };
     }
+    const link = verifyMinorConsentToken(input?.token);
+    if (!link.ok) return { success: false, error: link.reason === "expired" ? LINK_EXPIRED : "Aluno não encontrado." };
 
     const adminClient = createSupabaseAdminClient();
 
     const { data: student, error: studentErr } = await adminClient
       .from("clients")
       .select("id, organization_id, name, guardians, minor_consent_status")
-      .eq("id", input.studentId)
+      .eq("id", link.studentId)
       .maybeSingle();
 
     if (studentErr || !student || !(await spaceOpenForPublic(adminClient, String(student.organization_id)))) {
@@ -268,10 +272,11 @@ export async function revokePaperMinorConsentAction(
  * "Rotas publicas"). O nome inteiro, a data de nascimento e o telefone nunca
  * vao para a pagina.
  */
-export async function getPublicMinorConsentDetailsAction(studentId: string): Promise<{
+export async function getPublicMinorConsentDetailsAction(token: string): Promise<{
   success: boolean;
+  /** O link venceu (30 dias): a pagina pede um novo ao espaco. */
+  expired?: boolean;
   student?: {
-    id: string;
     /** Mascarado: "Gabi S." */
     name: string;
     /** So o ano: "**\/**\/2015". */
@@ -284,11 +289,13 @@ export async function getPublicMinorConsentDetailsAction(studentId: string): Pro
   error?: string;
 }> {
   return withErrorScope(async () => {
+    const link = verifyMinorConsentToken(token);
+    if (!link.ok) return { success: false, expired: link.reason === "expired", error: link.reason === "expired" ? LINK_EXPIRED : "Aluno não encontrado." };
     const adminClient = createSupabaseAdminClient();
     const { data: student, error } = await adminClient
       .from("clients")
       .select("id, organization_id, name, birth_date, guardians, minor_consent_status")
-      .eq("id", studentId)
+      .eq("id", link.studentId)
       .maybeSingle();
 
     if (error || !student || !(await spaceOpenForPublic(adminClient, String(student.organization_id)))) {
@@ -308,7 +315,6 @@ export async function getPublicMinorConsentDetailsAction(studentId: string): Pro
     return {
       success: true,
       student: {
-        id: student.id,
         name: maskPersonName(String(student.name ?? "")),
         birthDateMasked: maskBirthDate(student.birth_date ? String(student.birth_date) : undefined),
         guardians: guardiansList
@@ -318,5 +324,36 @@ export async function getPublicMinorConsentDetailsAction(studentId: string): Pro
         organizationName: org?.name || "Espaço de Aulas",
       },
     };
+  });
+}
+
+/**
+ * Link assinado da autorizacao do responsavel (22/12/2026), pedido pela tela
+ * na hora de enviar: vale 30 dias e so sai para aluno do proprio espaco com a
+ * autorizacao pendente.
+ */
+export async function getMinorConsentLinkAction(studentId: string): Promise<{ url?: string; error?: string }> {
+  return withErrorScope(async () => {
+    let ctx: Awaited<ReturnType<typeof requireTenant>>;
+    try {
+      ctx = await requireTenant();
+      ctx.require("clients:view", "clients:view_own");
+    } catch {
+      return { error: "Não autorizado." };
+    }
+    if (typeof studentId !== "string" || studentId.length > 100) return { error: "Aluno não encontrado." };
+    const { data: student } = await createSupabaseAdminClient()
+      .from("clients")
+      .select("id, minor_consent_status")
+      .eq("id", studentId)
+      .eq("organization_id", ctx.organizationId)
+      .maybeSingle();
+    if (!student) return { error: "Aluno não encontrado." };
+    if (student.minor_consent_status !== "pending") return { error: "A autorização deste aluno já está registrada." };
+    const headerList = await headers();
+    const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+    const proto = headerList.get("x-forwarded-proto") ?? "https";
+    const base = process.env.NEXT_PUBLIC_APP_URL || (host ? `${proto}://${host}` : "");
+    return { url: `${base.replace(/\/+$/, "")}/consent/minor/${signMinorConsentToken(String(student.id))}` };
   });
 }

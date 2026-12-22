@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { adminClient, createTestTenant, signOut, type TestTenant } from "@/test/db";
 import { confirmMinorConsentAction } from "@/services/legalConsent/minorConsentActions";
+import { signMinorConsentToken } from "@/lib/security/minor-consent-token";
 import { createPublicChargePaymentAction } from "../chargeInvoiceActions";
 import { reportBrowserErrorAction } from "../browserErrors";
 import { setErrorSink } from "@/lib/log";
@@ -45,14 +46,33 @@ describe("autorização do menor pelo link", () => {
         minor_consent_by: "Mãe da Gabi",
       })
       .throwOnError();
-    const result = await confirmMinorConsentAction({ studentId: id, guardianName: "Outra pessoa", guardianPhone: "11900000000", relationship: "Tia" });
+    const result = await confirmMinorConsentAction({ token: signMinorConsentToken(id), guardianName: "Outra pessoa", guardianPhone: "11900000000", relationship: "Tia" });
     expect(result).toEqual({ success: false, error: "A autorização deste aluno já está registrada." });
     const { data } = await admin.from("clients").select("minor_consent_status, minor_consent_by").eq("id", id).single();
     expect(data).toEqual({ minor_consent_status: "confirmed_paper", minor_consent_by: "Mãe da Gabi" });
   });
 
+  it("o id do aluno sozinho, link alterado ou vencido não autorizam (22/12/2026)", async () => {
+    const id = randomUUID();
+    await admin
+      .from("clients")
+      .insert({ id, organization_id: tenant.organizationId, name: "Gabi", birth_date: "2015-05-05", minor_consent_status: "pending" })
+      .throwOnError();
+    const form = { guardianName: "Mãe da Gabi", guardianPhone: "11900000000", relationship: "Mãe" };
+    expect(await confirmMinorConsentAction({ token: id, ...form })).toEqual({ success: false, error: "Aluno não encontrado." });
+    const otherSigned = signMinorConsentToken(randomUUID());
+    const forged = `${id}${otherSigned.slice(otherSigned.indexOf("."))}`;
+    expect(await confirmMinorConsentAction({ token: forged, ...form })).toEqual({ success: false, error: "Aluno não encontrado." });
+    const old = signMinorConsentToken(id, Date.now() - 31 * 86_400_000);
+    expect(await confirmMinorConsentAction({ token: old, ...form })).toEqual({ success: false, error: "Este link venceu. Peça um novo ao espaço." });
+    const { data } = await admin.from("clients").select("minor_consent_status").eq("id", id).single();
+    expect(data?.minor_consent_status).toBe("pending");
+
+    expect(await confirmMinorConsentAction({ token: signMinorConsentToken(id), ...form })).toEqual({ success: true });
+  });
+
   it("texto longo demais é recusado", async () => {
-    const result = await confirmMinorConsentAction({ studentId: randomUUID(), guardianName: "x".repeat(200) });
+    const result = await confirmMinorConsentAction({ token: signMinorConsentToken(randomUUID()), guardianName: "x".repeat(200) });
     expect(result).toEqual({ success: false, error: "Confira os dados digitados." });
   });
 });

@@ -56,6 +56,7 @@ export async function issueEmailCode(
   if (wait > 0) return { ok: false, reason: "wait", resendInSeconds: wait };
 
   const allowed = await checkRateLimit({
+    failClosed: true,
     key: `two_factor_email:${authUserId}`,
     maxRequests: EMAIL_CODE_SEND_LIMIT,
     windowSeconds: EMAIL_CODE_SEND_WINDOW_SECONDS,

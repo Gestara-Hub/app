@@ -158,7 +158,7 @@ export async function requestAccessEmailChangeAction(input: {
     }
     // Com a verificacao ligada, so a sessao que ja passou pelo segundo fator.
     if ((await secondFactorState(supabase, user)) === "missing") return { ok: false, message: SESSION_EXPIRED };
-    if (!(await checkRateLimit({ key: `email_change:${user.id}`, maxRequests: 5, windowSeconds: 900 }))) {
+    if (!(await checkRateLimit({ failClosed: true, key: `email_change:${user.id}`, maxRequests: 5, windowSeconds: 900 }))) {
       return { ok: false, message: TOO_MANY };
     }
 
@@ -245,7 +245,7 @@ export async function confirmAccessEmailChangeAction(input: {
 }): Promise<ConfirmEmailChangeResult> {
   return withErrorScope(async () => {
     const ip = await getClientIp();
-    if (!(await checkRateLimit({ key: `email_change_confirm:${ip}`, maxRequests: 10, windowSeconds: 600 }))) {
+    if (!(await checkRateLimit({ failClosed: true, key: `email_change_confirm:${ip}`, maxRequests: 10, windowSeconds: 600 }))) {
       return { ok: false, message: TOO_MANY };
     }
     const admin = createSupabaseAdminClient();

@@ -159,8 +159,8 @@ export async function createPublicChargePaymentAction(input: {
     // cancelava sem parar (e podia cancelar o Pix que o aluno estava pagando).
     const ip = await getClientIp().catch(() => "desconhecido");
     const allowed =
-      (await checkRateLimit({ key: `public_invoice:${ip}:${chargeId}`, maxRequests: 6, windowSeconds: 600 })) &&
-      (await checkRateLimit({ key: `public_invoice_charge:${chargeId}`, maxRequests: 15, windowSeconds: 3600 }));
+      (await checkRateLimit({ failClosed: true, key: `public_invoice:${ip}:${chargeId}`, maxRequests: 6, windowSeconds: 600 })) &&
+      (await checkRateLimit({ failClosed: true, key: `public_invoice_charge:${chargeId}`, maxRequests: 15, windowSeconds: 3600 }));
     if (!allowed) return { ok: false, error: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
 
     const admin = createSupabaseAdminClient();

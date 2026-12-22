@@ -24,7 +24,6 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -52,7 +51,7 @@ import { ModuleEmptyGuide } from "@/components/shared/module-empty-guide";
 import { sharedVocabularyFor, vocabularyForModality } from "@/lib/business-segment-presets";
 import { ageAt, isAgedOutOfLevel, resolveModalityTrack, resolveTrackStyle } from "@/lib/progression-tracks";
 import { LevelChangeBadge } from "@/components/shared/level-change-badge";
-import { whatsappNumber, openWhatsApp } from "@/lib/whatsapp";
+import { whatsappNumber } from "@/lib/whatsapp";
 import { formatPhone } from "@gestarahub/core/format";
 import type {
   Category,
@@ -74,7 +73,7 @@ import { VisitorBadge } from "./visitor-badge";
 import { OverdueBadge } from "./overdue-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUserPreferences } from "@/features/preferences";
-import { minorConsentUrl } from "@/lib/minor-consent-link";
+import { sendMinorConsentLink } from "../minor-consent-send";
 import { dateInSpace } from "@gestarahub/core/date";
 
 /**
@@ -230,24 +229,7 @@ function minorConsentAction(client: Client): ListItemAction | null {
     key: "minor-consent",
     label: "Enviar autorização (WhatsApp)",
     icon: <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />,
-    onSelect: () => {
-      const url = minorConsentUrl(client.id);
-      const guardian = client.guardians?.find((g) => Boolean(g.phone)) || client.guardians?.[0];
-      const targetPhone = guardian?.phone || client.phone;
-      const greeting = guardian?.name ? `, ${guardian.name}` : "";
-      const msg = `Olá${greeting}! Segue o link de autorização de matrícula e LGPD do aluno(a) ${client.name}:\n\n${url}\n\nPor favor, acesse o link para conferir e confirmar pelo celular. Obrigado!`;
-
-      if (targetPhone) {
-        const cleanPhone = targetPhone.replace(/\D/g, "");
-        const phoneWithCountry = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
-        openWhatsApp(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`);
-      } else {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(url);
-          toast.info("Nenhum telefone de contato encontrado. Link copiado para a área de transferência.");
-        }
-      }
-    },
+    onSelect: () => sendMinorConsentLink(client),
   };
 }
 

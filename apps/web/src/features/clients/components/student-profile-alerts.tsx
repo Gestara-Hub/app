@@ -5,7 +5,6 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Cake, Copy, FileText, MessageCircle } from "lucide-react";
-import { toast } from "@/lib/toast";
 import type { ChargeView, Id, MessageTrigger, PersonDocumentView, StudentSummary } from "@gestarahub/contracts";
 import { todayISO, dateInSpace, timeInSpace } from "@gestarahub/core/date";
 import { formatCents, formatDate } from "@gestarahub/core/format";
@@ -14,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { nextBirthdayLabel } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
 import { cn } from "@/lib/utils";
-import { whatsappNumber, openWhatsApp } from "@/lib/whatsapp";
+import { whatsappNumber } from "@/lib/whatsapp";
 import {
   chargeReference,
   chargeReminder,
@@ -24,7 +23,7 @@ import {
 } from "@/features/communication";
 import { useAbsenceStreaks, useChargeActions, useCharges } from "@/features/turmas";
 import { withKind } from "@/lib/text";
-import { minorConsentUrl } from "@/lib/minor-consent-link";
+import { sendMinorConsentLink } from "../minor-consent-send";
 import { minorConsentAlertDetail } from "../minor-consent";
 
 interface StudentAlert {
@@ -291,7 +290,6 @@ export function StudentProfileAlerts({
   if (minorConsentDetail) {
     const guardianWithPhone = student.guardians?.find((g) => Boolean(g.phone));
     const targetPhone = guardianWithPhone?.phone || student.phone;
-    const targetName = guardianWithPhone?.name || "Responsável legal";
 
     alerts.push({
       key: "minor_consent",
@@ -301,13 +299,7 @@ export function StudentProfileAlerts({
         <>
           <Button
             variant="outline"
-            onClick={() => {
-              const url = minorConsentUrl(student.id);
-              if (navigator.clipboard) {
-                navigator.clipboard.writeText(url);
-                toast.success("Link copiado para a área de transferência.");
-              }
-            }}
+            onClick={() => sendMinorConsentLink(student, { copy: true })}
           >
             <Copy className="size-4" />
             Copiar link
@@ -315,13 +307,7 @@ export function StudentProfileAlerts({
           {targetPhone ? (
             <Button
               variant="outline"
-              onClick={() => {
-                const url = minorConsentUrl(student.id);
-                const msg = `Olá, ${targetName}! Segue o link de autorização de matrícula e LGPD do aluno(a) ${student.name}: ${url}\n\nPor favor, confirme no link acima.`;
-                const cleanPhone = targetPhone.replace(/\D/g, "");
-                const phoneWithCountry = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
-                openWhatsApp(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`);
-              }}
+              onClick={() => sendMinorConsentLink(student)}
             >
               <MessageCircle className="size-4 text-emerald-600" />
               Enviar por WhatsApp

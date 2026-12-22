@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { adminClient, createTestTenant, type TestTenant } from "@/test/db";
 import { loadChargeInvoice } from "../paymentPage";
+import { signMinorConsentToken } from "@/lib/security/minor-consent-token";
 import { getPublicMinorConsentDetailsAction } from "@/services/legalConsent/minorConsentActions";
 
 /**
@@ -62,7 +63,7 @@ describe("rotas públicas com dados mascarados", () => {
       })
       .throwOnError();
 
-    const result = await getPublicMinorConsentDetailsAction(studentId);
+    const result = await getPublicMinorConsentDetailsAction(signMinorConsentToken(studentId));
 
     expect(result.student).toMatchObject({
       name: "Gabriela S.",

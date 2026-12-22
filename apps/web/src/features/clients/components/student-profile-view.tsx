@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { whatsappNumber, openWhatsApp } from "@/lib/whatsapp";
+import { whatsappNumber } from "@/lib/whatsapp";
 import { getErrorMessage } from "@gestarahub/core/api-error";
 import { nowTime, todayISO } from "@gestarahub/core/date";
 import { formatCents, formatDateTime, formatPhone, plural } from "@gestarahub/core/format";
@@ -69,7 +69,7 @@ import { StudentProfileAlerts } from "./student-profile-alerts";
 import { brDate, PERIOD_SHORT } from "./student-profile-parts";
 import { levelWithSubLevel } from "@/lib/progression-tracks";
 import { ageLabel } from "@/lib/birthdays";
-import { minorConsentUrl } from "@/lib/minor-consent-link";
+import { sendMinorConsentLink } from "../minor-consent-send";
 import { PersonDocumentsPanel, documentsSummary, usePersonDocuments } from "@/features/person-documents";
 
 type ProfileSectionId = "classes" | "plan" | "charges" | "evolution" | "messages" | "documents" | "data";
@@ -381,25 +381,8 @@ export function StudentProfileView({ id }: { id: Id }) {
     (summary.age !== null && summary.age < 18) ||
     student.minorConsentStatus === "pending";
 
-  const handleSendConsentWhatsApp = () => {
-    const url = minorConsentUrl(student.id);
-    const guardian = student.guardians?.find((g) => Boolean(g.phone)) || student.guardians?.[0];
-    const targetPhone = guardian?.phone || student.phone;
-    const greeting = guardian?.name ? `, ${guardian.name}` : "";
-    const orgName = organization?.name || "nossa escola";
-    const msg = `Olá${greeting}! Segue o link de autorização de matrícula e LGPD do aluno(a) ${student.name} na ${orgName}:\n\n${url}\n\nPor favor, acesse o link para conferir e confirmar pelo celular. Obrigado!`;
-
-    if (targetPhone) {
-      const cleanPhone = targetPhone.replace(/\D/g, "");
-      const phoneWithCountry = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
-      openWhatsApp(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`);
-    } else {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url);
-        toast.info("Nenhum telefone de contato encontrado. Link copiado para a área de transferência.");
-      }
-    }
-  };
+  const handleSendConsentWhatsApp = () =>
+    sendMinorConsentLink(student, { organizationName: organization?.name || "nossa escola" });
 
   const pageActions: ListItemAction[] = [
     ...(canManage

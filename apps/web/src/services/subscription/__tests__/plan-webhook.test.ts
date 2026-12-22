@@ -295,6 +295,27 @@ describe("webhook do Asaas e o Plano GestaraHub", () => {
     expect(accountStatus.recordAccountStatusFromWebhook).not.toHaveBeenCalled();
   });
 
+  it("token por subconta (22/12/2026): a URL com ?space= só aceita o token daquele espaço", async () => {
+    process.env.ASAAS_WEBHOOK_SECRET = "segredo-geral";
+    const { asaasSubaccountWebhookToken } = await import("@/lib/security/webhook-signature");
+    const call = (url: string, token: string) =>
+      POST(
+        new Request(url, {
+          method: "POST",
+          headers: { "asaas-access-token": token },
+          body: JSON.stringify({ event: "PAYMENT_CREATED" }),
+        }),
+      );
+    const base = "http://localhost/api/webhooks/asaas";
+    expect((await call(`${base}?space=org-a`, asaasSubaccountWebhookToken("segredo-geral", "org-a"))).status).toBe(200);
+    // Token de outro espaco, ou o segredo geral, na URL de uma subconta: recusa.
+    expect((await call(`${base}?space=org-a`, asaasSubaccountWebhookToken("segredo-geral", "org-b"))).status).toBe(401);
+    expect((await call(`${base}?space=org-a`, "segredo-geral")).status).toBe(401);
+    // Conta principal (sem ?space=): o segredo geral.
+    expect((await call(base, "segredo-geral")).status).toBe(200);
+    expect((await call(base, asaasSubaccountWebhookToken("segredo-geral", "org-a"))).status).toBe(401);
+  });
+
   it("sem o nome do evento: recusa", async () => {
     const res = await post({ payment: { id: "pay_x" } });
     expect(res.status).toBe(400);

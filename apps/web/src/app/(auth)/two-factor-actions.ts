@@ -74,7 +74,7 @@ async function totpFactors(supabase: SupabaseClient) {
 
 /** Limita as tentativas de codigo por usuario: 6 a cada 5 minutos. */
 async function allowCodeAttempt(authUserId: string): Promise<boolean> {
-  return checkRateLimit({ key: `two_factor:${authUserId}`, maxRequests: 6, windowSeconds: 300 });
+  return checkRateLimit({ failClosed: true, key: `two_factor:${authUserId}`, maxRequests: 6, windowSeconds: 300 });
 }
 
 function emailCodeMessage(check: Exclude<EmailCodeCheck, "ok">): string {

@@ -49,8 +49,8 @@ export const legalConsentService = {
     return revokePaperMinorConsentAction(studentId);
   },
 
-  getPublicMinorConsentDetails: async (studentId: string) => {
-    return getPublicMinorConsentDetailsAction(studentId);
+  getPublicMinorConsentDetails: async (token: string) => {
+    return getPublicMinorConsentDetailsAction(token);
   },
 
   CURRENT_PLATFORM_TERMS_VERSION,

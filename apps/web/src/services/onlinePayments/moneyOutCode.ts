@@ -116,7 +116,7 @@ export async function checkMoneyOutCode(
   const session = await sessionUser();
   if (!session) return "Sua sessão expirou. Entre de novo.";
   // Mesmo limite do login: 6 tentativas a cada 5 minutos por pessoa.
-  if (!(await checkRateLimit({ key: `two_factor:${session.user.id}`, maxRequests: 6, windowSeconds: 300 }))) {
+  if (!(await checkRateLimit({ failClosed: true, key: `two_factor:${session.user.id}`, maxRequests: 6, windowSeconds: 300 }))) {
     return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
   }
   try {

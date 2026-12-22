@@ -8,6 +8,7 @@ export {
   confirmPaperMinorConsentAction,
   revokePaperMinorConsentAction,
   getPublicMinorConsentDetailsAction,
+  getMinorConsentLinkAction,
 } from "./minorConsentActions";
 export type {
   ConfirmMinorConsentInput,
