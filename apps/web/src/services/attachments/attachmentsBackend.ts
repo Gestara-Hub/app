@@ -9,12 +9,12 @@ import { apiError } from "@gestarahub/core/api-error";
 import { requireSameOrganization } from "../server/tenant";
 
 /** Limite de arquivos por espaco: 1 GB, ou ATTACHMENTS_QUOTA_MB (22/12/2026). */
-export function attachmentsQuotaBytes(): number {
+function attachmentsQuotaBytes(): number {
   const mb = Number(process.env.ATTACHMENTS_QUOTA_MB);
   return (Number.isFinite(mb) && mb > 0 ? mb : 1024) * 1024 * 1024;
 }
 
-export const ATTACHMENTS_QUOTA_MESSAGE =
+const ATTACHMENTS_QUOTA_MESSAGE =
   "O espaço chegou ao limite de arquivos guardados. Fale com o suporte do GestaraHub para liberar mais.";
 
 /** Quem anexa arquivos (o mesmo que o banco aceitava antes da migracao 78). */
