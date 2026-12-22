@@ -5,12 +5,14 @@ import { decodeSession } from "@/lib/session-cookie";
 import { requireTenant, termsRequired } from "@/services/server/tenant";
 import { saveAttachmentInStorage } from "@/services/attachments/attachmentsBackend";
 import { isApiError, type FileAttachment } from "@gestarahub/contracts";
-import { logError } from "@/lib/log";
+import { logError, noteDenied } from "@/lib/log";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { UnsafeFileError, sanitizeUpload } from "@/services/attachments/sanitizeUpload";
 import { MAX_UPLOAD_BYTES, STORED_FILE_TYPES, contentMatchesType, formatBytes } from "@/lib/files";
 
 export async function POST(req: NextRequest) {
+  // Quem enviou, para a contagem de recusas em serie (22/12/2026).
+  let who: { userId?: string; organizationId?: string } | undefined;
   try {
     const cookieStore = await cookies();
     const rawSession = cookieStore.get(SESSION_COOKIE)?.value;
@@ -21,6 +23,7 @@ export async function POST(req: NextRequest) {
     }
     // Sessao conferida no banco (2FA, espaco ativo) e Termos aceitos (22/12/2026).
     const ctx = await requireTenant();
+    who = { userId: ctx.userId, organizationId: ctx.organizationId };
     if (ctx.organizationId !== session.organizationId) {
       return NextResponse.json({ message: "Não autorizado." }, { status: 401 });
     }
@@ -52,6 +55,7 @@ export async function POST(req: NextRequest) {
     if (files.some((file) => file.size > MAX_UPLOAD_BYTES)) return tooBig();
     // A tela so deixa escolher imagem ou PDF; o armazenamento recusaria o resto.
     if (files.some((file) => !STORED_FILE_TYPES.includes(file.type))) {
+      noteDenied(415, "upload.type", who);
       return NextResponse.json({ message: "Tipo de arquivo não aceito. Envie uma imagem ou PDF." }, { status: 415 });
     }
 
@@ -74,6 +78,7 @@ export async function POST(req: NextRequest) {
       try {
         clean = await sanitizeUpload(buffer, file.type);
       } catch (err) {
+        if (err instanceof UnsafeFileError) noteDenied(415, "upload.content", who);
         if (err instanceof UnsafeFileError) return NextResponse.json({ message: err.message }, { status: 415 });
         throw err;
       }
@@ -95,6 +100,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     // Sem permissao ou sessao vencida: resposta do proprio erro, sem registrar falha.
     if (isApiError(error)) {
+      noteDenied(error.httpStatus, "upload", who);
       return NextResponse.json({ message: error.message }, { status: error.httpStatus ?? 400 });
     }
     logError("[POST /api/attachments] Erro no upload:", error);

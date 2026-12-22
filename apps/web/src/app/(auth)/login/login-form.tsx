@@ -1,5 +1,6 @@
 "use client";
 
+import { useCaptcha } from "@/components/shared/captcha";
 import { RequiredMark } from "@/components/form";
 import { useState, useTransition } from "react";
 import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE, isPasswordLongEnough } from "@/lib/password-rules";
@@ -91,6 +92,7 @@ export function LoginForm({
   const [resentToEmail, setResentToEmail] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [isResendingLink, startResendTransition] = useTransition();
+  const captcha = useCaptcha("signup");
 
   // Estado do login padrao (e-mail + senha)
   const [loginEmail, setLoginEmail] = useState(
@@ -311,6 +313,7 @@ export function LoginForm({
           name: tokenState.name,
           email: tokenState.email,
           forceResend: true,
+          captchaToken: await captcha.takeToken(),
         });
 
         if (result.status === "sent") {
@@ -390,6 +393,7 @@ export function LoginForm({
           </div>
         </div>
 
+        {captcha.widget}
         {resendError ? (
           <p role="alert" className="text-sm text-destructive">
             {resendError}

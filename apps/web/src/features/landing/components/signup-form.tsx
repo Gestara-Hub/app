@@ -18,6 +18,7 @@ import {
 import { InputText } from "@/components/form";
 import { cn } from "@/lib/utils";
 import { requestSignupLink } from "@/app/(auth)/signup-actions";
+import { useCaptcha } from "@/components/shared/captcha";
 import { trackEvent } from "@/lib/analytics";
 import { signupSchema, type SignupValues } from "../signup-schema";
 
@@ -82,6 +83,7 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
   const [pendingModal, setPendingModal] = useState<PendingLinkModalState | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isResending, startResendTransition] = useTransition();
+  const captcha = useCaptcha("signup");
 
   const form = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
@@ -93,7 +95,7 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
     setExistingAccount(null);
 
     startTransition(async () => {
-      const result = await requestSignupLink({ name, email, forceResend: false });
+      const result = await requestSignupLink({ name, email, forceResend: false, captchaToken: await captcha.takeToken() });
       trackEvent("landing_signup_submitted", { result: result.status });
 
       if (result.status === "sent") {
@@ -128,6 +130,7 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
         name: pendingModal.name,
         email: pendingModal.email,
         forceResend: true,
+        captchaToken: await captcha.takeToken(),
       });
 
       if (result.status === "sent") {
@@ -207,6 +210,7 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
     <>
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate className={cn("space-y-4", className)}>
+          {captcha.widget}
           <div className="space-y-5">
             <InputText<SignupValues>
               name="name"

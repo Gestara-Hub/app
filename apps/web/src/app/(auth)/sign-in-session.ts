@@ -1,4 +1,5 @@
 import { setupPathFrom } from "@gestarahub/core/support-link";
+import { recordSecurityEvent } from "@/lib/security/security-events";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category, Organization, Unit, UserView } from "@gestarahub/contracts";
@@ -100,11 +101,13 @@ export async function finishSignIn(
     return { ok: false, message: "Este espaço está com a exclusão agendada. Fale com o responsável pelo espaço." };
   }
   if (space?.status && space.status !== "active" && space.status !== "deletion_scheduled") {
+    recordSecurityEvent({ kind: "denied", event: "login.space_inactive", userId: String(dbUser.id), organizationId: String(dbUser.organization_id) });
     return { ok: false, message: "Este espaço está inativo. Fale com o suporte do GestaraHub para reativar." };
   }
 
   const { user, organization, unit, categories } = await loadSessionPayload(admin, dbUser);
   (await cookies()).set(SESSION_COOKIE, encodeSession(user), sessionCookieOptions());
+  recordSecurityEvent({ kind: "login", event: "login", userId: String(dbUser.id), organizationId: String(dbUser.organization_id) });
 
   const needsSetup = user.profile === "owner" && !organization.settings?.onboardingCompleted;
   const safeFrom = safeRedirectPath(from);

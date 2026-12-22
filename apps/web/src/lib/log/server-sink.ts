@@ -47,6 +47,11 @@ export function requestOrganizationId(): string | undefined {
   return scope.getStore()?.organizationId;
 }
 
+/** Pessoa da sessao anotada na requisicao (ausente sem login). */
+export function requestUserId(): string | undefined {
+  return scope.getStore()?.userId;
+}
+
 /** Roda `fn` num escopo de erro novo (uma acao, uma rota). */
 export function runWithErrorScope<T>(fn: () => Promise<T>): Promise<T> {
   return scope.run({ startedAt: Date.now() }, fn);

@@ -42,7 +42,8 @@ describe("contentSecurityPolicy", () => {
     // Fontes so do proprio app (o personalizador com Google Fonts saiu em 31/10/2026).
     expect(prod["style-src"]).toEqual(["'self'", "'unsafe-inline'"]);
     expect(prod["font-src"]).toEqual(["'self'", "data:"]);
-    expect(prod["frame-src"]).toEqual(["https://*.facebook.com"]);
+    expect(prod["frame-src"]).toEqual(["https://*.facebook.com", "https://challenges.cloudflare.com"]);
+    expect(prod["script-src"]).toContain("https://challenges.cloudflare.com");
   });
 
   it("pnpm dev: eval e recarga do codigo liberados, sem forçar https", () => {

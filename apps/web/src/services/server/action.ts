@@ -2,7 +2,7 @@ import { isApiError, type ApiError } from "@gestarahub/contracts";
 import { networkError } from "@gestarahub/core/api-error";
 import { noteActionResult } from "@/lib/breadcrumbs";
 import { referenceOf } from "@/lib/error-reference";
-import { reportError, withErrorScope } from "@/lib/log";
+import { noteDenied, reportError, withErrorScope } from "@/lib/log";
 import { isSessionExpiredError, leaveExpiredSession } from "@/lib/session-expired";
 
 /**
@@ -24,6 +24,8 @@ export async function runAction<T>(fn: () => Promise<T>, event = "action"): Prom
       return { ok: true as const, data: await fn(), event };
     } catch (error) {
       if (isApiError(error)) {
+        // Recusa de permissao conta para o alerta de chamadas montadas a mao (22/12/2026).
+        noteDenied(error.httpStatus, event);
         return {
           ok: false as const,
           error: {

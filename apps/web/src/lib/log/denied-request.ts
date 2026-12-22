@@ -11,6 +11,11 @@ export function isDeniedRequest(error: unknown): boolean {
   return apiError?.httpStatus === 401 || apiError?.httpStatus === 403;
 }
 
+/** Status do pedido recusado (401 ou 403), para a contagem de recusas em serie. */
+export function deniedStatus(error: unknown): number | undefined {
+  return (isApiError(error) ? error : parseApiError(error))?.httpStatus;
+}
+
 function parseApiError(error: unknown): { httpStatus?: number } | null {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   if (!message.startsWith("{")) return null;

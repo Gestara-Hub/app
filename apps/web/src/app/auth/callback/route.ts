@@ -1,4 +1,5 @@
 import { setupPathFrom } from "@gestarahub/core/support-link";
+import { recordSecurityEvent } from "@/lib/security/security-events";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccessRoute, firstAllowedRoute } from "@/components/layout/nav";
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
 
   const { user, organization } = await loadSessionPayload(admin, result.dbUser);
   (await cookies()).set(SESSION_COOKIE, encodeSession(user), sessionCookieOptions());
+  recordSecurityEvent({ kind: "login", event: "login.google", userId: user.id, organizationId: user.organizationId });
 
   const needsSetup = user.profile === "owner" && !organization.settings?.onboardingCompleted;
   const from = safeRedirectPath(url.searchParams.get("from"));

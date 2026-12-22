@@ -21,6 +21,8 @@ import { CLASSES_SEGMENT_PRESETS } from "@/lib/business-segment-presets";
 import { recordServerAudit, userActor } from "@/services/server/systemAudit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendSignupLinkEmail } from "@/lib/email/ses";
+import { CAPTCHA_MESSAGE, SIGNUP_CAPTCHA_ACTION, verifyCaptcha } from "@/lib/security/turnstile";
+import { emailDomain, recordSecurityEvent } from "@/lib/security/security-events";
 import { disposableEmailError } from "@/lib/security/disposable-email";
 import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/security/rate-limit";
 import { SESSION_COOKIE, safeRedirectPath } from "@/lib/session";
@@ -123,6 +125,8 @@ export async function requestSignupLink(input: {
   name: string;
   email: string;
   forceResend?: boolean;
+  /** Captcha invisivel (lib/security/turnstile). */
+  captchaToken?: string;
 }): Promise<RequestSignupLinkResult> {
   return withErrorScope(async () => {
     const trimmedName = String(input?.name ?? "").trim();
@@ -149,12 +153,22 @@ export async function requestSignupLink(input: {
       };
     }
 
+    // Robo criando contas em serie (22/12/2026): captcha invisivel da Cloudflare.
+    if (!(await verifyCaptcha(input?.captchaToken, clientIp === "127.0.0.1" ? undefined : clientIp, SIGNUP_CAPTCHA_ACTION))) {
+      recordSecurityEvent({ kind: "signup_blocked", event: "signup", detail: `captcha · ${emailDomain(normalizedEmail)}` });
+      return { status: "error", message: CAPTCHA_MESSAGE };
+    }
+
     // E-mail temporario nao cria espaco (22/12/2026, lib/security/disposable-email).
     const disposable = await disposableEmailError(normalizedEmail);
-    if (disposable) return { status: "error", message: disposable };
+    if (disposable) {
+      recordSecurityEvent({ kind: "signup_blocked", event: "signup", detail: `e-mail temporário · ${emailDomain(normalizedEmail)}` });
+      return { status: "error", message: disposable };
+    }
     // E-mail de quem estava num espaco bloqueado por abuso (migracao 137) nao cria outro.
     const { data: blockedForAbuse } = await createSupabaseAdminClient().rpc("email_blocked_for_abuse", { p_email: normalizedEmail });
     if (blockedForAbuse === true) {
+      recordSecurityEvent({ kind: "signup_blocked", event: "signup", detail: `espaço bloqueado por abuso · ${emailDomain(normalizedEmail)}` });
       return { status: "error", message: "Não foi possível criar a conta com este e-mail. Fale com a gente pelo suporte." };
     }
 
