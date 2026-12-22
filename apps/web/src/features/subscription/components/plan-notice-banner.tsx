@@ -72,8 +72,10 @@ function PlanNotice() {
     }
   };
 
+  // Mesma largura do conteudo da pagina (max-w-7xl e o recuo dele), como os avisos do inicio.
   return (
-    <div role="status" className={cn("mx-4 mt-3 flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between md:mx-6", TONE[copy.tone])}>
+    <div className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 print:hidden">
+    <div role="status" className={cn("flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between", TONE[copy.tone])}>
       <div className="flex min-w-0 items-start gap-2">
         {copy.tone === "info" ? (
           <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -99,6 +101,7 @@ function PlanNotice() {
           ) : null}
         </div>
       ) : null}
+    </div>
     </div>
   );
 }
