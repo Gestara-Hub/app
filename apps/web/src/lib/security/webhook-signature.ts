@@ -22,3 +22,22 @@ export function validMetaSignature(rawBody: string, header: string | null, appSe
   const expected = `sha256=${createHmac("sha256", appSecret).update(rawBody, "utf8").digest("hex")}`;
   return safeEqual(header, expected);
 }
+
+/**
+ * Token do webhook de cada subconta do Asaas (22/12/2026). Antes todas as
+ * subcontas usavam o mesmo ASAAS_WEBHOOK_SECRET: quem visse o token de uma
+ * (no painel do Asaas da subconta) forjava avisos de qualquer espaco. Agora
+ * cada subconta recebe o seu, derivado do segredo e do espaco, e a URL leva
+ * `?space=<espaco>` para a rota saber qual token conferir. A conta principal
+ * segue com o ASAAS_WEBHOOK_SECRET puro.
+ */
+export function asaasSubaccountWebhookToken(secret: string, organizationId: string): string {
+  return createHmac("sha256", secret).update(`asaas-webhook:${organizationId}`, "utf8").digest("hex");
+}
+
+/** URL do webhook de uma subconta: a base com `?space=<espaco>`. */
+export function asaasSubaccountWebhookUrl(baseUrl: string, organizationId: string): string {
+  const url = new URL(baseUrl);
+  url.searchParams.set("space", organizationId);
+  return url.toString();
+}

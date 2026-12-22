@@ -121,7 +121,11 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
                     </Link>
                     <PlanBadge subscription={row.subscription} today={today} />
                     {row.subscription?.tier && row.subscription.tier !== "free" ? <span className="text-xs text-muted-foreground">{planName(row.subscription)}</span> : null}
-                    {row.abuseBlocked && row.status !== "deleted" ? (
+                    {row.abuseBlocked && row.abusePurgeAfter && row.status !== "deleted" ? (
+                      <Badge variant="destructive" className="font-normal">
+                        Exclusão agendada · abuso
+                      </Badge>
+                    ) : row.abuseBlocked && row.status !== "deleted" ? (
                       <Badge variant="destructive" className="font-normal">
                         Bloqueado por abuso
                       </Badge>

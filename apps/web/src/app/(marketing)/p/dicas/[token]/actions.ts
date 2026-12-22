@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function stopTipsAction(token: string): Promise<{ ok: boolean; message?: string }> {
   const invalid = { ok: false, message: "Este link não vale mais. Responda o e-mail que paramos por aqui." };
   if (typeof token !== "string" || !UUID.test(token)) return invalid;
-  const allowed = await checkRateLimit({ key: `stop-tips:${await getClientIp()}`, maxRequests: 20, windowSeconds: 600 });
+  const allowed = await checkRateLimit({ failClosed: true, key: `stop-tips:${await getClientIp()}`, maxRequests: 20, windowSeconds: 600 });
   if (!allowed) return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
   const { data, error } = await createSupabaseAdminClient().rpc("stop_activation_emails", { p_token: token });
   if (error) {

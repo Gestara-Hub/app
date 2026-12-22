@@ -10,6 +10,7 @@ import { AsaasApiError, asaasToday, createPixAddressKey, createWebhook, getAccou
 import type { AsaasWebhookConfig } from "@/lib/asaas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { logError, logWarn } from "@/lib/log";
+import { asaasSubaccountWebhookToken, asaasSubaccountWebhookUrl } from "@/lib/security/webhook-signature";
 
 /**
  * Subconta do espaco no Asaas: tarifas e webhook (doc 19, secao 4, decisao de
@@ -113,6 +114,17 @@ const WEBHOOK_EVENTS_VERSION = "4";
 const WEBHOOK_RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
 const FAILED_MARK = "#falhou@";
 
+/**
+ * URL e token do webhook de uma subconta (22/12/2026): cada espaco com o seu
+ * token, derivado do ASAAS_WEBHOOK_SECRET. Sem as variaveis, `null`.
+ */
+export function subaccountWebhookTarget(organizationId: string): { url: string; authToken: string } | null {
+  const base = process.env.ASAAS_WEBHOOK_URL?.trim();
+  const secret = process.env.ASAAS_WEBHOOK_SECRET?.trim();
+  if (!base || !secret) return null;
+  return { url: asaasSubaccountWebhookUrl(base, organizationId), authToken: asaasSubaccountWebhookToken(secret, organizationId) };
+}
+
 /** O cadastro desta impressao falhou ha menos de 6 horas? */
 export function webhookRecentlyFailed(saved: unknown, fingerprint: string, now = Date.now()): boolean {
   if (typeof saved !== "string" || !saved.startsWith(`${fingerprint}${FAILED_MARK}`)) return false;
@@ -211,9 +223,8 @@ async function masterAccountEmail(): Promise<string | undefined> {
 export async function ensureSubaccountWebhook(
   organizationId: string,
 ): Promise<{ configured: boolean; reason?: string }> {
-  const url = process.env.ASAAS_WEBHOOK_URL?.trim();
-  const authToken = process.env.ASAAS_WEBHOOK_SECRET?.trim();
-  if (!url || !authToken) {
+  const target = subaccountWebhookTarget(organizationId);
+  if (!target) {
     const reason = "ASAAS_WEBHOOK_URL ou ASAAS_WEBHOOK_SECRET não configuradas.";
     logWarn(`[gatewayAccount] Webhook da subconta não cadastrado: ${reason}`);
     return { configured: false, reason };
@@ -237,6 +248,7 @@ export async function ensureSubaccountWebhook(
     return { configured: false, reason };
   }
 
+  const { url, authToken } = target;
   const config: AsaasWebhookConfig = {
     name: GESTARAHUB_WEBHOOK_NAME,
     url,
@@ -293,9 +305,8 @@ export async function refreshGatewayIfNeeded(row: {
   // (/api/cron/online-payments): aqui rodavam a cada leitura da organizacao.
   const fees = (row.gateway_fees ?? undefined) as GatewayAccountFees | undefined;
   if (areGatewayFeesStale(fees, new Date())) await syncGatewayFees(row.id);
-  const url = process.env.ASAAS_WEBHOOK_URL?.trim();
-  const authToken = process.env.ASAAS_WEBHOOK_SECRET?.trim();
-  const fingerprint = url && authToken ? webhookFingerprint(url, authToken) : null;
+  const target = subaccountWebhookTarget(row.id);
+  const fingerprint = target ? webhookFingerprint(target.url, target.authToken) : null;
   if (fingerprint && fingerprint !== row.gateway_webhook_url && !webhookRecentlyFailed(row.gateway_webhook_url, fingerprint)) {
     await ensureSubaccountWebhook(row.id);
   }

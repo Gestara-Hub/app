@@ -25,3 +25,29 @@ export function openWhatsApp(url: string): void {
   }
   window.open(url, "_blank", "noopener,noreferrer");
 }
+
+/**
+ * Abre o WhatsApp com um endereco que ainda vai chegar do servidor (link
+ * assinado, 22/12/2026). A aba abre ja no clique, senao o navegador bloqueia a
+ * janela aberta depois da espera; quando o endereco chega, ela vai para la. No
+ * app instalado, espera e navega na mesma janela. Falha: fecha a aba e repassa.
+ */
+export async function openWhatsAppWhenReady(url: Promise<string>): Promise<void> {
+  if (isStandaloneApp()) {
+    window.location.assign(await url);
+    return;
+  }
+  const tab = window.open("about:blank", "_blank");
+  try {
+    const target = await url;
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = target;
+    } else {
+      window.open(target, "_blank", "noopener,noreferrer");
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}

@@ -26,8 +26,9 @@ import { confirmMinorConsentAction } from "@/services/legalConsent/actions";
 import { logError } from "@/lib/log";
 
 interface MinorConsentFormProps {
+  /** Codigo do link (assinado no servidor). */
+  token: string;
   student: {
-    id: string;
     /** Mascarado no servidor ("Gabi S."): rota publica. */
     name: string;
     birthDateMasked?: string;
@@ -37,7 +38,7 @@ interface MinorConsentFormProps {
   };
 }
 
-export function MinorConsentForm({ student }: MinorConsentFormProps) {
+export function MinorConsentForm({ token, student }: MinorConsentFormProps) {
   const primaryGuardian = student.guardians?.[0];
   // Quem assina digita o proprio nome e telefone: a pagina so recebe dados
   // mascarados, e o nome digitado vai para a prova do consentimento.
@@ -73,7 +74,7 @@ export function MinorConsentForm({ student }: MinorConsentFormProps) {
     setIsSubmitting(true);
     try {
       const res = await confirmMinorConsentAction({
-        studentId: student.id,
+        token,
         guardianName: guardianName.trim(),
         guardianPhone: phone.trim() || undefined,
         relationship: relationship.trim() || undefined,

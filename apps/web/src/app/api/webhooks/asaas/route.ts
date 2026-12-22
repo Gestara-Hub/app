@@ -28,7 +28,7 @@ import {
   auditOnlinePaymentPaid,
   auditOnlinePaymentPartialRefund,
 } from "@/services/onlinePayments/onlinePaymentAudit";
-import { safeEqual } from "@/lib/security/webhook-signature";
+import { asaasSubaccountWebhookToken, safeEqual } from "@/lib/security/webhook-signature";
 import { recordAccountStatusFromWebhook } from "@/services/onlinePayments/accountStatus";
 import { recordApiKeyEvent } from "@/services/onlinePayments/apiKeyHealth";
 import { recordRefundDenied } from "@/services/onlinePayments/moneyOutFailures";
@@ -37,12 +37,15 @@ import { recordTransferOutcome, type AsaasTransferWebhook } from "@/services/onl
 
 export async function POST(req: Request) {
   // 1. Token do webhook: o Asaas manda em "asaas-access-token" o authToken
-  //    cadastrado na subconta (ASAAS_WEBHOOK_SECRET). Sem o cabecalho, recusa
-  //    tambem (antes um pedido sem cabecalho passava).
+  //    cadastrado. Subconta (URL com ?space=, 22/12/2026): o token dela,
+  //    derivado do ASAAS_WEBHOOK_SECRET. Conta principal (e subconta ainda nao
+  //    recadastrada): o ASAAS_WEBHOOK_SECRET. Sem o cabecalho, recusa.
   const webhookSecret = process.env.ASAAS_WEBHOOK_SECRET?.trim();
+  const space = new URL(req.url).searchParams.get("space");
   if (webhookSecret) {
     const headerToken = req.headers.get("asaas-access-token");
-    if (!safeEqual(headerToken, webhookSecret)) {
+    const expected = space ? asaasSubaccountWebhookToken(webhookSecret, space) : webhookSecret;
+    if (!safeEqual(headerToken, expected)) {
       logWarn("[Asaas Webhook] Token de autenticação ausente ou inválido.");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -96,6 +99,11 @@ export async function POST(req: Request) {
           ? await handleApiKey(admin, account.id, event, accessToken)
           : await handleEvent(admin, event, payment, subscription, authorization, invoice);
     await finishWebhookEvent(admin, record.id, handled);
+    // Aviso de outro espaco pela URL de uma subconta: o token dela foi usado
+    // fora do lugar. O pagamento ja foi conferido no Asaas; aqui so avisa.
+    if (space && handled.organizationId && handled.organizationId !== space) {
+      logWarn("[Asaas Webhook] Aviso de outro espaço pela URL de uma subconta.", { event });
+    }
     return NextResponse.json({ success: true, processed: handled.status === "processed" });
   } catch (error) {
     const reference = await reportError("webhook.asaas", error, { source: "webhook", context: { event } });

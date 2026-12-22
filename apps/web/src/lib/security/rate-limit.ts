@@ -19,6 +19,13 @@ export interface RateLimitOptions {
   key: string;
   maxRequests: number;
   windowSeconds: number;
+  /**
+   * Recusa quando o banco nao responde (22/12/2026). Para entrada, cadastro,
+   * senha, codigos e paginas publicas: sem o contador, um ataque de tentativas
+   * passaria livre justo quando o banco esta sob carga. Sem a opcao, deixa
+   * passar (contadores internos, que nao podem travar o uso normal).
+   */
+  failClosed?: boolean;
 }
 
 /**
@@ -37,15 +44,14 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<boolean
 
     if (error) {
       logError("[rate-limit] Erro ao verificar rate limit:", error);
-      // Fail-open in case of transient DB error so users are not locked out
-      return true;
+      return !options.failClosed;
     }
 
     if (!data) noteRateLimited(options.key);
     return Boolean(data);
   } catch (err) {
     logError("[rate-limit] Falha inesperada ao checar rate limit:", err);
-    return true;
+    return !options.failClosed;
   }
 }
 

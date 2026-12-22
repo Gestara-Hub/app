@@ -142,6 +142,7 @@ export async function requestSignupLink(input: {
 
     const clientIp = await getClientIp();
     const allowedIp = await checkRateLimit({
+      failClosed: true,
       key: `signup_ip:${clientIp}`,
       maxRequests: 5,
       windowSeconds: 600, // 10 minutes
@@ -173,6 +174,7 @@ export async function requestSignupLink(input: {
     }
 
     const allowedEmail = await checkRateLimit({
+      failClosed: true,
       key: `signup_email:${normalizedEmail}`,
       maxRequests: 3,
       windowSeconds: 900, // 15 minutes
@@ -470,6 +472,7 @@ export async function completeSignupWithPassword(input: {
 
     const clientIp = await getClientIp();
     const allowed = await checkRateLimit({
+      failClosed: true,
       key: `complete_signup:${clientIp}`,
       maxRequests: 5,
       windowSeconds: 300, // 5 minutes
@@ -655,6 +658,7 @@ export async function signInWithPasswordAction(input: {
     const clientIp = await getClientIp();
     const rateLimitKey = `login:${clientIp}:${normalizedEmail}`;
     const allowed = await checkRateLimit({
+      failClosed: true,
       key: rateLimitKey,
       maxRequests: 5,
       windowSeconds: 60, // 1 minute
@@ -668,7 +672,7 @@ export async function signInWithPasswordAction(input: {
     // Limite tambem por conta, de qualquer endereco: trocar de IP (ou forjar o
     // x-forwarded-for fora da Vercel) nao libera tentativas sem fim na mesma
     // senha (revisao geral de 31/10/2026, achado S11).
-    const accountAllowed = await checkRateLimit({ key: `login-account:${normalizedEmail}`, maxRequests: 20, windowSeconds: 900 });
+    const accountAllowed = await checkRateLimit({ failClosed: true, key: `login-account:${normalizedEmail}`, maxRequests: 20, windowSeconds: 900 });
     if (!accountAllowed) {
       return {
         ok: false,

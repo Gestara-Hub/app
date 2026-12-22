@@ -11,3 +11,4 @@ export { ClassRecordsDialog, type ClassRecordsSession } from "./components/class
 export { nextClassReminder } from "./components/progression-ui";
 export * from "./hooks/use-recurring-authorization";
 export { PausedTag } from "./components/paused-tag";
+export { sendMinorConsentLink } from "./minor-consent-send";

@@ -21,15 +21,16 @@ export default async function MinorConsentPage({
     <div className="min-h-screen bg-muted/20 py-10 px-4 sm:px-6 flex flex-col justify-center items-center">
       <div className="w-full max-w-lg">
         {result.success && result.student ? (
-          <MinorConsentForm student={result.student} />
+          <MinorConsentForm token={id} student={result.student} />
         ) : (
           <div className="rounded-xl border bg-card p-6 text-center space-y-3 shadow-xs">
             <h2 className="text-lg font-semibold text-foreground">
-              Link de Autorização Não Encontrado
+              {result.expired ? "Este link venceu" : "Link de Autorização Não Encontrado"}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Não encontramos o cadastro deste aluno ou o link informado está
-              incorreto. Entre em contato com a secretaria do estabelecimento.
+              {result.expired
+                ? "O link vale 30 dias. Peça um novo à secretaria do estabelecimento."
+                : "Não encontramos o cadastro deste aluno ou o link informado está incorreto. Entre em contato com a secretaria do estabelecimento."}
             </p>
           </div>
         )}

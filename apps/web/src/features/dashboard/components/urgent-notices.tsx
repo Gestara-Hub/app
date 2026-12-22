@@ -25,7 +25,6 @@ import { useSubscription } from "@/features/settings";
 import { subscriptionTierLabel } from "@/lib/labels";
 import { isModalPlanNotice, planNoticeCopy, seesPlanNotices } from "@/lib/plan-notice-copy";
 import { useIsClient } from "@/lib/use-is-client";
-import { cn } from "@/lib/utils";
 import type { BellAlert } from "../bell-alerts";
 import { useBellAlerts } from "./reminders-bell";
 
@@ -88,10 +87,11 @@ export function UrgentNoticesHost() {
   return (
     <>
       {pinned.map((alert) => (
+        // Mesma largura do conteudo da pagina (max-w-7xl e o recuo dele).
+        <div key={alert.key} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 print:hidden">
         <div
-          key={alert.key}
           role="status"
-          className={cn("mx-4 mt-3 flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 sm:flex-row sm:items-center sm:justify-between md:mx-6")}
+          className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
@@ -103,6 +103,7 @@ export function UrgentNoticesHost() {
           <Button asChild variant="outline" className="shrink-0">
             <Link href={alert.href}>{alert.action}</Link>
           </Button>
+        </div>
         </div>
       ))}
 

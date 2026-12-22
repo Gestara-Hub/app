@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.21-3",
+    date: "2026-12-21",
+    items: [
+      { text: "Link de autorização do responsável mais seguro, válido por 30 dias." },
+      { text: "Avisos do topo alinhados ao conteúdo da página." },
+    ],
+  },
+  {
     version: "2026.12.21-2",
     date: "2026-12-21",
     items: [{ text: "Confirmação de segurança do cadastro alinhada ao formulário." }],
