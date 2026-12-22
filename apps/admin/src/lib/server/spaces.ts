@@ -63,6 +63,8 @@ export interface SpaceRow {
   suspectReasons: string[];
   /** Bloqueado por abuso pela equipe (nao so inativo). */
   abuseBlocked: boolean;
+  /** Exclusao de vez do bloqueado agendada: a partir de quando (null = nao agendada). */
+  abusePurgeAfter: Date | null;
 }
 
 type DbRow = {
@@ -85,6 +87,7 @@ type DbRow = {
   terms_pending: boolean;
   denied_burst_24h: boolean;
   abuse_blocked: boolean;
+  abuse_purge_after: Date | null;
 };
 
 const toSpace = (r: DbRow): SpaceRow => ({
@@ -106,6 +109,7 @@ const toSpace = (r: DbRow): SpaceRow => ({
   ownerEmailDisposable: isDisposableEmail(r.owner_email),
   suspectReasons: suspectReasons(r),
   abuseBlocked: r.abuse_blocked,
+  abusePurgeAfter: r.abuse_purge_after,
 });
 
 /**
@@ -149,7 +153,7 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
              (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h,
              (w.terms_accepted_at is null and o.created_at < now() - interval '1 hour') as terms_pending,
              exists (select 1 from public.error_logs e where e.organization_id = o.id and e.event = 'security.denied_burst' and e.last_seen >= now() - interval '24 hours') as denied_burst_24h,
-             (o.abuse_blocked_at is not null) as abuse_blocked
+             (o.abuse_blocked_at is not null) as abuse_blocked, o.abuse_purge_after
         from public.organizations o
         left join platform.space_owners w on w.organization_id = o.id
         left join platform.space_stats s on s.organization_id = o.id

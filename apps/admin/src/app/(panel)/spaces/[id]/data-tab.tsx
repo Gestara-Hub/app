@@ -13,6 +13,11 @@ import {
   ScheduleAbusePurgeForm,
 } from "./plan-forms";
 
+/** Dia em Brasilia ("29/12/2026"). */
+function formatDay(date: Date): string {
+  return date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
+
 /** Aba "Dados e LGPD": exportar os dados do espaco e inativar/reativar (so o proprietario chega aqui). */
 const PROFILE_LABEL: Record<string, string> = { owner: "Proprietário", manager: "Gerente", attendant: "Atendente", professional: "Profissional" };
 
@@ -79,6 +84,14 @@ export async function DataTab({
           {/* Abuso (22/12/2026): bloquear, depois agendar a exclusao de 7 dias, depois "Excluir de vez". */}
           {!space.abuse ? <BlockSpaceForAbuseForm spaceId={space.id} /> : null}
           {space.abuse && !space.abuse.purgeAfter ? <ScheduleAbusePurgeForm spaceId={space.id} /> : null}
+          {space.abuse?.purgeAfter && !space.abuse.due ? (
+            <ListRow>
+              <p className="font-medium">Exclusão agendada</p>
+              <p className="min-w-0 break-words text-sm text-muted-foreground">
+                &quot;Excluir de vez&quot; aparece aqui a partir de {formatDay(space.abuse.purgeAfter)}. Até lá, a prova fica guardada. Reativar desfaz.
+              </p>
+            </ListRow>
+          ) : null}
           {purgeDue ? <PurgeSpaceForm spaceId={space.id} spaceName={space.name} abuse={Boolean(space.abuse?.due)} /> : null}
         </ListContainer>
       </section>

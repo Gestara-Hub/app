@@ -93,7 +93,9 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
       <BackLink href="/spaces" />
       <PageHeader title={space.name} description={`${space.customAreaName || AREA_LABEL[space.area ?? ""] || "Sem área"} · ${MODEL_LABEL[space.model] ?? space.model}`}>
         <PlanBadge subscription={space.subscription} today={today} />
-        {space.abuse && space.status !== "deleted" ? (
+        {space.abuse?.purgeAfter && space.status !== "deleted" ? (
+          <Badge variant="destructive">Exclusão agendada · abuso</Badge>
+        ) : space.abuse && space.status !== "deleted" ? (
           <Badge variant="destructive">Bloqueado por abuso</Badge>
         ) : space.status === "inactive" ? (
           <Badge variant="destructive">Inativo</Badge>
