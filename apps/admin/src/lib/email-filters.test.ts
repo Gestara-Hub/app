@@ -17,4 +17,9 @@ describe("filtros da tela E-mails", () => {
       range: {},
     });
   });
+
+  it("espaço: só um código simples", () => {
+    expect(parseEmailFilters({ space: "ced192d0-c9f4-4bbf-bd73-3a7a1f52f35c" }, 1, now).filters.space).toBe("ced192d0-c9f4-4bbf-bd73-3a7a1f52f35c");
+    expect(parseEmailFilters({ space: "x' or 1=1" }, 1, now).filters.space).toBeUndefined();
+  });
 });

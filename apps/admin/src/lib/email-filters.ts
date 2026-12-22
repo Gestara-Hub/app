@@ -16,12 +16,22 @@ export interface EmailLogRow {
   organization_id: string | null;
   organization_name: string | null;
   created_at: Date;
+  /** Id do envio no servidor de e-mail (SES). */
+  ses_message_id: string | null;
+  /** Quem enviou: o app ou o painel. */
+  source: "app" | "admin";
+  /** Destinatário com e-mail temporário (mesma lista do cadastro). */
+  disposable: boolean;
 }
+
+export const EMAIL_SOURCE_LABEL: Record<EmailLogRow["source"], string> = { app: "App dos clientes", admin: "Painel" };
 
 export interface EmailFilters {
   q?: string;
   kind?: EmailKind;
   status?: EmailStatus;
+  /** Só o que foi para este espaço (22/12/2026). */
+  space?: string;
   page: number;
 }
 
@@ -32,6 +42,7 @@ export function parseEmailFilters(params: Record<string, string | undefined>, pa
     q: normalizeSearch(params.q),
     kind: pickOne(params.kind, EMAIL_KIND_LIST),
     status: pickOne(params.status, EMAIL_STATUSES),
+    space: params.space && /^[A-Za-z0-9_-]{1,64}$/.test(params.space) ? params.space : undefined,
     page,
   };
   return { filters, range: auditRange({ period }, now) };
