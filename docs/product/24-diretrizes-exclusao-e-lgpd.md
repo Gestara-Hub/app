@@ -126,7 +126,7 @@ Quando a funcionalidade for implementada na interface:
 ## 6. Rotas públicas: só dados mascarados (decisão do usuário, 30/10/2026)
 
 ### Decisao
-Toda página aberta sem login (link que circula por WhatsApp: fatura da cobrança `/p/c/<cobrança>`, pagamento `/p/<código>` e comprovante, termo do responsável `/consent/minor/<aluno>`) recebe do servidor **só dados pessoais mascarados**. Máscaras únicas em `@gestarahub/core/privacy`:
+Toda página aberta sem login (link que circula por WhatsApp: fatura da cobrança `/p/c/<cobrança>`, pagamento `/p/<código>` e comprovante, termo do responsável `/consent/minor/<código>`, assinado e válido 30 dias desde 22/12/2026) recebe do servidor **só dados pessoais mascarados**. Máscaras únicas em `@gestarahub/core/privacy`:
 - nome: o primeiro inteiro e as iniciais do resto, sem "de", "da", "dos" ("Ana Souza Lima" vira "Ana S. L.");
 - CPF: só os dígitos do meio, padrão do gov.br ("***.982.247-**");
 - nascimento: só o ano ("**/**/2015");
