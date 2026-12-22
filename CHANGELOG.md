@@ -2,6 +2,15 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.21-2 (2026-12-21)
+
+Desde v2026.12.21.
+
+### Correções
+
+- painel: etiqueta "Bloqueado por abuso" no lugar de "Inativo"
+- cadastro: captcha na largura do formulário, acima do botão
+
 ## 2026.12.21 (2026-12-21)
 
 Desde v2026.12.18.

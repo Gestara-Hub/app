@@ -210,7 +210,6 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
     <>
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate className={cn("space-y-4", className)}>
-          {captcha.widget}
           <div className="space-y-5">
             <InputText<SignupValues>
               name="name"
@@ -231,6 +230,7 @@ export function SignupForm({ idPrefix, className, onSignIn }: SignupFormProps) {
               required
               disabled={isPending}
             />
+            {captcha.widget}
             <div className="space-y-2">
               <SubmitButton pending={isPending} className="w-full" />
               {/* O cadastro segue por um link no e-mail: avisa antes, para ninguem esperar senha aqui. */}

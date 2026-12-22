@@ -18,6 +18,11 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.21-2",
+    date: "2026-12-21",
+    items: [{ text: "Confirmação de segurança do cadastro alinhada ao formulário." }],
+  },
+  {
     version: "2026.12.21",
     date: "2026-12-21",
     items: [
