@@ -2,6 +2,24 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.21-3 (2026-12-21)
+
+Desde v2026.12.21-2.
+
+### Documentação
+
+- seguranca: quatro brechas fechadas e exclusão agendada
+
+### Correções
+
+- seguranca: limite que recusa com o banco fora, link do responsável assinado, token do Asaas por subconta e teto de arquivos
+- layout: avisos do topo na largura do conteúdo
+- painel: nomes das ações de bloqueio, exclusão por abuso e troca de e-mail na Auditoria
+
+### Novo
+
+- painel: etiqueta e aviso de exclusão agendada do espaço bloqueado
+
 ## 2026.12.21-2 (2026-12-21)
 
 Desde v2026.12.21.
