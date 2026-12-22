@@ -4,7 +4,7 @@
  * antiga. As ações vêm só como tipo da ação e do alvo (a visão do banco não traz
  * rótulo nem nome de aluno). Puro, para testar.
  */
-export type TimelineKind = "error" | "action" | "thread";
+export type TimelineKind = "error" | "action" | "thread" | "security" | "access" | "email";
 
 export interface TimelineItem {
   kind: TimelineKind;
@@ -67,11 +67,18 @@ export function actionTitle(action: string, targetType: string | null): string {
   return target ? `${verb} · ${target}` : verb;
 }
 
-export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = { error: "Erro", action: "Ação", thread: "Conversa" };
+export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
+  error: "Erro",
+  action: "Ação",
+  thread: "Conversa",
+  security: "Recusa",
+  access: "Acesso",
+  email: "E-mail",
+};
 
 /** Junta as listas e ordena da mais nova para a mais antiga (desempate estável: erro, ação, conversa). */
 export function buildTimeline(...lists: TimelineItem[][]): TimelineItem[] {
-  const order: Record<TimelineKind, number> = { error: 0, action: 1, thread: 2 };
+  const order: Record<TimelineKind, number> = { error: 0, security: 1, action: 2, access: 3, thread: 4, email: 5 };
   return lists
     .flat()
     .sort((a, b) => b.at.getTime() - a.at.getTime() || order[a.kind] - order[b.kind]);

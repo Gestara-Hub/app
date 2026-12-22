@@ -177,6 +177,7 @@ export async function blockSpaceForAbuseAction(_prev: PlanFormState, formData: F
   }
   revalidatePath(`/spaces/${parsed.data.spaceId}`);
   revalidatePath("/spaces");
+  revalidatePath("/security");
   revalidatePath("/");
   return { ok: true, message: `Espaço bloqueado por abuso. ${logins} ${logins === 1 ? "pessoa saiu" : "pessoas saíram"} de todos os aparelhos.` };
 }

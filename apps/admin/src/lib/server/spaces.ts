@@ -24,6 +24,7 @@ export const SPACE_SITUATIONS = [
   "no_access_30d",
   "no_online",
   "errors_24h",
+  "suspect",
   "closure_requested",
   "deletion_scheduled",
   "deleted",
@@ -35,7 +36,7 @@ export interface SpaceFilters {
   tier?: "free" | "pro" | "scale";
   situation?: SpaceSituation;
   area?: string;
-  createdWithin?: 7 | 30;
+  createdWithin?: 1 | 7 | 30;
   sort?: SpaceSort;
   page: number;
 }
@@ -58,6 +59,8 @@ export interface SpaceRow {
   errors24h: number;
   /** Dono com e-mail temporario (lista do app, 22/12/2026). */
   ownerEmailDisposable: boolean;
+  /** Sinais de abuso (22/12/2026): vazio = nada suspeito. */
+  suspectReasons: string[];
 }
 
 type DbRow = {
@@ -77,6 +80,9 @@ type DbRow = {
   last_sign_in_at: Date | null;
   gateway_status: string | null;
   errors_24h: number;
+  terms_pending: boolean;
+  denied_burst_24h: boolean;
+  abuse_blocked: boolean;
 };
 
 const toSpace = (r: DbRow): SpaceRow => ({
@@ -96,7 +102,29 @@ const toSpace = (r: DbRow): SpaceRow => ({
   gatewayStatus: r.gateway_status,
   errors24h: r.errors_24h,
   ownerEmailDisposable: isDisposableEmail(r.owner_email),
+  suspectReasons: suspectReasons(r),
 });
+
+/**
+ * Por que o espaco parece abuso (22/12/2026): dono com e-mail temporario,
+ * Termos nao aceitos uma hora depois do cadastro, ou pedidos recusados em
+ * serie nas ultimas 24 h (alerta do app). Bloqueado por abuso ja nao conta.
+ */
+function suspectReasons(r: DbRow): string[] {
+  if (r.abuse_blocked || r.status === "deleted") return [];
+  return [
+    isDisposableEmail(r.owner_email) ? "e-mail temporário" : null,
+    r.terms_pending ? "Termos não aceitos" : null,
+    r.denied_burst_24h ? "pedidos recusados em série" : null,
+  ].filter((reason): reason is string => Boolean(reason));
+}
+
+/** Dominios de e-mail dos donos que estao na lista de e-mail temporario (filtro "Suspeitos"). */
+async function disposableOwnerDomains(): Promise<string[]> {
+  const rows = await sql()<{ domain: string }[]>`
+    select distinct lower(split_part(owner_email, '@', 2)) as domain from platform.space_owners where owner_email like '%@%'`;
+  return rows.map((r) => r.domain).filter((domain) => isDisposableEmail(`x@${domain}`));
+}
 
 
 /** Lista filtrada; `limit` maior que a pagina serve a exportacao. */
@@ -105,6 +133,7 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
   const q = term ? `%${escapeLikeText(term)}%` : null;
   const situation = filters.situation ?? "all";
   const sort = filters.sort ?? "recent";
+  const suspectDomains = situation === "suspect" ? await disposableOwnerDomains() : [];
 
   const run = (page: number) => {
     const limit = opts.all ? 5000 : SPACES_PAGE_SIZE;
@@ -114,7 +143,10 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
       select o.id, o.name, o.class_segment, o.custom_segment_name, o.model, o.status, o.subscription, o.created_at,
              w.owner_name, w.owner_email, s.students_active, s.classes_active, s.users_active, a.last_sign_in_at, o.gateway_status,
              o.settings #>> '{onlinePayments,closure,status}' as closure_status,
-             (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h
+             (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h,
+             (w.terms_accepted_at is null and o.created_at < now() - interval '1 hour') as terms_pending,
+             exists (select 1 from public.error_logs e where e.organization_id = o.id and e.event = 'security.denied_burst' and e.last_seen >= now() - interval '24 hours') as denied_burst_24h,
+             (o.abuse_blocked_at is not null) as abuse_blocked
         from public.organizations o
         left join platform.space_owners w on w.organization_id = o.id
         left join platform.space_stats s on s.organization_id = o.id
@@ -137,6 +169,8 @@ export async function listSpaces(filters: SpaceFilters, opts: { all?: boolean } 
         or (${situation} = 'no_access_30d' and (t.last_sign_in_at is null or t.last_sign_in_at < now() - interval '30 days'))
         or (${situation} = 'no_online' and coalesce(t.gateway_status, '') <> 'approved')
         or (${situation} = 'errors_24h' and t.errors_24h > 0)
+        or (${situation} = 'suspect' and not t.abuse_blocked and t.status <> 'deleted'
+            and (t.terms_pending or t.denied_burst_24h or lower(split_part(coalesce(t.owner_email, ''), '@', 2)) = any(${suspectDomains}::text[])))
         or (${situation} = 'closure_requested' and t.closure_status = 'requested')
         or (${situation} = 'deletion_scheduled' and t.status = 'deletion_scheduled')
         or (${situation} = 'deleted' and t.status = 'deleted')
@@ -226,6 +260,9 @@ export async function getSpace(id: string): Promise<SpaceDetail | null> {
            s.students_active, s.students_total, s.classes_active, s.teachers_active, s.users_active, s.charges_open, s.charges_open_cents, s.last_attendance_at,
            a.last_sign_in_at,
            (select count(*)::int from public.error_logs e where e.organization_id = o.id and e.level = 'error' and e.last_seen >= now() - interval '24 hours') as errors_24h,
+           (w.terms_accepted_at is null and o.created_at < now() - interval '1 hour') as terms_pending,
+           exists (select 1 from public.error_logs e where e.organization_id = o.id and e.event = 'security.denied_burst' and e.last_seen >= now() - interval '24 hours') as denied_burst_24h,
+           (o.abuse_blocked_at is not null) as abuse_blocked,
            p.paid_count, p.paid_cents, p.awaiting_count, p.lost_count, p.platform_fee_cents
       from public.organizations o
       left join platform.space_owners w on w.organization_id = o.id

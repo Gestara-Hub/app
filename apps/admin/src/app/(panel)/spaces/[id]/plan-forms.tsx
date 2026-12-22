@@ -88,6 +88,31 @@ export function ActionRow<S extends z.ZodType<FieldValues, FieldValues>>({
   );
 }
 
+/** So o botao com a gaveta, para uma linha de outra lista (tela Seguranca). */
+export function BlockSpaceForAbuseButton({ spaceId }: { spaceId: string }) {
+  return (
+    <FormDrawer
+      title="Bloquear por abuso"
+      description="Inativa o espaço, tira todos de todos os aparelhos, cancela convites e impede que essas pessoas criem outro espaço com o mesmo e-mail."
+      trigger={
+        <Button variant="outline" className="text-destructive hover:text-destructive">
+          Bloquear
+        </Button>
+      }
+    >
+      <ActionDrawerForm
+        spaceId={spaceId}
+        action={blockSpaceForAbuseAction}
+        schema={reasonOnlySchema}
+        confirmText="Todas as pessoas deste espaço saem agora de todos os aparelhos e não entram mais. Os dados ficam guardados até você excluir."
+        confirmTitle="Bloquear por abuso"
+        submitLabel="Bloquear por abuso"
+        destructive
+      />
+    </FormDrawer>
+  );
+}
+
 function ActionDrawerForm<S extends z.ZodType<FieldValues, FieldValues>>({
   spaceId,
   action,

@@ -32,6 +32,7 @@ const SITUATION_LABEL: Record<SpaceSituation, string> = {
   no_access_30d: "Sem acesso há 30 dias",
   no_online: "Sem recebimento online",
   errors_24h: "Com erro nas últimas 24 h",
+  suspect: "Suspeitos de abuso",
   closure_requested: "Encerramento de conta pedido",
   deletion_scheduled: "Exclusão agendada",
   deleted: "Excluídos de vez",
@@ -133,10 +134,12 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
                         Excluído
                       </Badge>
                     ) : null}
-                    {row.ownerEmailDisposable ? (
-                      <Badge variant="outline" className="border-destructive/40 font-normal text-destructive" title="O dono se cadastrou com e-mail temporário">
-                        E-mail temporário
-                      </Badge>
+                    {row.suspectReasons.length > 0 ? (
+                      <Link href={`/spaces/${row.id}?tab=dados`} title="Ver o espaço e, se for o caso, bloquear por abuso">
+                        <Badge variant="outline" className="border-destructive/40 font-normal text-destructive hover:bg-destructive/10">
+                          Suspeito: {row.suspectReasons.join(", ")}
+                        </Badge>
+                      </Link>
                     ) : null}
                     {row.errors24h > 0 ? (
                       <Link href={`/spaces/${row.id}?tab=saude`} title="Ver os erros deste espaço">

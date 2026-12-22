@@ -28,6 +28,9 @@ import { getSpace, listPlanEvents, listPlatformInvoices, listSpaceNotes } from "
 import { listMacros, listThreads } from "@/lib/server/support";
 import { listTeamMessageRecipients } from "@/lib/server/team-message";
 import { sql } from "@/lib/server/db";
+import { spaceTimeline } from "@/lib/server/activity";
+import { TimelineList } from "@/components/health/timeline-list";
+import { Card, CardContent } from "@/components/ui/card";
 import { brasiliaDay } from "@/lib/sla";
 import { AREA_LABEL, MODEL_LABEL, TIER_LABEL, planName, planSituation } from "@/lib/space-plan";
 import { CancelGatewayClosureForm, CloseGatewayAccountForm, CourtesyForm, ForceFreeForm, GraceForm, RevokeCourtesyForm } from "./plan-forms";
@@ -46,6 +49,7 @@ const GRANT_LABEL = { courtesy: "Cortesia", grace: "Mais dias para pagar", force
 const TABS = [
   { value: "resumo", label: "Resumo" },
   { value: "assinatura", label: "Assinatura" },
+  { value: "atividade", label: "Atividade" },
   { value: "saude", label: "Saúde" },
   { value: "recebimentos", label: "Recebimentos online" },
   { value: "suporte", label: "Suporte e notas" },
@@ -73,7 +77,7 @@ const KIND_LABEL: Record<string, string> = {
   forced_free: "Voltou ao Grátis pelo painel",
 };
 
-export default async function SpacePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; page?: string }> }) {
+export default async function SpacePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; page?: string; days?: string }> }) {
   const { admin } = await requireAdmin("spaces:view");
   const { id } = await params;
   const search = await searchParams;
@@ -100,6 +104,7 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
 
       {tab === "resumo" ? <Summary space={space} /> : null}
       {tab === "assinatura" ? <Subscription space={space} today={today} canGrant={can(admin.role, "plans:grant")} /> : null}
+      {tab === "atividade" ? <SpaceActivity spaceId={space.id} days={search.days === "30" ? 30 : search.days === "1" ? 1 : 7} href={(d) => `${href("atividade")}&days=${d}`} /> : null}
       {tab === "saude" ? <Health spaceId={space.id} page={page} href={(p) => `${href("saude")}&page=${p}`} /> : null}
       {tab === "recebimentos" ? <Online space={space} canManage={can(admin.role, "lgpd:manage")} /> : null}
       {tab === "suporte" ? (
@@ -117,10 +122,55 @@ export default async function SpacePage({ params, searchParams }: { params: Prom
 
 type Space = NonNullable<Awaited<ReturnType<typeof getSpace>>>;
 
+/** Aba Atividade (22/12/2026): tudo o que aconteceu no espaco, numa linha do tempo. */
+async function SpaceActivity({ spaceId, days, href }: { spaceId: string; days: 1 | 7 | 30; href: (days: number) => string }) {
+  const items = await spaceTimeline(spaceId, days);
+  const options = [
+    [1, "24 horas"],
+    [7, "7 dias"],
+    [30, "30 dias"],
+  ] as const;
+  return (
+    <section className="space-y-3">
+      <SectionHeading
+        title="Atividade do espaço"
+        description="Cadastro, entradas, recusas, ações, erros, e-mails e conversas de todas as pessoas, do mais novo para o mais antigo. Sem nome de aluno."
+      />
+      <div className="flex flex-wrap gap-2 text-sm">
+        {options.map(([value, label]) => (
+          <Link
+            key={value}
+            href={href(value)}
+            className={value === days ? "rounded-md border border-primary/40 px-2.5 py-1 text-primary" : "rounded-md border px-2.5 py-1 text-muted-foreground hover:text-foreground"}
+          >
+            {label}
+          </Link>
+        ))}
+        <Link href={`/security?tab=eventos&space=${spaceId}`} className="px-2.5 py-1 text-muted-foreground underline underline-offset-2">
+          Ver na tela Segurança
+        </Link>
+      </div>
+      <Card>
+        <CardContent className="p-4 sm:p-5">
+          <TimelineList items={items} empty="Nada neste período." />
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
 function Summary({ space }: { space: Space }) {
   const timeZone = (space.settings as { timeZone?: string } | null)?.timeZone;
   return (
     <div className="space-y-4">
+      {space.suspectReasons.length > 0 ? (
+        <FactCard
+          title="Suspeito de abuso"
+          description="Sinais de uso indevido. Se for o caso, use Bloquear por abuso em Dados e LGPD."
+        >
+          <Fact label="Sinais" value={space.suspectReasons.join(", ")} />
+        </FactCard>
+      ) : null}
       {space.abuse ? (
         <FactCard
           title="Bloqueado por abuso"

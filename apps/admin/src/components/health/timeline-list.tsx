@@ -8,6 +8,9 @@ const KIND_STYLE = {
   error: "border-destructive/40 text-destructive",
   action: "text-muted-foreground",
   thread: "border-primary/40 text-primary",
+  security: "border-destructive/40 text-destructive",
+  access: "border-emerald-500/40 text-emerald-700 dark:text-emerald-300",
+  email: "text-muted-foreground",
 } as const;
 
 /** A linha do tempo de uma pessoa: do mais novo para o mais antigo, com o tipo de cada item. */

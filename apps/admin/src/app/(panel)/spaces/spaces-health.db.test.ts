@@ -108,6 +108,10 @@ describe("lista de espaços", () => {
     expect(await names({ area: "pilates_yoga" })).toEqual(["Estúdio Pro"]);
     expect(await names({ createdWithin: 30 })).not.toContain("Escola Antiga");
     expect(await names({ situation: "errors_24h" })).toEqual(["Academia Livre"]);
+    // Suspeitos (22/12/2026): Termos sem aceite depois de 1 h (a Escola Antiga nao tem dono que aceitou) e recusas em serie.
+    await owner`insert into public.error_logs (organization_id, fingerprint, source, level, event, message, last_reference) values (${org.troca}, ${`fp-negado-${tag}`}, 'server', 'warn', 'security.denied_burst', 'Mais de 30 pedidos recusados', ${`ZZ${tag.toUpperCase()}4`})`;
+    expect((await names({ situation: "suspect" })).sort()).toEqual(["Casa Troca", "Escola Antiga"]);
+    await owner`delete from public.error_logs where fingerprint = ${`fp-negado-${tag}`}`;
     expect(await names({ situation: "no_online" })).not.toContain("Estúdio Pro");
     expect(await names({ situation: "no_access_30d" })).not.toContain("Estúdio Pro");
     expect(await names({ situation: "no_access_30d" })).toContain("Academia Livre");
