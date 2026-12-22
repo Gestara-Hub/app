@@ -567,3 +567,13 @@ Veio das contas de e-mail temporário de 21/12/2026, que criaram espaços só pa
 - **Na tela:** o Resumo mostra o cartão "Bloqueado por abuso" com a data da exclusão.
 - **Limite:** depois da exclusão de vez as linhas de `users` saem, e a trava do e-mail no cadastro acaba junto; o que sobra é a lista de e-mail temporário (doc `technical/21` §3).
 - **Banco:** migração 137. **Testes:** `spaces/[id]/abuse.db.test.ts` (bloquear, convites, e-mail barrado, 7 dias, exclusão, reativar, suporte sem permissão).
+
+## 26. Tela Segurança e aba Atividade (22/12/2026)
+
+Para achar um ataque rápido sem juntar Saúde, Auditoria e E-mails à mão.
+
+- **Eventos de segurança** (`public.security_events`, migração 138, 90 dias): o app grava pedido recusado (403), arquivo recusado (415), cadastro barrado (captcha, e-mail temporário, e-mail de espaço bloqueado), limite estourado (só o prefixo da chave), cadastro e entrada. Gravador: `apps/web/src/lib/security/security-events.ts`, no máximo 300 eventos por pessoa ou conexão a cada 10 minutos.
+- **Marca do IP:** HMAC do endereço com `SECURITY_IP_SECRET` (sem ela, a chave de serviço do Supabase), 16 caracteres. O endereço não é guardado; a marca só agrupa contas da mesma conexão. Entra na Política de Privacidade no próximo lote (`docs/pendencias.md`, Jurídico).
+- **Tela Segurança** (`/security`, `security:view`: proprietário e suporte): período (24 h, 7 ou 30 dias), quatro números (cadastros, recusas, arquivos recusados, limites), e as abas "Quem mais foi recusado" (pessoa e espaço, ações mais chamadas, conexões), "Cadastros recentes" (suspeitos, recusas, conexão do cadastro), "Mesma conexão" (marca em mais de um espaço) e "Eventos" (filtros por tipo, espaço e conexão). "Bloquear" direto da linha para o proprietário (`lgpd:manage`).
+- **Aba Atividade do espaço:** cadastro e entradas, recusas, ações da Auditoria, erros, e-mails e conversas de todas as pessoas, numa linha do tempo (24 h, 7 ou 30 dias), em `lib/server/activity.ts` (`spaceTimeline`).
+- **Testes:** `apps/web/src/services/server/__tests__/securityEvents.db.test.ts` e `apps/admin/src/app/(panel)/security/security.db.test.ts`.
