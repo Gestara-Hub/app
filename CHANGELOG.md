@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.21-5 (2026-12-21)
+
+Desde v2026.12.21-4.
+
+### Novo
+
+- painel: tela de E-mails por dia, atalhos de filtro e gaveta do envio
+
 ## 2026.12.21-4 (2026-12-21)
 
 Desde v2026.12.21-3.

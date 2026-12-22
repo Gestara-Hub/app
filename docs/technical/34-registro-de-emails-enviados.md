@@ -24,6 +24,9 @@ Todo e-mail do app e do painel sai por `sendSesEmail`. Logo depois da resposta d
 
 - **E-mails** (`/emails`, menu Operação, `support:view`): busca por e-mail, assunto ou espaço, com filtros de tipo, resultado e período.
 - **Aba "E-mails" do espaço:** os envios do espaço e os sem espaço mandados a quem é usuário dele, como o link de cadastro. Os avisos à equipe ficam fora.
+- **Leitura da lista (22/12/2026):** agrupada por dia ("Hoje", "Ontem", "18/12") com a hora exata de Brasília (`lib/email-days.ts`); duas linhas por e-mail (assunto; tipo, destinatário, espaço e hora); etiqueta só para "Falhou" e "E-mail temporário" (mesma lista do cadastro); espaço sem nome aparece como "Espaço sem nome (código curto)".
+- **Atalhos (22/12/2026):** "Só problemas" com a contagem de falhas, uma etiqueta por tipo com a contagem no período (um pico de códigos ou trocas de e-mail é sinal de abuso) e o filtro por espaço (`?space=`, com o mesmo recorte da aba do espaço).
+- **Gaveta do envio (22/12/2026):** clicar na linha mostra destinatário, data e hora, resultado e motivo, espaço (com "Ver só os e-mails deste espaço"), quem enviou (app ou painel) e o código do envio no SES. O texto do e-mail não fica guardado, de propósito: tem dados pessoais. Quem disparou (pessoa) não é gravado.
 
 ## Guarda e acesso
 

@@ -623,9 +623,9 @@ async function SpaceEmails({ spaceId, canReply, page, href }: { spaceId: string;
         </p>
       ) : null}
       <ListSummaryBar count={total} singularLabel="e-mail" pluralLabel="e-mails" />
-      <ListContainer emptyState={rows.length === 0 ? <EmptyState icon={Mail} title="Nenhum e-mail registrado para este espaço" /> : undefined} className="mt-2">
-        <EmailRows rows={rows} />
-      </ListContainer>
+      <div className="mt-2">
+        <EmailRows rows={rows} emptyState={<EmptyState icon={Mail} title="Nenhum e-mail registrado para este espaço" />} />
+      </div>
       <Pager page={shown} hasNext={info.hasNext} totalPages={info.totalPages} href={href} />
     </section>
   );
