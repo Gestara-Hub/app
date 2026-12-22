@@ -61,6 +61,8 @@ export interface SpaceRow {
   ownerEmailDisposable: boolean;
   /** Sinais de abuso (22/12/2026): vazio = nada suspeito. */
   suspectReasons: string[];
+  /** Bloqueado por abuso pela equipe (nao so inativo). */
+  abuseBlocked: boolean;
 }
 
 type DbRow = {
@@ -103,6 +105,7 @@ const toSpace = (r: DbRow): SpaceRow => ({
   errors24h: r.errors_24h,
   ownerEmailDisposable: isDisposableEmail(r.owner_email),
   suspectReasons: suspectReasons(r),
+  abuseBlocked: r.abuse_blocked,
 });
 
 /**
