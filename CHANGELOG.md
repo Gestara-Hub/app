@@ -2,6 +2,22 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.21-4 (2026-12-21)
+
+Desde v2026.12.21-3.
+
+### Correções
+
+- anexos: arquivo do servidor exporta só funções assíncronas (build de produção)
+
+## 2026.12.21-4 (2026-12-21)
+
+Desde v2026.12.21-3.
+
+### Correções
+
+- anexos: arquivo do servidor exporta só funções assíncronas (build de produção)
+
 ## 2026.12.21-3 (2026-12-21)
 
 Desde v2026.12.21-2.
