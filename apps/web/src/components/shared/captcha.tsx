@@ -65,6 +65,8 @@ export function useCaptcha(action: string) {
         sitekey: SITE_KEY,
         action,
         appearance: "interaction-only",
+        // Ocupa a largura do formulario, alinhado aos campos (minimo 300px).
+        size: "flexible",
         language: "pt-br",
         callback: (value: string) => {
           token.current = value;
@@ -98,6 +100,6 @@ export function useCaptcha(action: string) {
     return value;
   }, []);
 
-  const widget = SITE_KEY ? <div ref={containerRef} className="flex justify-center empty:hidden" /> : null;
+  const widget = SITE_KEY ? <div ref={containerRef} className="w-full empty:hidden [&_iframe]:w-full" /> : null;
   return { widget, takeToken };
 }
