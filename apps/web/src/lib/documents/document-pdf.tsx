@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   brandBar: { flexDirection: "row", height: 4, marginHorizontal: -36, marginBottom: 22 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 16 },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
-  logo: { height: 34, maxWidth: 120, objectFit: "contain" },
+  logo: { height: 34, maxWidth: 62, objectFit: "contain" },
   organization: { fontFamily: "Helvetica-Bold", fontSize: 13 },
   details: { fontSize: 8, color: COLOR.muted, marginTop: 2 },
   meta: { alignItems: "flex-end", gap: 2, flexShrink: 0, maxWidth: 220 },
