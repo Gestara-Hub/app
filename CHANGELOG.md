@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.23-2 (2026-12-23)
+
+Desde v2026.12.23.
+
+### Correções
+
+- documentos: logo do GestaraHub menor no cabeçalho dos relatórios
+
 ## 2026.12.23 (2026-12-23)
 
 Desde v2026.12.21-5.
