@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.23 (2026-12-23)
+
+Desde v2026.12.21-5.
+
+### Correções
+
+- marca: logo nova nos relatórios e no painel, faixa com as cinco cores
+
 ## 2026.12.21-5 (2026-12-21)
 
 Desde v2026.12.21-4.
