@@ -175,9 +175,11 @@ export function DocumentPreview({ model, className }: { model: DocumentModel; cl
       )}
     >
       <div className="flex h-1" aria-hidden>
-        <span className="flex-1 bg-[#f38020]" />
-        <span className="flex-1 bg-[#25b4b8]" />
-        <span className="flex-1 bg-[#8a1b9e]" />
+        <span className="flex-1 bg-[#FB8402]" />
+        <span className="flex-1 bg-[#13A8BC]" />
+        <span className="flex-1 bg-[#D80176]" />
+        <span className="flex-1 bg-[#02B28E]" />
+        <span className="flex-1 bg-[#720DA7]" />
       </div>
       <div className="space-y-6 p-4 sm:p-8">
         <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">

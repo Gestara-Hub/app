@@ -41,7 +41,7 @@ const TONE_PALETTE: Record<OpsAlertTone, { strip: string; bg: string; border: st
 const FONT_STACK =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO_STACK = "'SFMono-Regular',Menlo,Consolas,monospace";
-const BRAND_GRADIENT = "linear-gradient(90deg,#f38020 0%,#25b4b8 50%,#8a1b9e 100%)";
+const BRAND_GRADIENT = "linear-gradient(90deg,#FB8402 0%,#13A8BC 25%,#D80176 50%,#02B28E 75%,#720DA7 100%)";
 
 export function escapeEmailHtml(value: string): string {
   return value
@@ -644,7 +644,7 @@ export function renderTeamMessageEmail({
           <!-- Assinatura -->
           <tr>
             <td style="padding:0 36px 28px 36px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" style="border-left:3px solid #25b4b8;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="border-left:3px solid #13A8BC;">
                 <tr>
                   <td style="padding:2px 0 2px 14px;">
                     <p style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">${safeSender}</p>
