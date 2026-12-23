@@ -18,18 +18,18 @@ export type DocumentFormat = "pdf" | "csv";
 /** Formatos que o @react-pdf aceita na imagem. */
 const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/jpg"]);
 
-let fallbackLogo: DocumentLogo | null | undefined;
+let brandMark: DocumentLogo | null | undefined;
 
-/** Logo do GestaraHub (public/documents): reserva de todo documento. */
-async function gestaraHubLogo(): Promise<DocumentLogo | null> {
-  if (fallbackLogo !== undefined) return fallbackLogo;
+/** Simbolo do GestaraHub (public/documents), no rodape de todo documento. */
+export async function gestaraHubMark(): Promise<DocumentLogo | null> {
+  if (brandMark !== undefined) return brandMark;
   try {
-    const buffer = await readFile(path.join(process.cwd(), "public", "documents", "gestarahub-logo.png"));
-    fallbackLogo = { src: `data:image/png;base64,${buffer.toString("base64")}` };
+    const buffer = await readFile(path.join(process.cwd(), "public", "documents", "gestarahub-mark.png"));
+    brandMark = { src: `data:image/png;base64,${buffer.toString("base64")}` };
   } catch {
-    fallbackLogo = null;
+    brandMark = null;
   }
-  return fallbackLogo;
+  return brandMark;
 }
 
 /**
@@ -101,14 +101,13 @@ async function downloadSpaceImage(organizationId: string, fileId: string): Promi
   }
 }
 
-/** Logo dos documentos: a do espaco; sem ela, a do GestaraHub. */
-export async function loadDocumentLogo(organizationId?: string): Promise<DocumentLogo | null> {
-  return (organizationId ? await loadSpaceLogo(organizationId) : null) ?? gestaraHubLogo();
-}
-
+/**
+ * Cabecalho com a logo do espaco (sem ela, so o nome) e o simbolo do
+ * GestaraHub no rodape (23/12/2026: a marca saiu do cabecalho).
+ */
 export async function renderDocumentPdf(model: DocumentModel, organizationId?: string): Promise<Buffer> {
-  const logo = await loadDocumentLogo(organizationId);
-  return renderToBuffer(<DocumentPdf model={model} logo={logo} />);
+  const [logo, mark] = await Promise.all([organizationId ? loadSpaceLogo(organizationId) : null, gestaraHubMark()]);
+  return renderToBuffer(<DocumentPdf model={model} logo={logo} mark={mark} />);
 }
 
 /** PDF pronto (abre no navegador). */

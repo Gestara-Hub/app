@@ -13,7 +13,7 @@ import { minorConsentDocument, reportCardDocument } from "../student-documents";
 // DOCUMENTS_OUT=<pasta> grava os PDFs para conferir o layout a olho.
 
 const logo = {
-  src: `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public", "documents", "gestarahub-logo.png")).toString("base64")}`,
+  src: `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public", "documents", "gestarahub-mark.png")).toString("base64")}`,
 };
 const ISSUED = "2026-10-23T10:30:00.000Z";
 

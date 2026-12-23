@@ -13,6 +13,7 @@ import {
 import { buildChurnRetention } from "./retentionReport";
 import { buildTrialConversion } from "./trialConversionReport";
 import { buildEventsSummary } from "./eventsReport";
+import { competenceLongLabel } from "@/lib/documents/format";
 import { dateInSpace } from "@gestarahub/core/date";
 
 export const reportsServiceImpl = {
@@ -32,8 +33,8 @@ export const reportsServiceImpl = {
       }
       // Mes local (toISOString daria o mes seguinte depois das 21h no Brasil).
       const competence = filter.competence || dateInSpace().slice(0, 7);
-      const [year, month] = competence.split("-");
-      const periodLabel = `Competência ${month}/${year}`;
+      // "Dezembro de 2026" (23/12/2026; antes "Competência 12/2026").
+      const periodLabel = competenceLongLabel(competence);
 
       const context = { competence, periodLabel, filter };
       switch (type) {

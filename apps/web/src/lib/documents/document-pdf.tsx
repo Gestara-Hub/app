@@ -10,7 +10,7 @@ import type {
   DocumentTextBlock,
   DocumentTone,
 } from "@gestarahub/contracts";
-import { displayCell } from "./format";
+import { displayCell, kpiTone, visibleColumns } from "./format";
 
 /**
  * Layout unico dos documentos em PDF (gerado no servidor com @react-pdf):
@@ -22,6 +22,8 @@ import { displayCell } from "./format";
 const COLOR = {
   text: "#18181b",
   muted: "#71717a",
+  /** Subtitulo do documento: entre o texto e o cinza da area do espaco. */
+  secondary: "#52525b",
   border: "#e4e4e7",
   soft: "#f4f4f5",
   softer: "#fafafa",
@@ -56,14 +58,16 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 16 },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
   logo: { height: 34, maxWidth: 62, objectFit: "contain" },
-  organization: { fontFamily: "Helvetica-Bold", fontSize: 13 },
-  details: { fontSize: 8, color: COLOR.muted, marginTop: 2 },
-  meta: { alignItems: "flex-end", gap: 2, flexShrink: 0, maxWidth: 220 },
-  metaLine: { fontSize: 8, color: COLOR.muted, textAlign: "right" },
-  metaValue: { color: COLOR.text },
-  divider: { height: 1, backgroundColor: COLOR.border, marginTop: 14, marginBottom: 14 },
-  title: { fontFamily: "Helvetica-Bold", fontSize: 16, lineHeight: 1.2 },
-  subtitle: { fontSize: 9, color: COLOR.muted, marginTop: 4, lineHeight: 1.3 },
+  // Timbrado (23/12/2026): o espaco e quem emite; o titulo do documento e o destaque.
+  organization: { fontFamily: "Helvetica-Bold", fontSize: 13.5, lineHeight: 1.2 },
+  details: { fontSize: 9, color: COLOR.muted, marginTop: 2 },
+  meta: { gap: 2, flexShrink: 0, maxWidth: 240 },
+  metaRow: { flexDirection: "row", fontSize: 8, lineHeight: 1.3 },
+  metaLabel: { width: 64, textAlign: "right", color: COLOR.muted, marginRight: 6 },
+  metaValue: { color: COLOR.text, maxWidth: 170 },
+  divider: { height: 1, backgroundColor: COLOR.border, marginTop: 12, marginBottom: 18 },
+  title: { fontFamily: "Helvetica-Bold", fontSize: 20, lineHeight: 1.2 },
+  subtitle: { fontSize: 9.5, color: COLOR.secondary, marginTop: 4, lineHeight: 1.3 },
   block: { marginTop: 16 },
   blockTitle: {
     fontFamily: "Helvetica-Bold",
@@ -121,9 +125,9 @@ const styles = StyleSheet.create({
   signatureLine: { alignSelf: "stretch", height: 1, backgroundColor: COLOR.text, marginBottom: 4 },
   signatureLabel: { fontSize: 8, color: COLOR.muted, textAlign: "center" },
   footnote: { fontSize: 7.5, color: COLOR.muted, marginTop: 18 },
+  footerMark: { width: 9, height: 9, marginRight: 4 },
   footer: {
     position: "absolute",
-    bottom: 22,
     left: 36,
     right: 36,
     flexDirection: "row",
@@ -136,7 +140,7 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Logo como data URI (PNG ou JPG); sem logo, o cabecalho fica so com o nome. */
+/** Imagem como data URI (PNG ou JPG); sem logo do espaco, o cabecalho fica so com o nome. */
 export interface DocumentLogo {
   src: string;
 }
@@ -157,7 +161,7 @@ function KpisBlock({ block }: { block: DocumentKpisBlock }) {
       {block.items.slice(0, 4).map((kpi) => (
         <View key={kpi.label} style={styles.kpi}>
           <Text style={styles.kpiLabel}>{kpi.label}</Text>
-          <Text style={[styles.kpiValue, { color: TONE_COLOR[kpi.tone ?? "default"] }]}>
+          <Text style={[styles.kpiValue, { color: TONE_COLOR[kpiTone(kpi)] }]}>
             {displayCell(kpi.value, kpi.format)}
           </Text>
           {kpi.sub ? <Text style={styles.kpiSub}>{kpi.sub}</Text> : null}
@@ -196,11 +200,12 @@ function FieldsBlock({ block }: { block: DocumentFieldsBlock }) {
 
 /**
  * Tabela que quebra de pagina sem deixar pedacos soltos (08/12/2026): o titulo
- * e o cabecalho nunca ficam sozinhos no fim da pagina (vao com a primeira
- * linha), e o total nunca abre a pagina sozinho (vai com a ultima linha). As
- * linhas do meio quebram uma a uma, como antes.
+ * nao fica sozinho no fim da pagina, o cabecalho repete no topo de cada pagina
+ * (23/12/2026) e o total nunca abre a pagina sozinho (vai com a ultima linha).
+ * As linhas quebram uma a uma.
  */
-function TableBlock({ block }: { block: DocumentTableBlock }) {
+function TableBlock({ block: original }: { block: DocumentTableBlock }) {
+  const block = { ...original, columns: visibleColumns(original) };
   const lastIndex = block.rows.length - 1;
   const signing = block.columns.some((column) => column.key === "signature");
   const hasTotals = Boolean(block.totals) && block.rows.length > 0;
@@ -294,6 +299,8 @@ function TableBlock({ block }: { block: DocumentTableBlock }) {
   // Cada peca leva a sua parte da borda da tabela, sem caixa por fora: uma
   // caixa dentro da peca que nao se parte confundia a quebra do react-pdf
   // (linhas sobrepostas e a tabela sumindo, 08/12/2026).
+  // Cabecalho `fixed` (23/12/2026): repete no topo de cada pagina da tabela.
+  // O titulo pede espaco para o cabecalho e a 1a linha (nao fica sozinho).
   const sides = [styles.tableSides];
   return (
     <View>
@@ -301,19 +308,23 @@ function TableBlock({ block }: { block: DocumentTableBlock }) {
           o react-pdf 4.9 nao a levava para a pagina seguinte e sobrepunha as
           linhas no rodape (08/12/2026). */}
       <View />
-      <View wrap={false}>
+      {/* Pede espaco para o cabecalho e a 1a linha (sem titulo, vazio, so para isso). */}
+      <View wrap={false} minPresenceAhead={60}>
         {title}
-        {head([...sides, styles.tableTop])}
-        {rowView(0, sides)}
       </View>
-      {block.rows.slice(1, lastIndex).map((_, offset) => (
-        <View key={offset + 1} wrap={false}>
-          {rowView(offset + 1, sides)}
+      <View>
+        <View fixed>
+          {head([...sides, styles.tableTop])}
         </View>
-      ))}
-      <View wrap={false}>
-        {rowView(lastIndex, hasTotals ? sides : [...sides, styles.tableBottom])}
-        {totals([...sides, styles.tableBottom])}
+        {block.rows.slice(0, lastIndex).map((_, index) => (
+          <View key={index} wrap={false}>
+            {rowView(index, sides)}
+          </View>
+        ))}
+        <View wrap={false}>
+          {rowView(lastIndex, hasTotals ? sides : [...sides, styles.tableBottom])}
+          {totals([...sides, styles.tableBottom])}
+        </View>
       </View>
     </View>
   );
@@ -356,7 +367,20 @@ function Block({ block }: { block: DocumentBlock }) {
   }
 }
 
-export function DocumentPdf({ model, logo }: { model: DocumentModel; logo?: DocumentLogo | null }) {
+/**
+ * Rodape a 22 pt do fim da folha, medido do topo: com `bottom` o @react-pdf
+ * 4.9 descarta o rodape fixo quando a pagina tem lineHeight (23/12/2026).
+ * A4: 841,89 x 595,28 pt; 17 pt e a altura do rodape (borda, folga e texto).
+ */
+function footerTop(landscape?: boolean): number {
+  return (landscape ? 595.28 : 841.89) - 22 - 17;
+}
+
+/**
+ * `logo`: so a do espaco, no cabecalho. `mark`: o simbolo do GestaraHub, pequeno
+ * no rodape de toda pagina (23/12/2026: a marca saiu do cabecalho).
+ */
+export function DocumentPdf({ model, logo, mark }: { model: DocumentModel; logo?: DocumentLogo | null; mark?: DocumentLogo | null }) {
   return (
     <Document title={model.title} author={model.header.organizationName} creator="GestaraHub" producer="GestaraHub">
       <Page size="A4" orientation={model.landscape ? "landscape" : "portrait"} style={styles.page}>
@@ -379,9 +403,10 @@ export function DocumentPdf({ model, logo }: { model: DocumentModel; logo?: Docu
           </View>
           <View style={styles.meta}>
             {model.meta.map((meta) => (
-              <Text key={meta.label} style={styles.metaLine}>
-                {meta.label}: <Text style={styles.metaValue}>{meta.value}</Text>
-              </Text>
+              <View key={meta.label} style={styles.metaRow}>
+                <Text style={styles.metaLabel}>{meta.label}</Text>
+                <Text style={styles.metaValue}>{meta.value}</Text>
+              </View>
             ))}
           </View>
         </View>
@@ -399,8 +424,13 @@ export function DocumentPdf({ model, logo }: { model: DocumentModel; logo?: Docu
 
         {model.footnote ? <Text style={styles.footnote}>{model.footnote}</Text> : null}
 
-        <View style={styles.footer} fixed>
-          <Text>Emitido pelo GestaraHub</Text>
+        <View style={[styles.footer, { top: footerTop(model.landscape) }]} fixed>
+          {/* Imagem direto no rodape: dentro de outro View o @react-pdf 4.9 some com o texto. */}
+          {mark ? (
+            // eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf nao tem alt.
+            <Image style={styles.footerMark} src={mark.src} />
+          ) : null}
+          <Text style={{ flexGrow: 1 }}>Emitido pelo GestaraHub</Text>
           <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>
       </Page>

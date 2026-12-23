@@ -5,7 +5,10 @@ import type {
   DocumentTableBlock,
   DocumentTone,
 } from "@gestarahub/contracts";
-import { displayCell } from "@/lib/documents/format";
+import Image from "next/image";
+import markImage from "@/assets/mark-light.svg";
+import { displayCell, kpiTone, visibleColumns } from "@/lib/documents/format";
+import { DocumentSpaceLogo } from "./document-space-logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +32,8 @@ function alignClass(column: DocumentColumn): string {
   return align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
 }
 
-function TablePreview({ block }: { block: DocumentTableBlock }) {
+function TablePreview({ block: original }: { block: DocumentTableBlock }) {
+  const block = { ...original, columns: visibleColumns(original) };
   return (
     <div className="space-y-2">
       {block.title ? <BlockTitle>{block.title}</BlockTitle> : null}
@@ -111,7 +115,7 @@ function BlockPreview({ block }: { block: DocumentBlock }) {
           {block.items.slice(0, 4).map((kpi) => (
             <div key={kpi.label} className="rounded-lg border border-border p-3">
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
-              <p className={cn("mt-1 text-lg font-bold break-words", TONE_CLASS[kpi.tone ?? "default"])}>
+              <p className={cn("mt-1 text-lg font-bold break-words", TONE_CLASS[kpiTone(kpi)])}>
                 {displayCell(kpi.value, kpi.format)}
               </p>
               {kpi.sub ? <p className="mt-0.5 text-[11px] text-muted-foreground">{kpi.sub}</p> : null}
@@ -182,33 +186,30 @@ export function DocumentPreview({ model, className }: { model: DocumentModel; cl
         <span className="flex-1 bg-[#720DA7]" />
       </div>
       <div className="space-y-6 p-4 sm:p-8">
-        <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+        {/* Timbrado (23/12/2026), como no PDF: o espaco e quem emite; o titulo do documento e o destaque. */}
+        <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            {/* Tema escuro: a do GestaraHub com letras brancas (a do espaco vem igual nas duas). */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo dinamica do espaco */}
-            <img src="/api/documents/logo" alt="" className="h-10 w-auto max-w-[72px] object-contain object-left dark:hidden" />
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo dinamica do espaco */}
-            <img src="/api/documents/logo?theme=dark" alt="" loading="lazy" className="hidden h-10 w-auto max-w-[72px] object-contain object-left dark:block" />
+            <DocumentSpaceLogo />
             <div className="min-w-0">
-              <p className="text-lg font-extrabold tracking-tight break-words">{model.header.organizationName}</p>
+              <p className="text-base font-bold tracking-tight break-words sm:text-lg">{model.header.organizationName}</p>
               {model.header.details ? (
-                <p className="text-xs text-muted-foreground break-words">{model.header.details}</p>
+                <p className="text-xs text-muted-foreground break-words sm:text-sm">{model.header.details}</p>
               ) : null}
             </div>
           </div>
-          <dl className="shrink-0 space-y-0.5 text-xs text-muted-foreground sm:text-right">
+          <dl className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs sm:max-w-72">
             {model.meta.map((meta) => (
-              <div key={meta.label}>
-                <dt className="inline">{meta.label}: </dt>
-                <dd className="inline text-foreground">{meta.value}</dd>
+              <div key={meta.label} className="contents">
+                <dt className="text-muted-foreground sm:text-right">{meta.label}</dt>
+                <dd className="min-w-0 break-words text-foreground">{meta.value}</dd>
               </div>
             ))}
           </dl>
         </header>
 
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{model.title}</h2>
-          {model.subtitle ? <p className="mt-0.5 text-sm text-muted-foreground">{model.subtitle}</p> : null}
+          <h2 className="text-2xl font-bold tracking-tight">{model.title}</h2>
+          {model.subtitle ? <p className="mt-1 text-sm text-foreground/70">{model.subtitle}</p> : null}
         </div>
 
         {model.blocks.map((block, index) => (
@@ -216,6 +217,12 @@ export function DocumentPreview({ model, className }: { model: DocumentModel; cl
         ))}
 
         {model.footnote ? <p className="text-xs text-muted-foreground">{model.footnote}</p> : null}
+
+        {/* Rodape como no PDF: a marca do GestaraHub pequena (23/12/2026). */}
+        <footer className="flex items-center gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
+          <Image src={markImage} alt="" width={12} height={12} className="size-3 shrink-0" />
+          Emitido pelo GestaraHub
+        </footer>
       </div>
     </article>
   );

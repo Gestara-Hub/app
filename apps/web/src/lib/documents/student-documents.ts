@@ -134,7 +134,7 @@ export function reportCardDocument(input: ReportCardInput): DocumentModel {
         { key: "date", label: "Data", format: "date", width: 0.9 },
         { key: "name", label: "Avaliação", width: 1.9 },
         { key: "className", label: "Turma", width: 1.5 },
-        { key: "level", label: input.levelLabel, width: 1.1 },
+        { key: "level", label: input.levelLabel, width: 1.1, hideWhenEmpty: true },
         { key: "weight", label: modality.weightLabel ?? "Peso", width: 0.6 },
         { key: "grade", label: "Nota", align: "right", width: 0.8 },
       ],

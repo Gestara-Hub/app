@@ -28,6 +28,11 @@ export interface DocumentColumn {
   align?: "left" | "center" | "right";
   /** Peso da largura (padrao 1); a coluna de assinatura costuma ter 2. */
   width?: number;
+  /**
+   * Some no PDF e na previa quando nenhuma linha tem valor (ex.: "Faixa" numa
+   * turma sem trilha). O CSV mantem a coluna.
+   */
+  hideWhenEmpty?: boolean;
 }
 
 export interface DocumentTableRow {
