@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.23-3 (2026-12-23)
+
+Desde v2026.12.23-2.
+
+### Correções
+
+- documentos: logo de letras brancas na prévia do tema escuro
+
 ## 2026.12.23-2 (2026-12-23)
 
 Desde v2026.12.23.
