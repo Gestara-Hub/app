@@ -184,8 +184,11 @@ export function DocumentPreview({ model, className }: { model: DocumentModel; cl
       <div className="space-y-6 p-4 sm:p-8">
         <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
+            {/* Tema escuro: a do GestaraHub com letras brancas (a do espaco vem igual nas duas). */}
             {/* eslint-disable-next-line @next/next/no-img-element -- logo dinamica do espaco */}
-            <img src="/api/documents/logo" alt="" className="h-10 w-auto max-w-[72px] object-contain object-left" />
+            <img src="/api/documents/logo" alt="" className="h-10 w-auto max-w-[72px] object-contain object-left dark:hidden" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo dinamica do espaco */}
+            <img src="/api/documents/logo?theme=dark" alt="" loading="lazy" className="hidden h-10 w-auto max-w-[72px] object-contain object-left dark:block" />
             <div className="min-w-0">
               <p className="text-lg font-extrabold tracking-tight break-words">{model.header.organizationName}</p>
               {model.header.details ? (
