@@ -274,7 +274,7 @@ test.describe("relatórios operacionais", () => {
   test("extrato de um mês sem cobranças", async ({ page }) => {
     await seedReports(page);
     await openReport(page, "billing_statement", "2026-11");
-    await expect(main(page)).toContainText("Competência 11/2026");
+    await expect(main(page)).toContainText("Novembro de 2026");
     await expect(main(page)).toContainText("Nenhuma cobrança registrada nesta competência.");
   });
 
@@ -325,7 +325,7 @@ test.describe("relatórios operacionais", () => {
     await page.getByRole("button", { name: "Próximo mês" }).click();
     await page.getByRole("button", { name: "Próximo mês" }).click();
     await expect(main(page)).toContainText("Aniversariantes de novembro");
-    await expect(main(page)).toContainText("Competência 11/2026");
+    await expect(main(page)).toContainText("Novembro de 2026");
   });
 });
 
@@ -371,7 +371,7 @@ test.describe("relatórios Pro", () => {
     await expect(jj).toContainText("66,7%");
     await expect(sheet.getByRole("columnheader", { name: "Turma" })).toBeVisible();
     const csv = await exportCsv(page);
-    expect(csv.text).toContain('"Período";"Competência 09/2026"');
+    expect(csv.text).toContain('"Período";"Setembro de 2026"');
     expect(csv.text).toContain('"Saíram";"1"');
   });
 

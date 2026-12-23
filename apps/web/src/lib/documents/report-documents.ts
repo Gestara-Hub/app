@@ -7,6 +7,7 @@ import type {
   TrialConversionReportData,
   DocumentModel,
   DocumentTableBlock,
+  DocumentBlock,
   DocumentTone,
   DREStatementReportData,
   GeneratedReportData,
@@ -54,6 +55,8 @@ export function reportBase(
   header: ReportHeaderInfo,
   title: string,
   fileKey: string,
+  /** Rotulo do periodo quando "Período" nao diz o que e (ex.: "Cadastrados até"). */
+  periodMetaLabel = "Período",
 ): Pick<DocumentModel, "header" | "meta" | "title" | "fileName"> {
   return {
     title,
@@ -63,7 +66,7 @@ export function reportBase(
       details: [header.unitName, header.organizationSegment].filter(Boolean).join(" · "),
     },
     meta: [
-      { label: "Período", value: header.periodLabel },
+      { label: periodMetaLabel, value: header.periodLabel },
       { label: "Emitido em", value: documentDateTime(header.generatedAt) },
       { label: "Responsável", value: header.generatedBy },
     ],
@@ -78,7 +81,8 @@ const ROSTER_STATUS: Record<StudentRosterReportData["rows"][number]["status"], {
 
 function studentsRoster(data: StudentRosterReportData, competence: string, ctx: ReportDocumentContext): DocumentModel {
   return {
-    ...reportBase(data.header, "Relação de alunos", `${REPORT_FILE_SLUG.students_roster}-${competence}`),
+    // Foto de hoje dos cadastrados ate o mes, nao um periodo (23/12/2026).
+    ...reportBase(data.header, "Relação de alunos", `${REPORT_FILE_SLUG.students_roster}-${competence}`, "Cadastrados até"),
     subtitle: "Plano, vencimento, situação e trilha de cada aluno.",
     blocks: [
       {
@@ -98,7 +102,7 @@ function studentsRoster(data: StudentRosterReportData, competence: string, ctx: 
           { key: "plan", label: "Plano", width: 1.6 },
           { key: "dueDay", label: "Vencimento", width: 1.1 },
           { key: "status", label: "Situação" },
-          { key: "level", label: ctx.levelLabel, width: 1.2 },
+          { key: "level", label: ctx.levelLabel, width: 1.2, hideWhenEmpty: true },
           { key: "enrolledAt", label: "Cadastro", format: "date" },
         ],
         rows: data.rows.map((r) => ({
@@ -108,7 +112,7 @@ function studentsRoster(data: StudentRosterReportData, competence: string, ctx: 
             plan: r.planName,
             dueDay: `Dia ${r.dueDay}`,
             status: ROSTER_STATUS[r.status].label,
-            level: r.belt,
+            level: present(r.belt),
             enrolledAt: r.enrolledAt,
           },
           tones: { status: ROSTER_STATUS[r.status].tone },
@@ -137,6 +141,18 @@ const ATTENDANCE_STATUS: Record<AttendanceReportData["rows"][number]["status"], 
 
 function attendanceSheet(data: AttendanceReportData, competence: string, ctx: ReportDocumentContext): DocumentModel {
   const level = ctx.levelLabelForModality?.(data.modalityName) ?? ctx.levelLabel;
+  // Ninguem marcado (23/12/2026): folha para imprimir e marcar a mao, sem os
+  // indicadores zerados e com a coluna "Presença" em branco.
+  const blank = data.rows.length > 0 && data.rows.every((r) => r.status === "unmarked");
+  const kpis: DocumentBlock = {
+    type: "kpis",
+    items: [
+      { label: "Presentes", value: data.totalPresent, format: "integer", tone: "positive" },
+      { label: "Faltas", value: data.totalAbsent, format: "integer", tone: data.totalAbsent > 0 ? "negative" : "default" },
+      { label: "Justificadas", value: data.totalJustified, format: "integer" },
+      { label: "Sem marcação", value: data.totalUnmarked, format: "integer", tone: "muted" },
+    ],
+  };
   return {
     ...reportBase(data.header, "Lista de presença", `${REPORT_FILE_SLUG.attendance_sheet}-${data.sessionId ? data.sessionDate : competence}`),
     subtitle: [
@@ -148,26 +164,18 @@ function attendanceSheet(data: AttendanceReportData, competence: string, ctx: Re
       .filter(Boolean)
       .join(" · "),
     blocks: [
-      {
-        type: "kpis",
-        items: [
-          { label: "Presentes", value: data.totalPresent, format: "integer", tone: "positive" },
-          { label: "Faltas", value: data.totalAbsent, format: "integer", tone: data.totalAbsent > 0 ? "negative" : "default" },
-          { label: "Justificadas", value: data.totalJustified, format: "integer" },
-          { label: "Sem marcação", value: data.totalUnmarked, format: "integer", tone: "muted" },
-        ],
-      },
+      ...(blank ? [] : [kpis]),
       {
         type: "table",
         numbered: true,
         columns: [
           { key: "name", label: "Aluno", width: 2.2 },
-          { key: "level", label: level, width: 1.2 },
+          { key: "level", label: level, width: 1.2, hideWhenEmpty: true },
           { key: "status", label: "Presença", align: "center", width: 1.1 },
           { key: "signature", label: "Assinatura", width: 2 },
         ],
         rows: data.rows.map((r) => ({
-          cells: { name: r.studentName, level: r.belt, status: ATTENDANCE_STATUS[r.status].label },
+          cells: { name: r.studentName, level: present(r.belt), status: blank ? " " : ATTENDANCE_STATUS[r.status].label },
           tones: { status: ATTENDANCE_STATUS[r.status].tone },
         })),
         emptyText: data.sessionId ? "Nenhum aluno nesta aula." : "Nenhuma aula desta turma neste mês.",

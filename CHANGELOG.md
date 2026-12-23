@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.23-4 (2026-12-23)
+
+Desde v2026.12.23-3.
+
+### Novo
+
+- documentos: cabeçalho timbrado, marca no rodapé e relatórios mais legíveis
+
 ## 2026.12.23-3 (2026-12-23)
 
 Desde v2026.12.23-2.

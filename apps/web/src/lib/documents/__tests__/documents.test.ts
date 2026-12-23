@@ -108,7 +108,7 @@ const others: GeneratedReportData[] = [
 ];
 
 const logo = {
-  src: `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public", "documents", "gestarahub-logo.png")).toString("base64")}`,
+  src: `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public", "documents", "gestarahub-mark.png")).toString("base64")}`,
 };
 
 async function pdf(model: ReturnType<typeof reportToDocument>, name: string) {

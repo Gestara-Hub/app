@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.23-4",
+    date: "2026-12-23",
+    items: [
+      { text: "Relatórios com cabeçalho mais limpo e o nome do espaço em destaque." },
+      { text: "Tabelas longas repetem os títulos das colunas em cada página." },
+      { text: "Lista de presença sem marcações sai em branco, pronta para marcar à mão." },
+    ],
+  },
+  {
     version: "2026.12.23",
     date: "2026-12-23",
     items: [{ text: "Relatórios em PDF com a logo nova do GestaraHub." }],

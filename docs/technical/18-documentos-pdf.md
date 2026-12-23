@@ -9,7 +9,15 @@ Todo documento que o espaço baixa ou imprime usa **um layout só**, montado a p
 - **Tela:** prévia em HTML (`components/shared/document-preview.tsx`), no mesmo desenho do PDF.
 - **PDF:** gerado no servidor com `@react-pdf/renderer` (`lib/documents/document-pdf.tsx`), em rotas `app/api/documents/*`. O botão é **Baixar PDF** e abre em outra aba.
 - **CSV:** gerado do mesmo modelo (`lib/documents/csv.ts`), no formato do Excel em pt-BR (BOM, `;`, "250,00").
-- **Logo:** a do espaço (a do modelo de certificado) quando existe; sem ela, a do GestaraHub (`public/documents/gestarahub-logo.png`). O certificado só usa a do espaço, como na tela.
+- **Logo:** no cabeçalho, só a do espaço (a do modelo de certificado); sem ela, o cabeçalho fica com o nome. A marca do GestaraHub vai pequena no rodapé de toda página, ao lado de "Emitido pelo GestaraHub" (`public/documents/gestarahub-mark.png`; na prévia, `assets/mark-light.svg`). Decisão de 23/12/2026: a logo larga com texto disputava com o nome do espaço. O certificado só usa a do espaço, como na tela.
+- **Rodapé fixo:** posicionado com `top` calculado pela altura da folha, não com `bottom`. Com `bottom`, o @react-pdf 4.9 descarta o rodapé quando a página tem `lineHeight` (o "Emitido pelo GestaraHub · Página X de Y" não saía em nenhum PDF até 23/12/2026).
+- **Cabeçalho timbrado (23/12/2026):** o espaço (nome e área) em tamanho médio, como quem emite; o período, a emissão e o responsável numa grade à direita (rótulo e valor alinhados); o título do documento é o destaque. Mesmo arranjo na prévia na tela.
+- **Tabela longa:** o cabeçalho das colunas repete no topo de cada página (`fixed`); o título da tabela pede espaço para o cabeçalho e a primeira linha (`minPresenceAhead`) e o total vai com a última linha. Testado com a tabela começando em toda altura da página (sem cabeçalho sozinho, linhas em ordem).
+- **Coluna sem dado:** a coluna marcada `hideWhenEmpty` (a da trilha, "Faixa"/"Nível") some no PDF e na prévia quando nenhuma linha tem valor; o CSV mantém. Regra em `visibleColumns` (`lib/documents/format.ts`).
+- **Indicador zerado:** sem verde nem vermelho (`kpiTone`): a cor só destaca quando há algo.
+- **Lista de presença em branco:** com ninguém marcado na aula, sai sem os indicadores e com a coluna "Presença" vazia, para marcar à mão.
+- **Período:** "Dezembro de 2026" (antes "Competência 12/2026"); na lista de presença de uma aula, "Aula de 21/12/2026"; na relação de alunos o rótulo é "Cadastrados até".
+- **Limite conhecido:** um bloco que não se parte (texto, campos) maior que uma página trava o @react-pdf 4.9. Nenhum documento de hoje chega perto; um texto longo novo precisa poder quebrar.
 - **Horário:** datas e horas sempre no horário do Brasil (`America/Sao_Paulo`), também no servidor.
 - **Conta de demonstração** (sem banco): a prévia é a mesma, o PDF sai pela impressão do navegador e o CSV é montado no navegador. Os botões de documentos que só existem no servidor (recibo, declaração, termo, boletim, demonstrativo, extrato) não aparecem.
 

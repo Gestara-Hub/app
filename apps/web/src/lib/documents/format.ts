@@ -1,4 +1,11 @@
-import type { DocumentCellFormat, DocumentCellValue } from "@gestarahub/contracts";
+import type {
+  DocumentCellFormat,
+  DocumentCellValue,
+  DocumentColumn,
+  DocumentKpi,
+  DocumentTableBlock,
+  DocumentTone,
+} from "@gestarahub/contracts";
 import { formatCents, formatPhone } from "@gestarahub/core/format";
 import { currentSpaceTimeZone } from "@gestarahub/core/date";
 
@@ -97,4 +104,24 @@ export function csvCell(value: DocumentCellValue, format: DocumentCellFormat = "
 export function unitHeaderLine(unit: { name?: string; phone?: string } | null | undefined): string | undefined {
   const parts = [unit?.name, unit?.phone ? formatPhone(unit.phone) : undefined].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+/**
+ * Colunas que aparecem no PDF e na previa: a marcada `hideWhenEmpty` some
+ * quando nenhuma linha (nem o total) tem valor (23/12/2026).
+ */
+export function visibleColumns(block: Pick<DocumentTableBlock, "columns" | "rows" | "totals">): DocumentColumn[] {
+  return block.columns.filter(
+    (column) =>
+      !column.hideWhenEmpty ||
+      !isEmpty(block.totals?.[column.key]) ||
+      block.rows.some((row) => !isEmpty(row.cells[column.key])),
+  );
+}
+
+/** Indicador zerado sem verde nem vermelho: a cor so destaca quando ha algo (23/12/2026). */
+export function kpiTone(kpi: Pick<DocumentKpi, "value" | "tone">): DocumentTone {
+  const tone = kpi.tone ?? "default";
+  if ((tone === "positive" || tone === "negative") && typeof kpi.value === "number" && kpi.value === 0) return "muted";
+  return tone;
 }
