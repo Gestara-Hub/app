@@ -29,8 +29,8 @@ const COLOR = {
   negative: "#be123c",
 };
 
-/** Cores do logo: laranja, azul-piscina e roxo. */
-const BRAND = ["#f38020", "#25b4b8", "#8a1b9e"];
+/** Cores da marca (logo de 05/11/2026): laranja, azul, rosa, verde e roxo. */
+const BRAND = ["#FB8402", "#13A8BC", "#D80176", "#02B28E", "#720DA7"];
 
 const TONE_COLOR: Record<DocumentTone, string> = {
   default: COLOR.text,
