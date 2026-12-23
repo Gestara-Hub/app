@@ -185,7 +185,7 @@ export function DocumentPreview({ model, className }: { model: DocumentModel; cl
         <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo dinamica do espaco */}
-            <img src="/api/documents/logo" alt="" className="h-10 w-auto max-w-32 object-contain" />
+            <img src="/api/documents/logo" alt="" className="h-10 w-auto max-w-[72px] object-contain object-left" />
             <div className="min-w-0">
               <p className="text-lg font-extrabold tracking-tight break-words">{model.header.organizationName}</p>
               {model.header.details ? (
