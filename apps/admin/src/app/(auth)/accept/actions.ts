@@ -11,7 +11,15 @@ import { getEnv } from "@/lib/server/env";
 import { allow } from "@/lib/server/rate-limit";
 import { requestInfo } from "@/lib/server/request";
 import { createAuthClient } from "@/lib/server/supabase";
-import { SESSION_MAX_AGE_SECONDS, SESSION_STARTED_COOKIE, signSessionStart } from "@/lib/session-token";
+import {
+  SESSION_IDLE_SECONDS,
+  SESSION_MAX_AGE_SECONDS,
+  SESSION_SEEN_COOKIE,
+  SESSION_STARTED_COOKIE,
+  sessionCookieOptions,
+  signSessionSeen,
+  signSessionStart,
+} from "@/lib/session-token";
 
 const EXPIRED = "Este convite venceu ou já foi usado. Peça um novo convite a quem convidou você.";
 
@@ -58,12 +66,9 @@ export async function acceptInviteAction(_prev: FormState, formData: FormData): 
 
   await sql()`update platform.admins set status = 'active', updated_at = now() where id = ${row.id}`;
   await recordAudit({ admin: { id: row.id, name: row.name }, action: "admin.invite_accepted" });
-  (await cookies()).set(SESSION_STARTED_COOKIE, signSessionStart(getEnv().ADMIN_SESSION_SECRET, user.id, Date.now()), {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  });
+  const jar = await cookies();
+  const now = Date.now();
+  jar.set(SESSION_STARTED_COOKIE, signSessionStart(getEnv().ADMIN_SESSION_SECRET, user.id, now), sessionCookieOptions(SESSION_MAX_AGE_SECONDS));
+  jar.set(SESSION_SEEN_COOKIE, signSessionSeen(getEnv().ADMIN_SESSION_SECRET, user.id, now), sessionCookieOptions(SESSION_IDLE_SECONDS));
   redirect("/mfa");
 }

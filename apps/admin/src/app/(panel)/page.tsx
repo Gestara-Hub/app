@@ -94,7 +94,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> <span className="min-w-0 break-words">Verificação em duas etapas feita</span>
             </p>
             <p className="flex items-start gap-1.5">
-              <Timer className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0 break-words">Vale até {format(endsAt, "HH:mm", { locale: ptBR })} (8 horas)</span>
+              <Timer className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0 break-words">Sai após 12 horas sem uso e no máximo em {format(endsAt, "dd/MM 'às' HH:mm", { locale: ptBR })}</span>
             </p>
           </CardContent>
         </Card>

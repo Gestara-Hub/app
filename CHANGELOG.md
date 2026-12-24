@@ -2,6 +2,14 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.24 (2026-12-24)
+
+Desde v2026.12.23-4.
+
+### Novo
+
+- admin: sessão cai com 12 horas sem uso e no máximo em 7 dias
+
 ## 2026.12.23-4 (2026-12-23)
 
 Desde v2026.12.23-3.

@@ -2,14 +2,13 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getEnv } from "./env";
-import { SESSION_MAX_AGE_SECONDS } from "../session-token";
+import { AUTH_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "../session-token";
 
-/** Nome proprio dos cookies de login do painel (no local, o app dos clientes usa o mesmo host). */
-export const AUTH_COOKIE_NAME = "gestara-admin";
+export { AUTH_COOKIE_NAME };
 
 /**
  * Cliente do Supabase Auth para o painel (servidor). So autentica: os dados do
- * painel saem de `sql()`. Sessao de 8 horas, como o cookie de inicio.
+ * painel saem de `sql()`. Cookie dura o teto da sessao (7 dias); o tempo de verdade e do cookie de inicio.
  */
 export async function createAuthClient() {
   const cookieStore = await cookies();

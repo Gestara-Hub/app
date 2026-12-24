@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { jar, redirectedTo } from "@/test/next-mocks";
 import { authAdmin, ownerSql, panelSql, purgeAudit, TEST_PASSWORD, uniqueEmail } from "@/test/local";
 import { totpNow } from "@/test/totp";
-import { SESSION_STARTED_COOKIE, signSessionStart } from "@/lib/session-token";
+import { SESSION_SEEN_COOKIE, SESSION_STARTED_COOKIE, signSessionSeen, signSessionStart } from "@/lib/session-token";
 
 vi.mock("next/headers", async () => (await import("@/test/next-mocks")).headersMock());
 vi.mock("next/navigation", async () => (await import("@/test/next-mocks")).navigationMock());
@@ -152,7 +152,7 @@ describe("senha, segundo fator e painel aberto", () => {
     expect(await auditActions(email)).toContain("auth.logout");
   });
 
-  it("depois de 8 horas a sessão deixa de valer, mesmo com o código feito", async () => {
+  it("depois de 7 dias, ou 12 horas sem uso, a sessão deixa de valer, mesmo com o código feito", async () => {
     const { email, authUserId } = await createAdmin();
     await redirectedTo(() => signInAction({}, form({ email, password: TEST_PASSWORD })));
     const { createAuthClient } = await import("@/lib/server/supabase");
@@ -161,9 +161,22 @@ describe("senha, segundo fator e painel aberto", () => {
     await redirectedTo(() => verifyMfaAction({}, form({ factorId: enroll.data!.id, code: totpNow(enroll.data!.totp.secret) })));
     expect((await getAdminContext()).stage).toBe("ok");
 
-    // Volta o relógio do início da sessão para 9 horas atrás (cookie assinado de verdade).
-    jar.set(SESSION_STARTED_COOKIE, signSessionStart(process.env.ADMIN_SESSION_SECRET!, authUserId, Date.now() - 9 * 60 * 60 * 1000));
+    const secret = process.env.ADMIN_SESSION_SECRET!;
+    const hour = 60 * 60 * 1000;
+    // Entrou há 3 dias e usou há 1 hora: ainda vale.
+    jar.set(SESSION_STARTED_COOKIE, signSessionStart(secret, authUserId, Date.now() - 72 * hour));
+    jar.set(SESSION_SEEN_COOKIE, signSessionSeen(secret, authUserId, Date.now() - hour));
+    expect((await getAdminContext()).stage).toBe("ok");
+
+    // Último uso há 13 horas: cai por falta de uso (cookies assinados de verdade).
+    jar.set(SESSION_SEEN_COOKIE, signSessionSeen(secret, authUserId, Date.now() - 13 * hour));
+    expect(await getAdminContext()).toMatchObject({ stage: "anonymous", reason: "idle" });
+
+    // Entrou há 8 dias, mesmo usando agora: passou do teto.
+    jar.set(SESSION_STARTED_COOKIE, signSessionStart(secret, authUserId, Date.now() - 8 * 24 * hour));
+    jar.set(SESSION_SEEN_COOKIE, signSessionSeen(secret, authUserId, Date.now()));
     expect(await getAdminContext()).toMatchObject({ stage: "anonymous", reason: "expired" });
+    jar.delete(SESSION_SEEN_COOKIE);
 
     // E um cookie de tempo forjado (assinatura de outro segredo) também não vale.
     jar.set(SESSION_STARTED_COOKIE, signSessionStart("outro-segredo-qualquer-com-32-caracteres!!", authUserId, Date.now()));
