@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { can, isAdminRole, type AdminPermission, type AdminRole } from "../permissions";
-import { SESSION_STARTED_COOKIE, verifySessionStart } from "../session-token";
+import { SESSION_SEEN_COOKIE, SESSION_STARTED_COOKIE, verifySessionStart } from "../session-token";
 import { sql } from "./db";
 import { getEnv } from "./env";
 import { createAuthClient } from "./supabase";
@@ -19,7 +19,7 @@ export interface AdminRow {
 }
 
 export type AdminContext =
-  | { stage: "anonymous"; hasSession: boolean; reason?: "expired" | "invalid" | "not_admin" }
+  | { stage: "anonymous"; hasSession: boolean; reason?: "expired" | "idle" | "invalid" | "not_admin" }
   | { stage: "needs_mfa"; user: User; admin: AdminRow; startedAtMs: number }
   | { stage: "ok"; user: User; admin: AdminRow; startedAtMs: number };
 
@@ -52,14 +52,17 @@ export const getAdminContext = cache(async (): Promise<AdminContext> => {
     lastLoginAt: row.last_login_at,
   };
 
+  const jar = await cookies();
   const started = verifySessionStart(
     getEnv().ADMIN_SESSION_SECRET,
     user.id,
-    (await cookies()).get(SESSION_STARTED_COOKIE)?.value,
+    jar.get(SESSION_STARTED_COOKIE)?.value,
     Date.now(),
+    jar.get(SESSION_SEEN_COOKIE)?.value,
   );
   if (!started.ok) {
-    return { stage: "anonymous", hasSession: true, reason: started.reason === "expired" ? "expired" : "invalid" };
+    const reason = started.reason === "expired" || started.reason === "idle" ? started.reason : "invalid";
+    return { stage: "anonymous", hasSession: true, reason };
   }
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

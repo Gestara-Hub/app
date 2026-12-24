@@ -25,7 +25,7 @@ pnpm dev:admin          # http://localhost:3201
 2. **Senha errada:** mensagem "E-mail ou senha incorretos." Na sexta tentativa no mesmo minuto: "Muitas tentativas...".
 3. **Entrar:** e-mail e senha certos levam ao segundo fator.
 4. **Primeira vez:** aparece o QR. Escaneie com um aplicativo autenticador (Google Authenticator, 1Password...), digite o código e confirme. Entra no painel (se veio de `/audit`, volta para lá).
-5. **Início:** mostra seu papel, "Verificação em duas etapas feita", até que horas vale (8 horas) e "N espaços cadastrados" (prova a conexão com os dados).
+5. **Início:** mostra seu papel, "Verificação em duas etapas feita", que a sessão cai com 12 horas sem uso e o horário máximo (7 dias depois da entrada) e "N espaços cadastrados" (prova a conexão com os dados).
 6. **Auditoria:** deve ter "Configurou o aplicativo autenticador" e "Entrou no painel", com data, nome e origem (IP). Tente a senha errada de novo e veja "Tentativa de entrada com senha errada".
 7. **Equipe:** você aparece com o papel e o último acesso.
 8. **Sair** (menu do usuário) e entrar de novo: agora pede só o código do aplicativo.

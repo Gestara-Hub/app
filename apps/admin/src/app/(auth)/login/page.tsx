@@ -5,7 +5,8 @@ import { LoginForm } from "./login-form";
 export const metadata: Metadata = { title: "Entrar" };
 
 const REASONS: Record<string, string> = {
-  expired: "Sua sessão passou de 8 horas. Entre de novo.",
+  expired: "Sua sessão passou de 7 dias. Entre de novo.",
+  idle: "Sua sessão ficou 12 horas sem uso. Entre de novo.",
   invalid: "Sua sessão não é mais válida. Entre de novo.",
   not_admin: "Esta conta não tem acesso ao painel.",
 };
