@@ -22,3 +22,9 @@ export function ticketPageUrl(ticketCode: string): string {
   const base = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
   return `${base.replace(/\/+$/, "")}/p/i/${ticketCode}`;
 }
+
+/** Endereço público do cadastro do aluno pelo link (/p/a/<código>, doc product/34). */
+export function studentSignupPageUrl(code: string): string {
+  const base = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
+  return `${base.replace(/\/+$/, "")}/p/a/${code}`;
+}

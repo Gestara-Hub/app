@@ -407,6 +407,7 @@ const PRO_FEATURES = [
   "Retenção de alunos",
   "Certificado de conclusão em PDF",
   "Inscrição em evento por link, com ingresso",
+  "Cadastro do aluno pelo link",
   proPlatformFeeLabel(),
 ];
 

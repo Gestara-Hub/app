@@ -16,6 +16,7 @@ export type PaidFeature =
   | "reports_advanced" // Relatorios gerenciais avancados (DRE, churn, projecao)
   | "certificates" // Certificado de conclusao do curso (doc 20, fase D)
   | "event_signup" // Inscricao em evento por link e ingresso com QR code (doc product/29)
+  | "student_signup" // Cadastro do aluno pelo link, com os filhos (doc product/34)
   | "bi"; // Inteligencia e analytics preditivos (nivel Scale)
 
 /** Situacao da autorizacao de Pix Automatico no Asaas (oferta na assinatura com Pix). */

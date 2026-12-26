@@ -9,6 +9,7 @@ import type {
   ReminderEventTomorrow,
   ReminderHoliday,
   ReminderOpenRollCall,
+  ReminderSignupLinkStudent,
   ReminderSources,
   ReminderSummary,
   ReminderVisitor,
@@ -194,6 +195,7 @@ export const remindersService = {
         documents: expiringDocuments(),
         eventCertificates: eventCertificatesOf(today, actor?.profile),
         eventSignups: eventSignupsOf(today, actor?.profile),
+        signupLinkStudents: signupLinkStudentsOf(actor?.profile),
         holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),
@@ -383,6 +385,37 @@ function coursesEndingOf(today: string, teacherId: Id | undefined, visible: (id:
  * vaga aberta com gente na lista de espera (reserva que caiu, cancelamento).
  * Quem ve eventos e pode inscrever (o professor: so os dele).
  */
+/** Ultimos 8 digitos do WhatsApp: o mesmo numero com ou sem o 9 e o +55. */
+function phoneTail(phone: string | undefined): string {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  return digits.length >= 8 ? digits.slice(-8) : "";
+}
+
+/**
+ * Cadastros pelo link nas ultimas 48 h (doc product/34), para quem cadastra
+ * alunos. Outro aluno ativo com o mesmo WhatsApp (do aluno ou do responsavel)
+ * vira o aviso "Pode ser o mesmo que"; irmaos do mesmo envio nao contam.
+ */
+function signupLinkStudentsOf(profile: Parameters<typeof can>[0] | undefined): ReminderSignupLinkStudent[] {
+  if (profile && !can(profile, "clients:manage")) return [];
+  if (actorTeacherId() !== undefined) return [];
+  const since = Date.now() - 48 * 3_600_000;
+  const phonesOf = (c: (typeof store.clients)[number]) =>
+    [c.phone, ...(c.guardians ?? []).map((g) => g.phone)].map(phoneTail).filter(Boolean);
+  const fresh = store.clients
+    .filter((c) => c.status === "active" && c.signupSource === "link" && Date.parse(c.createdAt) >= since)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return fresh.map((c) => {
+    const mine = new Set(phonesOf(c));
+    const sameBatch = (other: (typeof store.clients)[number]) =>
+      other.signupSource === "link" && Math.abs(Date.parse(other.createdAt) - Date.parse(c.createdAt)) < 5 * 60_000;
+    const twin = store.clients.find(
+      (o) => o.id !== c.id && o.status === "active" && !sameBatch(o) && phonesOf(o).some((p) => mine.has(p)),
+    );
+    return { studentId: c.id, ...(twin ? { possibleDuplicateOf: twin.name } : {}) };
+  });
+}
+
 function eventSignupsOf(today: string, profile: Parameters<typeof can>[0] | undefined): ReminderEventSignups[] {
   if (profile && !(can(profile, "events:view") && can(profile, "enrollment:manage"))) return [];
   const teacherId = actorTeacherId();

@@ -829,6 +829,11 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "text",
         "nullable": true,
         "hasDefault": false
+      },
+      "signup_source": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },

@@ -263,6 +263,8 @@ export interface Client {
   whatsappConsentStatus?: WhatsAppConsentStatus;
   whatsappConsentAt?: DateTimeISO;
   whatsappConsentBy?: string;
+  /** Veio do cadastro pelo link (doc product/34): marca "Pelo link" e aviso no sino. So o servidor grava. */
+  signupSource?: "link";
   status: RecordStatus;
   createdAt: DateTimeISO;
   updatedAt: DateTimeISO;

@@ -77,6 +77,13 @@ export interface ReminderEventSignups {
   href: string;
 }
 
+/** Aluno cadastrado pelo link nas ultimas 48 h (doc product/34): completar turma e plano. */
+export interface ReminderSignupLinkStudent {
+  studentId: Id;
+  /** Outro aluno ativo com o mesmo WhatsApp (o aluno ou o responsavel): pode ser repetido. */
+  possibleDuplicateOf?: string;
+}
+
 export interface ReminderEventCertificates {
   eventId: Id;
   eventName: string;
@@ -148,6 +155,8 @@ export interface ReminderSources {
   eventCertificates: ReminderEventCertificates[];
   /** Inscricoes novas pelo link e vaga aberta com gente na espera (doc product/29, 12/11/2026). */
   eventSignups?: ReminderEventSignups[];
+  /** Cadastros novos pelo link (doc product/34, 26/12/2026). */
+  signupLinkStudents?: ReminderSignupLinkStudent[];
   /** Feriados chegando com aula marcada (so quem gerencia turmas). */
   holidays?: ReminderHoliday[];
   // --- Falar com alguem (09/11/2026, fase 3) ---

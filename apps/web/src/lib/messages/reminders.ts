@@ -46,6 +46,8 @@ export type ReminderGroupKey =
   | "event_certificates"
   | "event_spot_open"
   | "event_new_signups"
+  /** Cadastro novo pelo link (doc product/34): completar turma e plano. */
+  | "signup_link"
   /** Feriado nos proximos dias com aula marcada: fechar o espaco ou manter (19/12/2026). */
   | "holiday"
   /** Falar com alguem (09/11/2026, fase 3). */
@@ -79,6 +81,7 @@ export const GROUP_LEVEL: Record<ReminderGroupKey, ReminderLevel> = {
   event_certificates: "warning",
   event_spot_open: "warning",
   event_new_signups: "info",
+  signup_link: "warning",
   holiday: "warning",
   event_tomorrow: "info",
   visitor_follow_up: "warning",
@@ -549,6 +552,20 @@ export function buildReminders(
       )
       .filter(keep);
   const eventNewSignups = eventSignupItems("new_signups");
+  // Cadastro pelo link (doc product/34): a equipe completa turma e plano.
+  const signupLink = (src.signupLinkStudents ?? [])
+    .map(
+      (s): ReminderItem => ({
+        key: `signup_link:${s.studentId}`,
+        studentId: s.studentId,
+        studentName: studentName.get(s.studentId) ?? "",
+        trigger: "manual_broadcast",
+        values: {},
+        detail: s.possibleDuplicateOf ? `Pode ser o mesmo que ${s.possibleDuplicateOf}` : "Completar turma e plano",
+        href: `/clients/${s.studentId}`,
+      }),
+    )
+    .filter(keep);
   const eventSpotOpen = eventSignupItems("spot_open");
 
   // --- Falar com alguem: evento amanha, visitante, curso terminando ------------
@@ -661,6 +678,7 @@ export function buildReminders(
     group("event_certificates", "task", eventCertificates, (n) => plural(n, "evento com presentes sem certificado", "eventos com presentes sem certificado"), names),
     group("event_spot_open", "task", eventSpotOpen, (n) => plural(n, "evento com vaga aberta e lista de espera", "eventos com vaga aberta e lista de espera"), names),
     group("event_new_signups", "notice", eventNewSignups, (n) => plural(n, "evento com inscrição nova pelo link", "eventos com inscrição nova pelo link"), names),
+    group("signup_link", "notice", signupLink, (n) => plural(n, "cadastro novo pelo link", "cadastros novos pelo link"), names),
   ].filter((g): g is ReminderGroup => g !== null);
 }
 

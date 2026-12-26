@@ -70,6 +70,7 @@ import {
 import { useOverdueStudentIds, usePaginatedClients, useTrialStudents, useVisitorIds } from "../hooks/use-clients";
 import { TrialBadge } from "./trial-badge";
 import { VisitorBadge } from "./visitor-badge";
+import { SignupLinkBadge } from "./signup-link-badge";
 import { OverdueBadge } from "./overdue-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUserPreferences } from "@/features/preferences";
@@ -390,6 +391,7 @@ function ClientRow({
               {client.status !== "active" ? <RecordStatusBadge status={client.status} /> : null}
               <TrialBadge trial={trial} compact />
               <VisitorBadge visitor={visitor} />
+              <SignupLinkBadge client={client} />
               <OverdueBadge overdue={overdue} />
               <MinorConsentBadge client={client} compact />
               {isClasses ? (
@@ -557,6 +559,7 @@ function ClientCard({
                 {client.status !== "active" ? <RecordStatusBadge status={client.status} /> : null}
               <TrialBadge trial={trial} compact />
               <VisitorBadge visitor={visitor} />
+              <SignupLinkBadge client={client} />
               <OverdueBadge overdue={overdue} />
                 <MinorConsentBadge client={client} compact />
                 {isClasses ? (
