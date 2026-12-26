@@ -1,5 +1,6 @@
 # Modelo de negócio: Free vs Pro vs Scale
 
+> **26/12/2026 (foco no pequeno e médio):** o Scale (Expansão) e a multiunidade ficam congelados. O foco é o Grátis e o Pro para o pequeno e médio negócio. Detalhe e motivo na seção 8.
 > **Status:** Atualizado em 19/10/2026. Preços do Pro (R$ 79,90/mês e R$ 799/ano) e Scale (R$ 199/mês e R$ 1.990/ano) aprovados. Pagamento online liberado para todos (inclusive no Grátis) com taxas transacionais via Asaas (split nativo). Sem travas artificiais de alunos ou professores no Grátis.
 > **13/10/2026:** WhatsApp sempre com o número do próprio espaço; envio assistido no grátis e API oficial no Pro (seção 5). Pagamentos (assinatura, custo das mensagens e mensalidade online com split): levantamento em [19-levantamento-pagamentos.md](19-levantamento-pagamentos.md); integração real do WhatsApp: [../technical/07-integracao-whatsapp.md](../technical/07-integracao-whatsapp.md).
 > **19/10/2026 (Decisão de Preço e Gateway):** O Asaas foi o gateway escolhido para a infraestrutura de pagamentos (assinaturas da plataforma + subcontas dos espaços com split automático). O Plano Grátis não possui travas de alunos ou equipe, monetizando no split transacional das mensalidades. O Plano Pro entrega automação pura (WhatsApp oficial, DRE Gerencial, certificados e taxas reduzidas no Pix).
@@ -229,6 +230,23 @@ Antes, escolher Pix no checkout criava a assinatura no Asaas e não guardava nad
 - **Addon:** só depois de o Pro ter preço e clientes pagando, e de um pedido claro que não cabe nele (ex.: SMS, nota fiscal). Cada addon multiplica as regras de troca de plano (§6) e a assinatura no Asaas; Pro fatiado passa a sensação de "tudo custa à parte".
 - **Marketplace:** ideia de empresa com ecossistema (API pública, permissões por app, revisão de terceiros, divisão de receita). Antes precisa de volume de clientes. O alicerce que vale já pensar: **API pública com chave por espaço e webhooks** (aluno cadastrado, pagamento recebido, presença marcada), que serve para Zapier/Make e integrações.
 - **ERP, SAP, TOTVS:** o público (academia, estúdio, escola de música e de idiomas) não usa. O que uma rede pede: **exportação contábil** (CSV e Excel por período e unidade), **NFS-e**, integração com contabilidade online (Omie, Conta Azul, Bling) e a API pública. Esse é o pacote de Scale que convence, junto com relatório consolidado e usuário em mais de uma unidade. Sem prazo; detalhar como itens de produto quando o Scale for vendido.
+
+## 8. Foco no pequeno e médio, Scale congelado (decisão de 26/12/2026)
+
+**Decisão:** o GestaraHub fica no pequeno e médio negócio. A multiunidade (roadmap, Fase 5) e o plano Scale (Expansão) ficam congelados, sem prazo. O esforço vai para o Grátis e o Pro.
+
+**Por quê:**
+- Rede com várias unidades costuma já ter sistema, e trocar custa caro para ela (migração, equipe, integrações). Seria disputar o público de sistemas maiores com algo que ainda não existe.
+- A multiunidade é a maior mudança possível no sistema: mexe em quase toda tela, nas permissões e no financeiro. Esse esforço sairia do que o público atual usa todo dia.
+- Ainda não há pedido real. A decisão volta à mesa quando clientes crescerem e pedirem a segunda unidade.
+
+**Na prática:**
+- O Scale segue fora da venda (chave "Scale à venda" no painel admin, desligada). O código do plano (checkout, troca de plano) fica como está, sem custo.
+- A tela de Planos e a landing mostram só Grátis e Profissional.
+- A base fica: tabela de unidades no banco, `unitId` em turma, professor, mensalidade e lançamento.
+- Negócio pequeno com dois endereços (professor que dá aula em dois lugares, segunda sala) se resolve sem multiunidade, com o local da turma. Se aparecer muito, avaliar um "local da turma" simples antes de pensar em rede.
+- Ponto de partida para quando voltar: as 9 perguntas discutidas em 24/12/2026 (unidade é filial do mesmo dono; aluno da rede com unidade principal; planos da rede com "vale em"; usuário com lista de unidades e papel único; professor em várias unidades; endereço, horário, feriados e fuso por unidade, o resto da rede; uma conta de recebimento para a rede; seletor "Todas as unidades"; unidades ilimitadas, rebaixamento deixa as extras só para consulta). Nenhuma delas foi aprovada.
+- Os itens de rede das seções 2.3 e 7 (BI preditivo, taxa personalizada, exportação contábil por unidade, NFS-e para alunos, API pública) e as linhas "Expansão" da doc 23 ficam congelados junto. Se um deles fizer sentido para o pequeno, entra no Pro.
 
 ## Tela de Planos (decisão de 24/10/2026)
 

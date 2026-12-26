@@ -109,7 +109,7 @@ Inclui:
 - Servicos por unidade ou compartilhados.
 - Permissoes por unidade.
 
-Status: adiada, sem preparacao nova no front. Os contratos ja carregam `unitId` onde importa (turma, profissional, agendamento, bloqueio, serie, auditoria e mensalidade via `Charge.unitId`).
+Status: congelada por escolha de nicho (26/12/2026, doc [13-modelo-de-negocio.md](13-modelo-de-negocio.md) §8): foco no pequeno e medio, volta so com pedido real de clientes. Sem preparacao nova no front. Os contratos ja carregam `unitId` onde importa (turma, profissional, agendamento, bloqueio, serie, auditoria e mensalidade via `Charge.unitId`).
 
 ## Fase 6: Novos modelos operacionais
 
