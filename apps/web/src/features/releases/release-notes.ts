@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "2026.12.26",
+    date: "2026-12-26",
+    items: [
+      { text: "Link de cadastro: o aluno ou o responsável preenche os próprios dados." },
+      { text: "Sentimos sua falta e pacote acabando saem sozinhos no Pro." },
+      { text: "Evento amanhã automático, para ligar em Mensagens." },
+      { text: "Cartão no Início com o que o Pro fez no mês." },
+      { text: "Filtro Em risco mostra quem está sumindo ou parou de pagar." },
+    ],
+  },
+  {
     version: "2026.12.23-4",
     date: "2026-12-23",
     items: [

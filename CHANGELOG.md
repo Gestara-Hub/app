@@ -2,6 +2,21 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.26 (2026-12-26)
+
+Desde v2026.12.24.
+
+### Novo
+
+- clients: aluno em risco no Pro
+- dashboard: cartão "O Pro trabalhou por você" no Início
+- communication: automáticos de falta, pacote acabando e evento amanhã no Pro
+- clients: cadastro do aluno pelo link
+
+### Documentação
+
+- product: foco no pequeno e médio, Expansão e várias unidades congeladas
+
 ## 2026.12.24 (2026-12-24)
 
 Desde v2026.12.23-4.
