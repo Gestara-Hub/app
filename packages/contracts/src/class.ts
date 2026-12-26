@@ -350,6 +350,8 @@ export interface AbsenceStreakView {
   streak: number;
   /** Data da primeira falta da sequencia. */
   since: DateISO;
+  /** Data da falta mais recente (o automatico so chama quem faltou ha pouco). */
+  lastAbsentOn?: DateISO;
   classGroupNames: string[];
 }
 

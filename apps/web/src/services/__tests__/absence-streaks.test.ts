@@ -53,6 +53,7 @@ describe("listAbsenceStreaks (faltas seguidas)", () => {
         phone: "11977770000",
         streak: 3,
         since: "2026-09-14",
+        lastAbsentOn: "2026-09-21",
         classGroupNames: ["Jiu-Jitsu Noite"],
       },
     ]);

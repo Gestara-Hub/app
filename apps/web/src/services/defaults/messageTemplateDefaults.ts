@@ -144,6 +144,19 @@ export function defaultMessageTemplates(
       daysOffset: 0,
       ...ts,
     },
+    {
+      // Automatico desde 26/12/2026 (doc product/25): chega desligado, o dono liga.
+      id: `tmpl-${organizationId}-event-reminder`,
+      organizationId,
+      trigger: "event_reminder",
+      category: "administrative",
+      title: "Evento amanhã",
+      description: "Para os inscritos, na véspera do evento",
+      enabled: false,
+      sendHour: "18:00",
+      daysOffset: 0,
+      ...ts,
+    },
     // So envio manual (sem automatico): sugeridos na mensagem para o aluno.
     ...manualMessageTemplates(organizationId, ts),
   ]);
@@ -169,12 +182,6 @@ function manualMessageTemplates(organizationId: Id, ts: ReturnType<typeof timest
       category: "retention",
       title: "Chamar de volta (experimental)",
       description: "Para quem fez aula experimental e ainda não voltou",
-    }),
-    manual("event-reminder", {
-      trigger: "event_reminder",
-      category: "administrative",
-      title: "Evento amanhã",
-      description: "Para os inscritos, na véspera do evento",
     }),
     manual("payment-received", {
       trigger: "payment_received",

@@ -159,6 +159,7 @@ export const attendanceService = {
           .sort((a, b) => `${b.session.date}${b.session.start}`.localeCompare(`${a.session.date}${a.session.start}`));
         let streak = 0;
         let since = "";
+        const lastAbsentOn = marks[0]?.status === "absent" ? marks[0].session.date : "";
         const groups = new Set<Id>();
         for (const m of marks) {
           if (m.status !== "absent") break;
@@ -173,6 +174,7 @@ export const attendanceService = {
           ...(client.phone ? { phone: client.phone } : {}),
           streak,
           since,
+          ...(lastAbsentOn ? { lastAbsentOn } : {}),
           classGroupNames: [...groups]
             .map((id) => store.classGroups.find((g) => g.id === id)?.name)
             .filter((n): n is string => Boolean(n)),

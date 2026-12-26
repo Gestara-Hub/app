@@ -84,7 +84,7 @@ Uma janela curta explicando por que proteger a conta, com "Ativar agora" (abre S
 ## 7. Depois (registrado)
 
 - **Resumo da manhã por e-mail** para o dono, opcional: "Hoje: 5 cobranças vencem e 2 aniversários", com o link para os lembretes. Usa o Amazon SES e o mesmo motor. Decisão do usuário (23/10/2026): entra depois.
-- **Envio automático no Pro pelo mesmo motor**, quando a API oficial do WhatsApp estiver ligada de verdade (hoje só o parabéns roda na rotina).
+- **Envio automático no Pro pelo mesmo motor**: feito. Rodam na rotina de hora em hora os lembretes de cobrança, os parabéns e, desde 26/12/2026, "Sentimos sua falta", "Pacote acabando" e "Evento amanhã" (seção "Automáticos de relacionamento").
 - **Exigir a verificação em duas etapas** para ações sensíveis (trocar a conta de recebimento): doc technical/17.
 - **Cancelar aula e feriados:** feito em 10/12/2026, como "dias sem aula" (doc [product/32](32-dias-sem-aula-e-excecoes-de-calendario.md), com as decisões que estavam abertas aqui). Ao cancelar a aula de hoje, a tela oferece "Avisar alunos" com o modelo "Aula cancelada". Falta: o aviso para outra data, feriado e recesso (os modelos não têm a data) e o lembrete "Feriado na segunda: avisar as turmas?".
 
@@ -194,7 +194,7 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 
 ### Como ficou a fase 3 (09/11/2026)
 
-- **Evento amanhã** (`event_tomorrow`, informativo, aviso): dias de evento de amanhã com os inscritos confirmados que os cobrem; um item por inscrito ("Seminário X · 23/09, 09:00 às 12:00"). Modelo de WhatsApp novo **"Evento amanhã"** (`event_reminder`, administrativo, só manual: "Oi, {aluno}! Passando para lembrar que amanhã tem {evento} na {empresa}, {dia} às {horario}. Chegue alguns minutos antes para começarmos no horário. Te esperamos!", variáveis {aluno}, {evento}, {dia}, {horario}, {empresa}). Feito quando saiu a mensagem hoje. O envio automático no Pro não entrou: o modelo é manual como os avisos; fica para a rotina diária, se o espaço pedir.
+- **Evento amanhã** (`event_tomorrow`, informativo, aviso): dias de evento de amanhã com os inscritos confirmados que os cobrem; um item por inscrito ("Seminário X · 23/09, 09:00 às 12:00"). Modelo de WhatsApp novo **"Evento amanhã"** (`event_reminder`, administrativo, só manual: "Oi, {aluno}! Passando para lembrar que amanhã tem {evento} na {empresa}, {dia} às {horario}. Chegue alguns minutos antes para começarmos no horário. Te esperamos!", variáveis {aluno}, {evento}, {dia}, {horario}, {empresa}). Feito quando saiu a mensagem hoje. O envio automático no Pro entrou em 26/12/2026 (seção "Automáticos de relacionamento").
 - **Visitante para oferecer turma** (`visitor_follow_up`, atenção, relacionamento): aluno ativo sem matrícula, plano ou pacote, com inscrição confirmada em evento terminado há 7 dias ou mais (`VISITOR_FOLLOW_UP_DAYS`). Reusa o modelo "Chamar de volta" com o texto pronto citando o evento ("Foi muito bom ter você no Seminário X..."); feito quando saiu `trial_follow_up` depois do fim do evento.
 - **Curso terminando** (`course_ending`, atenção, relacionamento): turma de curso ativa com fim nos próximos 15 dias e aluno matriculado sem outra turma em andamento, plano ou pacote; texto pronto "Seu curso X termina em dd/mm. Quer continuar com a gente em outra turma?" (mensagem avulsa; sem marca de "já avisado", porque a avulsa não tem gatilho próprio). O professor só as turmas dele.
 - **Plano do aluno vencendo (item 6) não entrou:** o plano de mensalidade do GestaraHub é recorrente (mensal, quinzenal, semanal) e não tem data de fim; "plano com fim fixo" não existe no modelo. O equivalente que existe, "pacote acabando", já está nos lembretes. Se um dia houver plano com prazo (anual sem renovação, por exemplo), o lembrete entra junto com o campo.
@@ -243,3 +243,18 @@ Revisão das notificações com o usuário. Até aqui os três tons do sino (inf
 ## Feriado com aula marcada (19/12/2026)
 
 Tarefa de "Resolver no sistema", nível de atenção, só para quem gerencia turmas: feriado sugerido (nacional, ponto facultativo ou estadual da UF do espaço) nos próximos 7 dias com aula que ainda acontece. O item diz o dia e quantas aulas estão marcadas e leva a Configurações > Horários, onde se fecha o espaço na data. Fechado, some; "Não lembrar" vale por feriado. Regras em [product/32](32-dias-sem-aula-e-excecoes-de-calendario.md).
+
+## Automáticos de relacionamento (26/12/2026)
+
+Antes, "Sentimos sua falta" e "Pacote acabando" apareciam na tela de modelos como automáticos e ligados, mas nenhuma rotina os enviava; "Evento amanhã" era só manual. Agora os três saem sozinhos no Pro, pela rotina de hora em hora (`services/communication/retentionAutomations.ts` e `retentionAutomationsCron.ts`, chamada em `app/api/cron/online-payments/route.ts`), com as travas dos parabéns: recurso `messaging`, WhatsApp oficial conectado, modelo ligado e aprovado na Meta, a partir do horário do modelo, dentro da janela de envio do espaço, espaço ativo e aluno com a autorização do WhatsApp.
+
+| Automático | Quando | Quantas vezes |
+| --- | --- | --- |
+| **Sentimos sua falta** (`absence_alert`, 14h) | N faltas seguidas (prazo do modelo, padrão 3), com a última falta nos últimos 7 dias (`ABSENCE_RECENT_DAYS`: quem sumiu há meses não é chamado no dia em que o envio liga) | Uma vez por sequência (desde a primeira falta dela) |
+| **Pacote acabando** (`package_ending`, 10h) | A regra do "Para fazer hoje" (`selectEndingPackages`): última aula, sem aulas, vencido há até 7 dias ou vencendo dentro do prazo do modelo (padrão 7 dias) | Uma vez por pacote (desde a compra) |
+| **Evento amanhã** (`event_reminder`, 18h) | Na véspera, para os inscritos confirmados que cobrem o dia | Um aviso por inscrito no dia |
+
+- **Aluno menor:** vai para o responsável (o financeiro com telefone ou o primeiro com telefone, `messageGuardian`), como a cobrança. O `{aluno}` segue com o nome do aluno.
+- **Espaços que já existem:** "Sentimos sua falta" e "Pacote acabando" ficam como estavam (ligados por padrão, porque a tela já dizia automático). "Evento amanhã" deixou de ser só manual e chega desligado (espaço novo: 18h; os que já existem mantêm o horário salvo, 09h); o dono liga em Comunicação > Mensagens.
+- **No sino:** depois do envio, o item fica "Avisado" pelo mesmo registro de mensagens.
+- **Testes:** `services/__tests__/retention-automations.test.ts` (travas, horário, uma vez, menor para o responsável, recorte da rotina).
