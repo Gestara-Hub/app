@@ -84,6 +84,7 @@ function send(
     { recipientName: recipient.name, recipientPhone: recipient.phone, trigger: template.trigger, clientId: client.id, content },
     "delivered",
   );
+  log.automatic = true;
   const metaTemplate = officialTemplateFor(template.trigger, content, variables);
   if (metaTemplate) log.metaTemplate = metaTemplate;
   dispatchOfficial(log);

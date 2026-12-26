@@ -40,7 +40,7 @@ import {
 import { Onboarding } from "@/features/onboarding";
 import { useCan, useCurrentUser } from "@/features/auth";
 import { useSubscription } from "@/features/settings";
-import { useWhatsAppConnection } from "@/features/communication";
+import { ProImpactCard, useWhatsAppConnection } from "@/features/communication";
 import { UpcomingEventsCard } from "@/features/events";
 import { BirthdaysCard } from "./birthdays-card";
 import { DashboardTodo } from "./dashboard-todo";
@@ -554,6 +554,7 @@ function AcademyDashboardBody() {
   const d = useAcademyDashboard();
   const user = useCurrentUser();
   const alerts = useBellAlerts(d.todayDate);
+  const canSeeMessages = useCan()("communication:view");
 
   useRouteLoadingBar(d.isPending);
 
@@ -602,6 +603,8 @@ function AcademyDashboardBody() {
       {d.isClient ? (
         <DashboardTodo today={d.todayDate} alerts={alerts} />
       ) : null}
+      {/* O que o envio automatico fez no mes (doc product/25, 26/12/2026). */}
+      {d.isClient && canSeeMessages ? <ProImpactCard /> : null}
       <DashboardMainGrid d={d} />
     </div>
   );

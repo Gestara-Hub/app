@@ -205,6 +205,8 @@ export interface MessageLog {
    * horas da ultima mensagem do aluno (doc technical/07 §3.3).
    */
   metaTemplate?: MetaTemplateSend;
+  /** Saiu sozinha pela rotina automatica (cartao "O Pro trabalhou por voce"). */
+  automatic?: boolean;
 }
 
 /** Envio por modelo aprovado: as variaveis seguem a ordem em que aparecem no texto. */
@@ -236,6 +238,27 @@ export interface CommunicationMetrics {
   /** Mensalidades pagas no mes depois de um lembrete pelo WhatsApp. */
   recoveredAmountCents: number;
   activeAutomationsCount: number;
+}
+
+/**
+ * Cartao "O Pro trabalhou por voce" do Inicio (doc product/25, 26/12/2026):
+ * so numeros reais do mes, contando so as mensagens automaticas.
+ */
+export interface ProImpactSummary {
+  /** Mes no fuso do espaco ("2026-12"). */
+  month: string;
+  /** O espaco tem o envio automatico (Pro com o WhatsApp oficial conectado). */
+  automationOn: boolean;
+  /** Mensagens automaticas do mes que nao falharam. */
+  automaticMessages: number;
+  /** Cobrancas pagas no mes depois de um lembrete automatico ligado a elas. */
+  recoveredAmountCents: number;
+  /** Alunos com presenca em ate 14 dias depois do "Sentimos sua falta" automatico. */
+  studentsBack: number;
+  /** Alunos que compraram pacote em ate 14 dias depois do "Pacote acabando" automatico. */
+  packagesRenewed: number;
+  /** Sem o automatico: lembretes que a equipe mandou a mao no mes e que no Pro sairiam sozinhos. */
+  wouldBeAutomatic: number;
 }
 
 export interface SendMessagePayload {

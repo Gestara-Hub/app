@@ -112,6 +112,7 @@ describe("automáticos de relacionamento (Sentimos sua falta, Pacote acabando, E
     expect((await runRetentionAutomations()).absence).toBe(1);
     expect(await runRetentionAutomations()).toMatchObject({ absence: 0 });
     expect(logsOf("absence_alert").map((l) => l.clientId)).toEqual([bia.id]);
+    expect(logsOf("absence_alert")[0].automatic).toBe(true);
     expect(logsOf("absence_alert")[0].content).toContain("Sentimos sua falta");
   });
 

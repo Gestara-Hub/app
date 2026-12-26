@@ -24,5 +24,6 @@ export {
   type PackageForMessage,
 } from "./message-values";
 export { useReminders, useReminderSummary } from "./hooks/use-reminders";
+export { ProImpactCard } from "./components/pro-impact-card";
 export { attentionReminderKeys, buildReminders, pendingReminders, type ReminderGroup, type ReminderItem, type ReminderLevel } from "./reminders";
 export { ReminderSequenceDialog } from "./components/reminder-sequence-dialog";

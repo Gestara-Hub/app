@@ -1689,6 +1689,11 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "jsonb",
         "nullable": true,
         "hasDefault": false
+      },
+      "automatic": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
       }
     }
   },

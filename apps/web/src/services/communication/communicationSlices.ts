@@ -3,6 +3,7 @@ import { addDays, format, subDays } from "date-fns";
 import { billingWorld } from "../billing/billingSlices";
 import { sessionIdsInRange } from "../classes/classSlices";
 import { REMINDER_TRIGGERS } from "./remindersService";
+import { AUTOMATIC_TRIGGERS } from "./proImpactRules";
 import type { MethodSlice } from "../world/slices";
 
 /**
@@ -53,6 +54,26 @@ const reminderSources: MethodSlice = async (_args, load) => {
   ]);
 };
 
+/**
+ * Cartao "O Pro trabalhou por voce": as mensagens dos gatilhos automaticos,
+ * as cobrancas, os pacotes e so as presencas de quem recebeu "Sentimos sua falta".
+ */
+const proImpact: MethodSlice = async (_args, load) => {
+  const [logs] = await Promise.all([
+    load.where("messageLogs", "trigger", AUTOMATIC_TRIGGERS),
+    load.all("charges"),
+    load.all("studentPackages"),
+  ]);
+  const absent = [
+    ...new Set(
+      logs
+        .filter((l) => l.trigger === "absence_alert" && typeof l.clientId === "string")
+        .map((l) => String(l.clientId)),
+    ),
+  ];
+  await load.where("attendances", "studentId", absent);
+};
+
 /** Compositor de nova mensagem: alunos com WhatsApp, turmas ativas e matriculas. */
 const composerContext: MethodSlice = async (_args, load) => {
   await Promise.all([
@@ -66,6 +87,7 @@ const composerContext: MethodSlice = async (_args, load) => {
 };
 
 export const communicationSlices: Record<string, MethodSlice> = {
+  getProImpact: proImpact,
   // Sino e topo (toda pagina): a conexao e a organizacao sao de uma linha so.
   getConnection: async () => undefined,
   listLogs: logs,

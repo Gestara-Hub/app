@@ -258,3 +258,21 @@ Antes, "Sentimos sua falta" e "Pacote acabando" apareciam na tela de modelos com
 - **Espaços que já existem:** "Sentimos sua falta" e "Pacote acabando" ficam como estavam (ligados por padrão, porque a tela já dizia automático). "Evento amanhã" deixou de ser só manual e chega desligado (espaço novo: 18h; os que já existem mantêm o horário salvo, 09h); o dono liga em Comunicação > Mensagens.
 - **No sino:** depois do envio, o item fica "Avisado" pelo mesmo registro de mensagens.
 - **Testes:** `services/__tests__/retention-automations.test.ts` (travas, horário, uma vez, menor para o responsável, recorte da rotina).
+
+## Cartão "O Pro trabalhou por você" (26/12/2026)
+
+No Início (`ProImpactCard`, em `features/communication`), logo depois do "Para fazer hoje", para quem vê Comunicação. Mostra o que o envio automático fez no mês, só com números reais (sem estimativa de tempo poupado):
+
+| Número | Conta |
+| --- | --- |
+| Mensagens automáticas | As do mês marcadas `automatic` que não falharam |
+| Recebidos depois do lembrete | Cobranças pagas no mês depois de um lembrete de cobrança automático ligado a elas |
+| Alunos que voltaram | Presença em até 14 dias depois do "Sentimos sua falta" automático (um por aluno) |
+| Pacotes renovados | Pacote vendido em até 14 dias depois do "Pacote acabando" automático (um por aluno) |
+
+- Número zerado some; sem mensagem automática no mês, o cartão some.
+- **Sem o automático** (Grátis, ou Pro sem o oficial): uma linha "No Pro, N lembretes deste mês teriam saído sozinhos", com o link do plano. Conta os lembretes mandados à mão no mês dos gatilhos que no Pro saem sozinhos (cobrança, parabéns, falta, pacote e evento; boas-vindas não, porque sai no cadastro). Some com zero.
+- **Marca de automática:** coluna `message_logs.automatic` (migração 141), gravada pela rotina de hora em hora (cobrança, parabéns, falta, pacote e evento). Boas-vindas não conta: sai pelo cadastro feito pela equipe. As mensagens anteriores ficam como não automáticas, então o cartão conta a partir da publicação.
+- **Código:** regra pura em `services/communication/proImpactRules.ts` (`proImpactOf`), leitura `communicationService.getProImpact` (recorte `getProImpact`), testes em `services/__tests__/pro-impact.test.ts`.
+- **Depois:** o mesmo resumo por e-mail ao dono no dia 1 de cada mês, quando o cartão estiver validado em uso.
+

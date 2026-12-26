@@ -11,6 +11,7 @@ import type {
   MessageLogKind,
   MessageRecipientOption,
   PaginatedResult,
+  ProImpactSummary,
   SendMessagePayload,
 } from "@gestarahub/contracts";
 import { paginateArray } from "@gestarahub/contracts";
@@ -33,6 +34,9 @@ import {
   chargeButtonLink,
 } from "./communicationRules";
 import { dateInSpace } from "@gestarahub/core/date";
+import { parseSessionId } from "../classes/classShared";
+import { tenantHasFeature } from "../subscription/subscriptionService";
+import { proImpactOf } from "./proImpactRules";
 import { metaErrorReason, sendOfficial, whatsappClient } from "./whatsappClient";
 
 /**
@@ -254,6 +258,25 @@ export const messagesService = {
 
       return { ...log };
     });
+  },
+  /** Cartao "O Pro trabalhou por voce" do Inicio (doc product/25, 26/12/2026). */
+  getProImpact(): Promise<ProImpactSummary> {
+    return readOp(async () =>
+      proImpactOf({
+        month: dateInSpace().slice(0, 7),
+        automationOn: tenantHasFeature("messaging") && connectionView().mode === "official",
+        logs: ensureLogs(),
+        charges: store.charges,
+        presences: store.attendances
+          .filter((a) => a.status === "present")
+          .flatMap((a) => {
+            const session = parseSessionId(a.sessionId);
+            return session ? [{ studentId: a.studentId, date: session.date }] : [];
+          }),
+        packageSales: (store.studentPackages ?? []).map((p) => ({ studentId: p.studentId, createdAt: p.createdAt })),
+        dayOf: (iso) => dateInSpace(iso),
+      }),
+    );
   },
   getMetrics(): Promise<CommunicationMetrics> {
     return readOp(async () => {

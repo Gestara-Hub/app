@@ -180,6 +180,15 @@ export function useMessageSuggestions(clientId?: Id) {
   });
 }
 
+/** Cartao "O Pro trabalhou por voce" (doc product/25, 26/12/2026). */
+export function useProImpact(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.communication.proImpact,
+    queryFn: () => communicationService.getProImpact(),
+    enabled,
+  });
+}
+
 export function useCommunicationMetrics() {
   return useQuery({
     queryKey: queryKeys.communication.metrics,

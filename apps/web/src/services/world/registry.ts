@@ -201,6 +201,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
           "listLogsPaginated",
           "listLogGroupsPaginated",
           "getMetrics",
+          "getProImpact",
           "getComposerContext",
           "registerAssistedMessage",
           "sendMessage",
