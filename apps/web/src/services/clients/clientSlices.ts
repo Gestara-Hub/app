@@ -1,5 +1,10 @@
-import type { Id } from "@gestarahub/contracts";
+import type { ClassGroup, Id } from "@gestarahub/contracts";
+import { addDays, format, subDays } from "date-fns";
 import type { MethodSlice, SliceLoader } from "../world/slices";
+import { sessionIdsInRange } from "../classes/classSlices";
+
+/** Aluno em risco: 90 dias de chamada (30 recentes e 60 antes). */
+const RISK_WINDOW_DAYS = 90;
 
 /**
  * Recortes dos metodos de alunos (doc 19, fase 2). A lista de alunos so le o
@@ -55,12 +60,34 @@ const visitorsWorld: MethodSlice = async (_args, load) => {
   ]);
 };
 
-/** A lista com o filtro de experimental (ou de visitante) precisa do mesmo recorte. */
+/**
+ * Aluno em risco (doc product/35): matriculas, chamadas dos ultimos 90 dias,
+ * cobrancas e pacotes (e o recorte do professor).
+ */
+const riskWorld: MethodSlice = async (_args, load) => {
+  const [groups] = await Promise.all([
+    load.all("classGroups"),
+    load.all("clients"),
+    load.all("enrollments"),
+    load.all("charges"),
+    load.all("studentPackages"),
+    teacherRoster(load),
+  ]);
+  const today = new Date();
+  await load.where(
+    "attendances",
+    "sessionId",
+    sessionIdsInRange(groups as unknown as ClassGroup[], format(subDays(today, RISK_WINDOW_DAYS), "yyyy-MM-dd"), format(addDays(today, 1), "yyyy-MM-dd")),
+  );
+};
+
+/** A lista com o filtro de experimental, de visitante ou de risco precisa do mesmo recorte. */
 const clientsList: MethodSlice = async (args, load) => {
-  const filter = args[0] as { trial?: string; visitor?: boolean } | undefined;
+  const filter = args[0] as { trial?: string; visitor?: boolean; risk?: boolean } | undefined;
   if (filter?.trial) await trialsWorld(args, load);
   if (filter?.visitor) await visitorsWorld(args, load);
-  if (!filter?.trial && !filter?.visitor) await clientsOnly(args, load);
+  if (filter?.risk) await riskWorld(args, load);
+  if (!filter?.trial && !filter?.visitor && !filter?.risk) await clientsOnly(args, load);
 };
 
 /** Tudo de um aluno: cadastro, matriculas, presencas, cobrancas, pacotes, mensagens e reservas. */
@@ -108,6 +135,7 @@ export const clientSlices: Record<string, MethodSlice> = {
   listPaginated: clientsList,
   listTrials: trialsWorld,
   listVisitorIds: visitorsWorld,
+  listAtRisk: riskWorld,
   // Previa do editor com uma graduacao real: todos os alunos (historico), turmas e matriculas (recorte do professor).
   listGraduations: async (_args, load) => {
     await Promise.all([load.all("clients"), load.all("categories"), load.all("classGroups"), load.all("enrollments")]);

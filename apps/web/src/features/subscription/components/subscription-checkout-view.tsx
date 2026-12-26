@@ -24,6 +24,8 @@ import {
   Smartphone,
   Sparkles,
   Ticket,
+  UserPlus,
+  UserRoundSearch,
   Zap,
 } from "lucide-react";
 import { META_COST_SHORT } from "@/lib/whatsapp/meta-cost";
@@ -424,6 +426,8 @@ export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?
                 { icon: ShieldCheck, tone: "text-blue-600 dark:text-blue-400", title: "Relatórios gerenciais", text: "Inadimplência, retenção de alunos e resultado do mês." },
                 { icon: Crown, tone: "text-amber-600 dark:text-amber-400", title: "Certificados em PDF", text: "Com código de validação, para cursos e graduações." },
                 { icon: Ticket, tone: "text-violet-600 dark:text-violet-400", title: "Inscrição em evento por link", text: "A pessoa se inscreve, recebe o ingresso e entra pelo QR code." },
+                { icon: UserPlus, tone: "text-sky-600 dark:text-sky-400", title: "Cadastro do aluno pelo link", text: "O aluno ou o responsável preenche, já com os dados para cobrar." },
+                { icon: UserRoundSearch, tone: "text-amber-600 dark:text-amber-400", title: "Aluno em risco", text: "Mostra quem está sumindo ou parou de pagar." },
               ].map(({ icon: Icon, tone, title, text }) => (
                 <li key={title} className="flex items-start gap-3 py-3">
                   <Icon className={`mt-0.5 size-4 shrink-0 ${tone}`} />
@@ -1257,6 +1261,14 @@ export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?
                       <li className="flex items-start gap-2">
                         <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                         <span>Inscrição em evento por link, com ingresso</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                        <span>Cadastro do aluno pelo link</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                        <span>Aluno em risco</span>
                       </li>
                     </>
                   ) : (

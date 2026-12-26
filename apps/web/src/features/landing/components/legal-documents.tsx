@@ -487,6 +487,17 @@ export function PrivacyPolicy() {
             por e-mail ao destinatário informado em nome do espaço.
           </li>
           <li>
+            <strong>Cadastro do Aluno pelo Link:</strong> Quando o espaço envia
+            um link de cadastro (de uso único, válido por 3 dias), coletamos na
+            página pública os dados informados pelo próprio aluno ou pelo
+            responsável legal (nome, data de nascimento, CPF de quem paga,
+            WhatsApp, e-mail e, se informado, o endereço), com o registro do
+            aceite com data, hora e IP. A autorização para mensagens pelo
+            WhatsApp é opcional e separada. <em>Finalidade:</em> o cadastro e a
+            cobrança das aulas pelo espaço. A página não mostra dados já
+            cadastrados e não altera cadastros existentes.
+          </li>
+          <li>
             <strong>Certificados:</strong> O certificado emitido traz um código de
             verificação. Quem tem o código consulta na página pública de
             verificação apenas o nome abreviado do aluno e os dados impressos no

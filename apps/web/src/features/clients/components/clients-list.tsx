@@ -1,6 +1,6 @@
 "use client";
 
-import { useCan } from "@/features/auth";
+import { useCan, useHasFeature } from "@/features/auth";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,6 +61,7 @@ import type {
   RecordStatus,
   TrialOutcome,
   TrialStage,
+  StudentRiskView,
 } from "@gestarahub/contracts";
 import { useModel } from "@/features/auth";
 import { useSegmentVocabulary } from "@/features/settings";
@@ -67,9 +69,11 @@ import { useCategories } from "@/features/categories";
 import {
   useEnrolledModalities,
 } from "@/features/turmas";
-import { useOverdueStudentIds, usePaginatedClients, useTrialStudents, useVisitorIds } from "../hooks/use-clients";
+import { useAtRiskStudents, useOverdueStudentIds, usePaginatedClients, useTrialStudents, useVisitorIds } from "../hooks/use-clients";
+import { RiskBadge } from "./risk-badge";
 import { TrialBadge } from "./trial-badge";
 import { VisitorBadge } from "./visitor-badge";
+import { SignupLinkBadge } from "./signup-link-badge";
 import { OverdueBadge } from "./overdue-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUserPreferences } from "@/features/preferences";
@@ -266,6 +270,7 @@ function ClientRow({
   trial,
   visitor,
   overdue,
+  risk,
   onInactivate,
   onReactivate,
 }: {
@@ -286,6 +291,8 @@ function ClientRow({
   visitor?: boolean;
   /** Tem cobranca vencida: selo "Em atraso" (13/11/2026; so para quem ve cobrancas). */
   overdue?: boolean;
+  /** Aluno em risco: selo "Em risco" com os motivos (doc product/35, Pro). */
+  risk?: StudentRiskView;
   onInactivate: (c: Client) => void;
   onReactivate: (c: Client) => void;
 }) {
@@ -390,7 +397,9 @@ function ClientRow({
               {client.status !== "active" ? <RecordStatusBadge status={client.status} /> : null}
               <TrialBadge trial={trial} compact />
               <VisitorBadge visitor={visitor} />
+              <SignupLinkBadge client={client} />
               <OverdueBadge overdue={overdue} />
+              <RiskBadge risk={risk} />
               <MinorConsentBadge client={client} compact />
               {isClasses ? (
                 <ClientProgressionBadges
@@ -442,6 +451,7 @@ function ClientCard({
   trial,
   visitor,
   overdue,
+  risk,
   onInactivate,
   onReactivate,
 }: {
@@ -462,6 +472,8 @@ function ClientCard({
   visitor?: boolean;
   /** Tem cobranca vencida: selo "Em atraso" (13/11/2026; so para quem ve cobrancas). */
   overdue?: boolean;
+  /** Aluno em risco: selo "Em risco" com os motivos (doc product/35, Pro). */
+  risk?: StudentRiskView;
   onInactivate: (c: Client) => void;
   onReactivate: (c: Client) => void;
 }) {
@@ -557,7 +569,9 @@ function ClientCard({
                 {client.status !== "active" ? <RecordStatusBadge status={client.status} /> : null}
               <TrialBadge trial={trial} compact />
               <VisitorBadge visitor={visitor} />
+              <SignupLinkBadge client={client} />
               <OverdueBadge overdue={overdue} />
+              <RiskBadge risk={risk} />
                 <MinorConsentBadge client={client} compact />
                 {isClasses ? (
                   <ClientProgressionBadges
@@ -707,8 +721,10 @@ export function ClientsList({
   // `?trial=trial` (lembrete do painel) ja abre filtrado.
   const searchParams = useSearchParams();
   // Visitantes (11/11/2026): no mesmo filtro, `?visitor=1` abre filtrado.
-  const [trialFilter, setTrialFilter] = useState<"all" | TrialStage | "visitor">(() => {
+  // Aluno em risco (doc product/35): no mesmo filtro, `?risk=1` abre filtrado.
+  const [trialFilter, setTrialFilter] = useState<"all" | TrialStage | "visitor" | "risk">(() => {
     if (searchParams.get("visitor") === "1") return "visitor";
+    if (searchParams.get("risk") === "1") return "risk";
     const fromUrl = searchParams.get("trial");
     return fromUrl === "trial" || fromUrl === "converted" ? fromUrl : "all";
   });
@@ -723,8 +739,9 @@ export function ClientsList({
     () => ({
       search: search.trim() || undefined,
       status: status === "all" ? undefined : status,
-      trial: trialFilter === "all" || trialFilter === "visitor" ? undefined : trialFilter,
+      trial: trialFilter === "trial" || trialFilter === "converted" ? trialFilter : undefined,
       visitor: trialFilter === "visitor" || undefined,
+      risk: trialFilter === "risk" || undefined,
       page,
       pageSize,
     }),
@@ -744,6 +761,9 @@ export function ClientsList({
   const canSeeBilling = useCan()("billing:view");
   const { data: overdueIdList } = useOverdueStudentIds(canSeeBilling);
   const overdueIds = useMemo(() => new Set(overdueIdList ?? []), [overdueIdList]);
+  const riskInPlan = useHasFeature()("student_risk");
+  const { data: riskList } = useAtRiskStudents(isClasses && riskInPlan);
+  const riskById = useMemo(() => new Map((riskList ?? []).map((r) => [r.studentId, r])), [riskList]);
   const clients = paginatedData?.items ?? [];
   const total = paginatedData?.total ?? 0;
   const totalPages = paginatedData?.totalPages ?? 1;
@@ -834,6 +854,7 @@ export function ClientsList({
         trial={trialById.get(client.id)}
         visitor={visitorIds.has(client.id)}
         overdue={overdueIds.has(client.id)}
+        risk={riskById.get(client.id)}
         categoryById={categoryById}
         canManage={canManage}
         isClasses={isClasses}
@@ -876,7 +897,7 @@ export function ClientsList({
             <Select
               value={trialFilter}
               onValueChange={(val) => {
-                setTrialFilter(val as "all" | TrialStage | "visitor");
+                setTrialFilter(val as "all" | TrialStage | "visitor" | "risk");
                 setPage(1);
               }}
             >
@@ -888,6 +909,10 @@ export function ClientsList({
                 <SelectItem value="trial">Experimentais</SelectItem>
                 <SelectItem value="converted">Viraram alunos</SelectItem>
                 <SelectItem value="visitor">Visitantes</SelectItem>
+                <SelectItem value="risk" disabled={!riskInPlan}>
+                  {riskInPlan ? null : <Lock className="size-3.5" aria-hidden />}
+                  {riskInPlan ? "Em risco" : "Em risco (Plano Profissional)"}
+                </SelectItem>
               </SelectContent>
             </Select>
           ) : null}
@@ -933,6 +958,7 @@ export function ClientsList({
               trial={trialById.get(client.id)}
               visitor={visitorIds.has(client.id)}
               overdue={overdueIds.has(client.id)}
+              risk={riskById.get(client.id)}
               categoryById={categoryById}
               canManage={canManage}
               isClasses={isClasses}

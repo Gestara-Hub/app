@@ -1,5 +1,6 @@
 # 23 — Funcionalidades da Área do Aluno e do Professor
 
+> **26/12/2026:** as linhas só do Expansão (filiais, catraca, página comercial, métricas da rede) estão congeladas junto com a multiunidade (doc 13 §8).
 > **Status:** Aprovado em 20/10/2026. Mapeamento completo de funcionalidades para o aplicativo e portal web de alunos e professores, com matriz de distribuição por plano de assinatura (Grátis, Profissional e Expansão).
 
 ---

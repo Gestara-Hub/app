@@ -1,4 +1,4 @@
-import type { Client, ClientFilter, ClientOption, CreateClient, Id, PaginatedResult, TrialStudentView } from "@gestarahub/contracts";
+import type { Client, ClientFilter, ClientOption, CreateClient, Id, PaginatedResult, StudentRiskView, TrialStudentView } from "@gestarahub/contracts";
 import { paginateArray } from "@gestarahub/contracts";
 import { store } from "@/services/world/store";
 import {
@@ -20,6 +20,7 @@ import { teacherStudentIds } from "../classes/teacherScope";
 import { clientWithoutMoney } from "./studentSummaryRules";
 import { consentFieldsFor, whatsappConsentFieldsFor } from "./clientConsentRules";
 import { trialOutcomeOf, trialStudents } from "./clientTrials";
+import { studentRisks } from "./studentRisk";
 
 /**
  * O professor ve so os alunos das turmas dele, sem dinheiro, documentos nem
@@ -150,10 +151,19 @@ export const clientBaseService = {
         const visitors = visitorIds();
         result = result.filter((c) => visitors.has(c.id));
       }
+      if (filter?.risk) {
+        const atRisk = new Set(studentRisks(new Set(result.map((c) => c.id))).map((r) => r.studentId));
+        result = result.filter((c) => atRisk.has(c.id));
+      }
 
       const sorted = [...result].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
       return clone(paginateArray(sorted, filter?.page, filter?.pageSize));
     });
+  },
+
+  /** Alunos em risco (doc product/35, Pro): selo, filtro e lembrete. Fora do Pro, vazio. */
+  listAtRisk(): Promise<StudentRiskView[]> {
+    return readOp(async () => clone(studentRisks(new Set(visibleClients().map((c) => c.id)))));
   },
 
   /** Ids dos visitantes (selo "Visitante" na lista de Alunos). */

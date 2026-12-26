@@ -5,6 +5,7 @@ import { relativeDateLabel, dateInSpace } from "@gestarahub/core/date";
 import { formatCents, formatDayMonth, plural } from "@gestarahub/core/format";
 import { ageTurningThisYear, daysUntilBirthday } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
+import { riskReasonsText } from "@/lib/student-risk";
 import { chargeReminder, packageRemainingText } from "./message-values";
 import { chargeInvoiceUrl } from "@/lib/payment-page";
 import { levelWithSubLevel } from "@/lib/progression-tracks";
@@ -46,6 +47,10 @@ export type ReminderGroupKey =
   | "event_certificates"
   | "event_spot_open"
   | "event_new_signups"
+  /** Cadastro novo pelo link (doc product/34): completar turma e plano. */
+  | "signup_link"
+  /** Aluno em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
+  | "student_risk"
   /** Feriado nos proximos dias com aula marcada: fechar o espaco ou manter (19/12/2026). */
   | "holiday"
   /** Falar com alguem (09/11/2026, fase 3). */
@@ -79,6 +84,8 @@ export const GROUP_LEVEL: Record<ReminderGroupKey, ReminderLevel> = {
   event_certificates: "warning",
   event_spot_open: "warning",
   event_new_signups: "info",
+  signup_link: "warning",
+  student_risk: "warning",
   holiday: "warning",
   event_tomorrow: "info",
   visitor_follow_up: "warning",
@@ -529,6 +536,33 @@ export function buildReminders(
     )
     .filter(keep);
 
+  // --- Aluno em risco (doc product/35, Pro) ----------------------------------
+  // Quem ja esta em "Sentimos sua falta" pendente fica so la (sem o mesmo aluno duas vezes).
+  const absencePending = new Set(absence.filter((i) => !i.done).map((i) => i.studentId));
+  const risk = (src.atRiskStudents ?? [])
+    .filter((r) => !absencePending.has(r.studentId))
+    .map((r): ReminderItem => {
+      const sent = lastSent(
+        src.logs,
+        (log) =>
+          log.trigger === "absence_alert" &&
+          log.clientId === r.studentId &&
+          differenceInCalendarDays(parseISO(today), parseISO(localDay(log.sentAt))) <= 7,
+      );
+      return {
+        key: `student_risk:${r.studentId}`,
+        studentId: r.studentId,
+        studentName: studentName.get(r.studentId) ?? "",
+        trigger: "absence_alert",
+        values: {},
+        detail: riskReasonsText(r),
+        ...doneFields(sent, today),
+      };
+    })
+    .filter((i) => i.studentName)
+    .filter(keep)
+    .map(withBillingContact);
+
   // Inscricao pelo link (doc product/29 P12): novas e vaga aberta com espera.
   const eventSignupItems = (kind: "new_signups" | "spot_open") =>
     (src.eventSignups ?? [])
@@ -549,6 +583,20 @@ export function buildReminders(
       )
       .filter(keep);
   const eventNewSignups = eventSignupItems("new_signups");
+  // Cadastro pelo link (doc product/34): a equipe completa turma e plano.
+  const signupLink = (src.signupLinkStudents ?? [])
+    .map(
+      (s): ReminderItem => ({
+        key: `signup_link:${s.studentId}`,
+        studentId: s.studentId,
+        studentName: studentName.get(s.studentId) ?? "",
+        trigger: "manual_broadcast",
+        values: {},
+        detail: s.possibleDuplicateOf ? `Pode ser o mesmo que ${s.possibleDuplicateOf}` : "Completar turma e plano",
+        href: `/clients/${s.studentId}`,
+      }),
+    )
+    .filter(keep);
   const eventSpotOpen = eventSignupItems("spot_open");
 
   // --- Falar com alguem: evento amanha, visitante, curso terminando ------------
@@ -661,6 +709,8 @@ export function buildReminders(
     group("event_certificates", "task", eventCertificates, (n) => plural(n, "evento com presentes sem certificado", "eventos com presentes sem certificado"), names),
     group("event_spot_open", "task", eventSpotOpen, (n) => plural(n, "evento com vaga aberta e lista de espera", "eventos com vaga aberta e lista de espera"), names),
     group("event_new_signups", "notice", eventNewSignups, (n) => plural(n, "evento com inscrição nova pelo link", "eventos com inscrição nova pelo link"), names),
+    group("student_risk", "relationship", risk, (n) => plural(n, "aluno em risco", "alunos em risco"), names, "/clients?risk=1"),
+    group("signup_link", "notice", signupLink, (n) => plural(n, "cadastro novo pelo link", "cadastros novos pelo link"), names),
   ].filter((g): g is ReminderGroup => g !== null);
 }
 

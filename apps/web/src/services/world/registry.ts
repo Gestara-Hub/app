@@ -47,7 +47,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
     load: async () => (await import("../clients")).clientsServiceImpl as unknown as ServiceObject,
     slices: async () => (await import("../clients/clientSlices")).clientSlices,
     permissions: {
-      ...all(["list", "listOptions", "listByIds", "listPaginated", "listVisitorIds", "listTrials", "getById"], VIEW_CLIENTS),
+      ...all(["list", "listOptions", "listByIds", "listPaginated", "listVisitorIds", "listAtRisk", "listTrials", "getById"], VIEW_CLIENTS),
       getProgressionOverview: ["clients:view", "clients:view_own", "progression:manage"],
       listGraduations: ["progression:manage", "classes:manage", "clients:view", "clients:view_own"],
       previewGraduationCertificate: ["progression:manage", "classes:manage"],
@@ -201,6 +201,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
           "listLogsPaginated",
           "listLogGroupsPaginated",
           "getMetrics",
+          "getProImpact",
           "getComposerContext",
           "registerAssistedMessage",
           "sendMessage",

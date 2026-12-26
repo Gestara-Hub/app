@@ -41,6 +41,10 @@ export const queryKeys = {
     detail: (id: Id) => ["clients", "detail", id] as const,
     // Alunos que fizeram aula experimental (selo, filtro, lembrete): reservas e matriculas o invalidam.
     trials: ["clients", "trials"] as const,
+    /** Aluno em risco (doc product/35): muda com presencas, cobrancas e pacotes. */
+    atRisk: ["clients", "at-risk"] as const,
+    /** Links de cadastro pelo aluno (doc product/34). */
+    signupLinks: ["clients", "signup-links"] as const,
     // Visitantes (so evento): inscricao, matricula, plano e pacote o invalidam.
     visitors: ["clients", "visitors"] as const,
     progressionTerms: (modalityId: Id) => ["clients", "progression-terms", modalityId] as const,
@@ -249,6 +253,8 @@ export const queryKeys = {
     logsPage: (filter?: MessageLogFilter) => ["communication", "logs", "page", filter] as const,
     logGroups: (filter?: MessageLogFilter) => ["communication", "logs", "groups", filter] as const,
     metrics: ["communication", "metrics"] as const,
+    /** Cartao "O Pro trabalhou por voce" do Inicio. */
+    proImpact: ["communication", "pro-impact"] as const,
     // Lembretes (doc product/25): mudam com mensagens, cobrancas e presencas.
     reminders: ["communication", "reminders"] as const,
     // So o numero e as chaves de atencao do sino (dentro de `reminders`: invalida junto).

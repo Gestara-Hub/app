@@ -74,6 +74,7 @@ export function automationTiming(template: MessageTemplate): string {
   const { trigger, daysOffset } = template;
   if (trigger === "welcome_student") return "Na hora do cadastro";
   if (trigger === "birthday_greeting") return "No dia do aniversário";
+  if (trigger === "event_reminder") return "Na véspera do evento";
   if (trigger === "absence_alert") return `Depois de ${daysOffset} faltas seguidas`;
   if (trigger === "package_ending") {
     return `Na última aula e ${daysOffset} ${daysOffset === 1 ? "dia" : "dias"} antes de vencer`;

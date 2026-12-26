@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAllBirthdayGreetings } from "@/services/communication/birthdayGreetingsCron";
 import { runAllBillingReminders } from "@/services/communication/billingRemindersCron";
+import { runAllRetentionAutomations } from "@/services/communication/retentionAutomationsCron";
 import { refreshAllMetaHealth } from "@/services/communication/whatsappHealthCron";
 import { expireAllDueOnlinePayments, retryAllPendingGatewayCancels } from "@/services/onlinePayments/gateway";
 import { reportError } from "@/lib/log";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   const admin = createSupabaseAdminClient();
   const runId = await startJobRun(admin, "cron.online-payments");
   const errorReferences: string[] = [];
-  const result = { expired: 0, retriedCancels: 0, releasedReservations: 0, birthdayGreetings: 0, billingReminders: 0, metaHealthChecked: 0, metaHealthBlocked: 0, failures: 0 };
+  const result = { expired: 0, retriedCancels: 0, releasedReservations: 0, birthdayGreetings: 0, billingReminders: 0, absenceAlerts: 0, packageEnding: 0, eventReminders: 0, metaHealthChecked: 0, metaHealthBlocked: 0, failures: 0 };
   try {
     result.expired = await expireAllDueOnlinePayments();
   } catch (err) {
@@ -83,6 +84,18 @@ export async function POST(req: Request) {
     result.failures += reminders.failures;
   } catch (err) {
     errorReferences.push(await reportError("cron.hourly.lembretes", err, { source: "cron" }));
+    result.failures += 1;
+  }
+
+  // Faltas, pacote acabando e evento amanha (doc product/25, 26/12/2026).
+  try {
+    const retention = await runAllRetentionAutomations(started + 270_000);
+    result.absenceAlerts = retention.absence;
+    result.packageEnding = retention.packages;
+    result.eventReminders = retention.events;
+    result.failures += retention.failures;
+  } catch (err) {
+    errorReferences.push(await reportError("cron.hourly.relacionamento", err, { source: "cron" }));
     result.failures += 1;
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,6 +18,7 @@ import { ClientFormDrawer } from "./client-form-drawer";
 import { InactivateClientDialog } from "./inactivate-client-dialog";
 import { StudentGraduationDialog } from "./student-graduation-dialog";
 import { StudentRecordsDialog } from "./student-records-dialog";
+import { SignupLinkDialog } from "./signup-link-dialog";
 import { useConfirmAction } from "@/components/shared/confirm-action-dialog";
 import { useOpenFromLink } from "@/hooks/use-open-from-link";
 
@@ -36,6 +37,8 @@ export function ClientsView() {
   const [chargeClient, setChargeClient] = useState<Client | null>(null);
   // Mensagem no WhatsApp com o aluno fixo (o aluno fica ate o fim da animacao).
   const [messageState, setMessageState] = useState<{ open: boolean; client?: Client }>({ open: false });
+  // Link de cadastro pelo aluno ou responsavel (doc product/34).
+  const [signupLinkOpen, setSignupLinkOpen] = useState(false);
 
   const updateMut = useUpdateClient();
   const can = useCan();
@@ -89,6 +92,12 @@ export function ClientsView() {
             : "Cadastro e histórico de clientes."
         }
       >
+        {canManage && isClasses ? (
+          <Button variant="outline" onClick={() => setSignupLinkOpen(true)}>
+            <Link2 className="size-4" />
+            Link de cadastro
+          </Button>
+        ) : null}
         {canManage ? (
           <Button onClick={openCreate} data-onboarding-cta="clients">
             <Plus className="size-4" />
@@ -111,6 +120,7 @@ export function ClientsView() {
         onReactivate={reactivate}
       />
 
+      {isClasses && canManage ? <SignupLinkDialog open={signupLinkOpen} onOpenChange={setSignupLinkOpen} /> : null}
       {isClasses ? (
         <>
           <StudentGraduationDialog

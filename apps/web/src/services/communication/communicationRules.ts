@@ -329,6 +329,7 @@ export function runBirthdayGreetings(): number {
       },
       "delivered",
     );
+    log.automatic = true;
     const metaTemplate = officialTemplateFor("birthday_greeting", content, variables);
     if (metaTemplate) log.metaTemplate = metaTemplate;
     dispatchOfficial(log);
@@ -459,6 +460,7 @@ export function runBillingReminders(): number {
         },
         "delivered",
       );
+      log.automatic = true;
       const metaTemplate = officialTemplateFor(template.trigger, content, variables);
       if (metaTemplate) log.metaTemplate = metaTemplate;
       dispatchOfficial(log);

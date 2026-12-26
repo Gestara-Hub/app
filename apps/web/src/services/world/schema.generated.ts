@@ -829,6 +829,11 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "text",
         "nullable": true,
         "hasDefault": false
+      },
+      "signup_source": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
       }
     }
   },
@@ -1684,6 +1689,11 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
         "type": "jsonb",
         "nullable": true,
         "hasDefault": false
+      },
+      "automatic": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
       }
     }
   },
