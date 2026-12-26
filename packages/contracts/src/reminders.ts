@@ -1,6 +1,7 @@
 import type { ChargeView } from "./billing";
 import type { ProgressionTrackStyle } from "./category";
 import type { AbsenceStreakView } from "./class";
+import type { StudentRiskView } from "./client";
 import type { DateISO, DateTimeISO, Id, TimeISO } from "./common";
 import type { ExpiringPersonDocument } from "./person-document";
 import type { MessageTrigger } from "./communication";
@@ -155,6 +156,8 @@ export interface ReminderSources {
   eventCertificates: ReminderEventCertificates[];
   /** Inscricoes novas pelo link e vaga aberta com gente na espera (doc product/29, 12/11/2026). */
   eventSignups?: ReminderEventSignups[];
+  /** Alunos em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
+  atRiskStudents?: StudentRiskView[];
   /** Cadastros novos pelo link (doc product/34, 26/12/2026). */
   signupLinkStudents?: ReminderSignupLinkStudent[];
   /** Feriados chegando com aula marcada (so quem gerencia turmas). */

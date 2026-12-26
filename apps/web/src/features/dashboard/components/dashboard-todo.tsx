@@ -236,6 +236,7 @@ const GROUP_LOOK: Record<ReminderGroup["key"], { icon: ReactNode; tone: string }
   event_certificates: { icon: <Award className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_spot_open: { icon: <Ticket className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_new_signups: { icon: <Ticket className="size-4" />, tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  student_risk: { icon: <UserRoundSearch className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   signup_link: { icon: <UserPlus className="size-4" />, tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
   holiday: { icon: <CalendarOff className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
 };
@@ -254,6 +255,7 @@ function whatsAppLabel(item: ReminderItem): string {
   if (item.trigger === "level_up") return `Parabenizar ${item.studentName} pelo avanço no WhatsApp`;
   if (item.trigger === "welcome_student") return `Dar boas-vindas a ${item.studentName} no WhatsApp`;
   if (item.trigger === "trial_follow_up") return `Chamar ${item.studentName} de volta no WhatsApp`;
+  if (item.key.startsWith("student_risk:")) return `Chamar ${item.studentName} no WhatsApp`;
   if (item.trigger === "event_reminder") return `Avisar ${item.studentName} do evento de amanhã no WhatsApp`;
   if (item.chargeId) return `Cobrar ${item.studentName} no WhatsApp`;
   return `Mandar mensagem para ${item.studentName} no WhatsApp`;

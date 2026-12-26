@@ -30,6 +30,7 @@ const PRO_POINTS = [
   "Certificado de conclusão de curso",
   "Inscrição em evento por link, com ingresso",
   "Cadastro do aluno pelo link",
+  "Aluno em risco",
 ];
 
 export function LandingPlans() {

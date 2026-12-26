@@ -38,6 +38,7 @@ import { dateInSpace } from "@gestarahub/core/date";
 import { addressState, upcomingBrazilHolidays } from "@gestarahub/core/schedule-exceptions";
 import { attentionReminderKeys, buildReminders, pendingReminders } from "@/lib/messages/reminders";
 import { messageGuardian } from "@gestarahub/core/payer";
+import { studentRisks } from "../clients/studentRisk";
 
 /**
  * Dados dos lembretes (doc product/25) numa leitura so: alunos ativos,
@@ -196,6 +197,7 @@ export const remindersService = {
         eventCertificates: eventCertificatesOf(today, actor?.profile),
         eventSignups: eventSignupsOf(today, actor?.profile),
         signupLinkStudents: signupLinkStudentsOf(actor?.profile),
+        atRiskStudents: studentRisks(active, today),
         holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),

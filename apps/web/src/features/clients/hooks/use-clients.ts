@@ -78,6 +78,15 @@ export function useVisitorIds(enabled = true) {
   });
 }
 
+/** Alunos em risco (doc product/35, Pro): selo e filtro em Alunos. */
+export function useAtRiskStudents(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.clients.atRisk,
+    queryFn: () => clientsService.listAtRisk(),
+    enabled,
+  });
+}
+
 /** Alunos com cobranca vencida: selo "Em atraso" na lista (so os ids; pede billing:view). */
 export function useOverdueStudentIds(enabled = true) {
   return useQuery({

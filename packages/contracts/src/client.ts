@@ -315,6 +315,18 @@ export interface ClientFilter extends PaginationParams {
   trial?: TrialStage;
   /** Visitante (11/11/2026, doc product/29): so inscricao em evento, sem matricula, plano ou pacote. */
   visitor?: boolean;
+  /** Aluno em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
+  risk?: boolean;
+}
+
+/** Sinais de aluno em risco (doc product/35, 26/12/2026). */
+export type StudentRiskSignal = "missing" | "attendance_drop" | "absence_streak" | "overdue" | "package_ended";
+
+export interface StudentRiskView {
+  studentId: Id;
+  signals: StudentRiskSignal[];
+  /** Dias desde a ultima presenca, quando sumiu. */
+  daysAway?: number;
 }
 
 /**

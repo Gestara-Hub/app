@@ -41,6 +41,8 @@ export const queryKeys = {
     detail: (id: Id) => ["clients", "detail", id] as const,
     // Alunos que fizeram aula experimental (selo, filtro, lembrete): reservas e matriculas o invalidam.
     trials: ["clients", "trials"] as const,
+    /** Aluno em risco (doc product/35): muda com presencas, cobrancas e pacotes. */
+    atRisk: ["clients", "at-risk"] as const,
     /** Links de cadastro pelo aluno (doc product/34). */
     signupLinks: ["clients", "signup-links"] as const,
     // Visitantes (so evento): inscricao, matricula, plano e pacote o invalidam.

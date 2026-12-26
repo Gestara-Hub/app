@@ -36,6 +36,7 @@ const FEATURE_DESCRIPTION: Record<PaidFeature, string> = {
   certificates: "Certificado de conclusão do curso para imprimir ou salvar em PDF.",
   event_signup: "Inscrição em evento por link, com ingresso e leitura na entrada.",
   student_signup: "O aluno ou o responsável preenche o cadastro pelo link, pronto para cobrar.",
+  student_risk: "Mostra quem está sumindo ou parou de pagar, para você agir antes.",
   bi: "Inteligência analítica preditiva e mapas de ocupação avançados.",
 };
 
