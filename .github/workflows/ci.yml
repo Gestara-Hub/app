@@ -11,6 +11,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# So leitura do codigo: nenhum passo grava no repositorio.
+permissions:
+  contents: read
+
 env:
   FORCE_COLOR: "1"
 
