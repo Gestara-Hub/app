@@ -233,7 +233,7 @@ test.describe("aula", () => {
     await dialog.getByLabel("Início").fill("18:00");
     await dialog.getByLabel("Fim").fill("19:00");
     await dialog.getByRole("combobox", { name: "Quem dá a aula" }).click();
-    await page.getByRole("option", { name: /Paula Souza/ }).click();
+    await page.getByRole("menuitem", { name: /Paula Souza/ }).click();
     await dialog.getByLabel("Motivo").fill("Carlos em viagem");
     await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Aula alterada.")).toBeVisible();

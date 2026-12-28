@@ -159,7 +159,7 @@ test("uso da ajuda: período de 7, 30 e 90 dias e busca", async () => {
   await expect(page.getByText(`termo antigo ${tag}`)).toHaveCount(0);
   await page.goto(`/support/help?days=90&q=${tag}`);
   await expect(page.getByText(`termo antigo ${tag}`)).toBeVisible();
-  await expect(page.getByText("2 termos")).toBeVisible();
+  await expect(page.getByText("2 termos", { exact: true })).toBeVisible();
   await page.goto(`/support/help?days=7&q=nada-${tag}-nada`);
   await expect(page.getByText("Nenhum termo com essa busca")).toBeVisible();
   await page.goto("/support/help?days=999");
