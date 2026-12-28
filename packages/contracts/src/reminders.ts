@@ -1,7 +1,7 @@
 import type { ChargeView } from "./billing";
 import type { ProgressionTrackStyle } from "./category";
 import type { AbsenceStreakView } from "./class";
-import type { StudentRiskView } from "./client";
+import type { FormerStudentView, StudentRiskView } from "./client";
 import type { DateISO, DateTimeISO, Id, TimeISO } from "./common";
 import type { ExpiringPersonDocument } from "./person-document";
 import type { MessageTrigger } from "./communication";
@@ -132,6 +132,13 @@ export interface ReminderHoliday {
   sessionsCount: number;
 }
 
+/** Ex-aluno para chamar de volta: com nome e contato, porque pode estar inativo. */
+export interface ReminderFormerStudent extends FormerStudentView {
+  name: string;
+  phone?: string;
+  guardian?: { name: string; phone: string };
+}
+
 export interface ReminderSources {
   /** Quem le pode ver cobrancas (senao, `charges` e `packages` vem vazios). */
   canBilling: boolean;
@@ -158,6 +165,8 @@ export interface ReminderSources {
   eventSignups?: ReminderEventSignups[];
   /** Alunos em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
   atRiskStudents?: StudentRiskView[];
+  /** Ex-alunos para chamar de volta (doc product/36, Pro), com o contato (podem estar inativos). */
+  formerStudents?: ReminderFormerStudent[];
   /** Cadastros novos pelo link (doc product/34, 26/12/2026). */
   signupLinkStudents?: ReminderSignupLinkStudent[];
   /** Feriados chegando com aula marcada (so quem gerencia turmas). */

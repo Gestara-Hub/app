@@ -716,15 +716,19 @@ export function ClientsList({
   const isClasses = useModel() === "classes";
   const [search, setSearch] = useState("");
   // Padrao: so ativos (o dia a dia); inativos ficam a um clique no filtro.
-  const [status, setStatus] = useState<"all" | RecordStatus>(DEFAULT_STATUS);
+  const searchParams = useSearchParams();
+  // Ex-aluno (doc product/36): pode estar inativo, entao o filtro abre com todos.
+  const [status, setStatus] = useState<"all" | RecordStatus>(() =>
+    searchParams.get("former") === "1" ? "all" : DEFAULT_STATUS,
+  );
   // Aula experimental (09/11/2026): "Experimentais" (sem voltar) e "Viraram alunos".
   // `?trial=trial` (lembrete do painel) ja abre filtrado.
-  const searchParams = useSearchParams();
   // Visitantes (11/11/2026): no mesmo filtro, `?visitor=1` abre filtrado.
   // Aluno em risco (doc product/35): no mesmo filtro, `?risk=1` abre filtrado.
-  const [trialFilter, setTrialFilter] = useState<"all" | TrialStage | "visitor" | "risk">(() => {
+  const [trialFilter, setTrialFilter] = useState<"all" | TrialStage | "visitor" | "risk" | "former">(() => {
     if (searchParams.get("visitor") === "1") return "visitor";
     if (searchParams.get("risk") === "1") return "risk";
+    if (searchParams.get("former") === "1") return "former";
     const fromUrl = searchParams.get("trial");
     return fromUrl === "trial" || fromUrl === "converted" ? fromUrl : "all";
   });
@@ -742,6 +746,7 @@ export function ClientsList({
       trial: trialFilter === "trial" || trialFilter === "converted" ? trialFilter : undefined,
       visitor: trialFilter === "visitor" || undefined,
       risk: trialFilter === "risk" || undefined,
+      former: trialFilter === "former" || undefined,
       page,
       pageSize,
     }),
@@ -761,7 +766,9 @@ export function ClientsList({
   const canSeeBilling = useCan()("billing:view");
   const { data: overdueIdList } = useOverdueStudentIds(canSeeBilling);
   const overdueIds = useMemo(() => new Set(overdueIdList ?? []), [overdueIdList]);
-  const riskInPlan = useHasFeature()("student_risk");
+  const hasFeature = useHasFeature();
+  const riskInPlan = hasFeature("student_risk");
+  const formerInPlan = hasFeature("win_back");
   const { data: riskList } = useAtRiskStudents(isClasses && riskInPlan);
   const riskById = useMemo(() => new Map((riskList ?? []).map((r) => [r.studentId, r])), [riskList]);
   const clients = paginatedData?.items ?? [];
@@ -897,7 +904,9 @@ export function ClientsList({
             <Select
               value={trialFilter}
               onValueChange={(val) => {
-                setTrialFilter(val as "all" | TrialStage | "visitor" | "risk");
+                setTrialFilter(val as "all" | TrialStage | "visitor" | "risk" | "former");
+                // Ex-aluno pode estar inativo: mostra todos.
+                if (val === "former") setStatus("all");
                 setPage(1);
               }}
             >
@@ -912,6 +921,10 @@ export function ClientsList({
                 <SelectItem value="risk" disabled={!riskInPlan}>
                   {riskInPlan ? null : <Lock className="size-3.5" aria-hidden />}
                   {riskInPlan ? "Em risco" : "Em risco (Plano Profissional)"}
+                </SelectItem>
+                <SelectItem value="former" disabled={!formerInPlan}>
+                  {formerInPlan ? null : <Lock className="size-3.5" aria-hidden />}
+                  {formerInPlan ? "Ex-alunos" : "Ex-alunos (Plano Profissional)"}
                 </SelectItem>
               </SelectContent>
             </Select>

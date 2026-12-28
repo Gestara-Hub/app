@@ -317,6 +317,18 @@ export interface ClientFilter extends PaginationParams {
   visitor?: boolean;
   /** Aluno em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
   risk?: boolean;
+  /** Ex-aluno para chamar de volta (doc product/36, Pro): saiu entre 30 e 180 dias. */
+  former?: boolean;
+}
+
+/** Ex-aluno para chamar de volta (doc product/36, 28/12/2026). */
+export interface FormerStudentView {
+  studentId: Id;
+  /** Dia em que a ultima matricula foi encerrada. */
+  leftOn: DateISO;
+  daysAway: number;
+  /** Motivo da saida, quando a equipe escreveu. */
+  reason?: string;
 }
 
 /** Sinais de aluno em risco (doc product/35, 26/12/2026). */

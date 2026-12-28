@@ -51,6 +51,8 @@ export type ReminderGroupKey =
   | "signup_link"
   /** Aluno em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
   | "student_risk"
+  /** Ex-aluno que saiu ha 30 a 180 dias (doc product/36, Pro). */
+  | "win_back"
   /** Feriado nos proximos dias com aula marcada: fechar o espaco ou manter (19/12/2026). */
   | "holiday"
   /** Falar com alguem (09/11/2026, fase 3). */
@@ -86,6 +88,7 @@ export const GROUP_LEVEL: Record<ReminderGroupKey, ReminderLevel> = {
   event_new_signups: "info",
   signup_link: "warning",
   student_risk: "warning",
+  win_back: "info",
   holiday: "warning",
   event_tomorrow: "info",
   visitor_follow_up: "warning",
@@ -536,6 +539,25 @@ export function buildReminders(
     )
     .filter(keep);
 
+  // --- Ex-aluno para chamar de volta (doc product/36, Pro) -------------------
+  // Uma vez por saida: depois de chamado, fica "Chamado" e nao volta.
+  const winBack = (src.formerStudents ?? [])
+    .map((f): ReminderItem => {
+      const sent = lastSent(src.logs, (log) => log.trigger === "win_back" && log.clientId === f.studentId && localDay(log.sentAt) >= f.leftOn);
+      const item: ReminderItem = {
+        key: `win_back:${f.studentId}:${f.leftOn}`,
+        studentId: f.studentId,
+        studentName: f.name,
+        trigger: "win_back",
+        values: {},
+        detail: [`Saiu há ${f.daysAway} dias`, f.reason].filter(Boolean).join(" · "),
+        ...doneFields(sent, today, "Chamado"),
+      };
+      if (f.guardian) return { ...item, phone: f.guardian.phone, recipientName: f.guardian.name, aboutStudent: f.name };
+      return f.phone ? { ...item, phone: f.phone } : item;
+    })
+    .filter(keep);
+
   // --- Aluno em risco (doc product/35, Pro) ----------------------------------
   // Quem ja esta em "Sentimos sua falta" pendente fica so la (sem o mesmo aluno duas vezes).
   const absencePending = new Set(absence.filter((i) => !i.done).map((i) => i.studentId));
@@ -709,6 +731,7 @@ export function buildReminders(
     group("event_certificates", "task", eventCertificates, (n) => plural(n, "evento com presentes sem certificado", "eventos com presentes sem certificado"), names),
     group("event_spot_open", "task", eventSpotOpen, (n) => plural(n, "evento com vaga aberta e lista de espera", "eventos com vaga aberta e lista de espera"), names),
     group("event_new_signups", "notice", eventNewSignups, (n) => plural(n, "evento com inscrição nova pelo link", "eventos com inscrição nova pelo link"), names),
+    group("win_back", "relationship", winBack, (n) => plural(n, "ex-aluno para chamar de volta", "ex-alunos para chamar de volta"), names, "/clients?former=1"),
     group("student_risk", "relationship", risk, (n) => plural(n, "aluno em risco", "alunos em risco"), names, "/clients?risk=1"),
     group("signup_link", "notice", signupLink, (n) => plural(n, "cadastro novo pelo link", "cadastros novos pelo link"), names),
   ].filter((g): g is ReminderGroup => g !== null);

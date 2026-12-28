@@ -41,7 +41,7 @@ describe("modelos mestres do WhatsApp", () => {
     expect(LEGACY_META_NAMES).not.toContain("charge_reminder_v5");
     // Assunto nunca e so variavel: a Meta trata como marketing (charge_reminder_v3, 10/12/2026).
     expect(MASTER_TEMPLATES.charge_reminder!.body).not.toContain("{referencia}");
-    expect(Object.keys(MASTER_TEMPLATES)).toHaveLength(16);
+    expect(Object.keys(MASTER_TEMPLATES)).toHaveLength(17);
   });
 
   it("nenhum artigo antes de variável: o gênero do nome do espaço é desconhecido (v5)", () => {

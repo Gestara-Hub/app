@@ -12,8 +12,8 @@ import type {
  */
 export const TIER_FEATURES: Record<SubscriptionTier, readonly PaidFeature[]> = {
   free: ["online_payments"],
-  pro: ["online_payments", "messaging", "reports_advanced", "certificates", "event_signup", "student_signup", "student_risk"],
-  scale: ["online_payments", "messaging", "reports_advanced", "certificates", "event_signup", "student_signup", "student_risk", "bi"],
+  pro: ["online_payments", "messaging", "reports_advanced", "certificates", "event_signup", "student_signup", "student_risk", "win_back"],
+  scale: ["online_payments", "messaging", "reports_advanced", "certificates", "event_signup", "student_signup", "student_risk", "win_back", "bi"],
 };
 
 /** O que o Profissional tem a mais que o Grátis (a lista da aba "Plano GestaraHub"). */

@@ -12,6 +12,7 @@ import type {
   ReminderSignupLinkStudent,
   ReminderSources,
   ReminderSummary,
+  ReminderFormerStudent,
   ReminderVisitor,
 } from "@gestarahub/contracts";
 import { addDays, format, subDays } from "date-fns";
@@ -39,6 +40,8 @@ import { addressState, upcomingBrazilHolidays } from "@gestarahub/core/schedule-
 import { attentionReminderKeys, buildReminders, pendingReminders } from "@/lib/messages/reminders";
 import { messageGuardian } from "@gestarahub/core/payer";
 import { studentRisks } from "../clients/studentRisk";
+import { formerStudents } from "../clients/formerStudents";
+import { whatsappConsentGranted } from "../clients/clientConsentRules";
 
 /**
  * Dados dos lembretes (doc product/25) numa leitura so: alunos ativos,
@@ -60,6 +63,7 @@ export const REMINDER_TRIGGERS: MessageTrigger[] = [
   "level_up",
   "payment_received",
   "trial_follow_up",
+  "win_back",
   "event_reminder",
 ];
 
@@ -198,6 +202,7 @@ export const remindersService = {
         eventSignups: eventSignupsOf(today, actor?.profile),
         signupLinkStudents: signupLinkStudentsOf(actor?.profile),
         atRiskStudents: studentRisks(active, today),
+        formerStudents: formerStudentsOf(today, visible),
         holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),
@@ -337,6 +342,17 @@ function hasOngoingTie(studentId: Id): boolean {
  * aluno ativo sem matricula, plano ou pacote, com inscricao confirmada em evento
  * ja terminado ha 7 dias ou mais. O motor decide quando lembrar e se ja chamou.
  */
+/** Ex-alunos (doc product/36): so quem autorizou mensagem no WhatsApp; menor vai para o responsavel. */
+function formerStudentsOf(today: string, visible: (id: Id) => boolean): ReminderFormerStudent[] {
+  const byId = new Map(store.clients.map((c) => [c.id, c]));
+  const ids = new Set(store.clients.filter((c) => visible(c.id) && whatsappConsentGranted(c)).map((c) => c.id));
+  return formerStudents(ids, today).map((f) => {
+    const c = byId.get(f.studentId)!;
+    const guardian = messageGuardian(c, today);
+    return { ...f, name: c.name, ...(c.phone ? { phone: c.phone } : {}), ...(guardian ? { guardian } : {}) };
+  });
+}
+
 function visitorsOf(today: string, visible: (id: Id) => boolean): ReminderVisitor[] {
   const out = new Map<Id, ReminderVisitor>();
   for (const event of eventsStore()) {

@@ -183,6 +183,12 @@ function manualMessageTemplates(organizationId: Id, ts: ReturnType<typeof timest
       title: "Chamar de volta (experimental)",
       description: "Para quem fez aula experimental e ainda não voltou",
     }),
+    manual("win-back", {
+      trigger: "win_back",
+      category: "retention",
+      title: "Chamar ex-aluno de volta",
+      description: "Para quem saiu há 1 a 6 meses",
+    }),
     manual("payment-received", {
       trigger: "payment_received",
       category: "billing",

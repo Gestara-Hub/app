@@ -409,6 +409,7 @@ const PRO_FEATURES = [
   "Inscrição em evento por link, com ingresso",
   "Cadastro do aluno pelo link",
   "Aluno em risco",
+  "Chamar ex-aluno de volta",
   proPlatformFeeLabel(),
 ];
 

@@ -191,6 +191,11 @@ const LIST: MasterTemplate[] = [
     "MARKETING",
     "Oi, {aluno}! Aqui é da equipe {empresa}. Foi muito bom ter você na aula experimental. Quer continuar com a gente? Responda esta mensagem que te ajudamos a escolher a turma e o plano.",
   ),
+  own(
+    "win_back",
+    "MARKETING",
+    "Oi, {aluno}! Aqui é da equipe {empresa}. Sentimos sua falta por aqui. Que tal voltar? Responda esta mensagem que te ajudamos a achar a turma e o horário que cabem na sua rotina.",
+  ),
 ];
 
 export const MASTER_TEMPLATES: Partial<Record<MessageTrigger, MasterTemplate>> = Object.fromEntries(
