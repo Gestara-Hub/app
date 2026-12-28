@@ -36,6 +36,7 @@ export function SpaceDeletionScheduledScreen({ spaceName, purgeAfter }: { spaceN
         return;
       }
       toast.success("Exclusão desfeita. O espaço voltou ao normal.");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa de propósito: limpa os dados da sessão em memória
       window.location.assign("/dashboard");
     });
   };

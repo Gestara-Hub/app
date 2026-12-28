@@ -22,7 +22,7 @@ export class UnsafeFileError extends Error {}
 
 export async function sanitizeImage(buffer: Buffer, type: string): Promise<{ buffer: Buffer; type: string }> {
   const animated = type === "image/gif" || type === "image/webp";
-  let image: sharp.Sharp;
+  let image: ReturnType<typeof sharp>;
   try {
     image = sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error", animated });
     await image.metadata();
