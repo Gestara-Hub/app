@@ -2,6 +2,25 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.28-2 (2026-12-28)
+
+Desde v2026.12.28.
+
+### Documentação
+
+- regras de desenvolvimento seguro (proposta)
+- privacy: completa a lista de fornecedores da Política de Privacidade
+
+### Outros
+
+- restringe as permissões do CI a leitura
+
+### Novo
+
+- security: registros de acesso por 6 meses e auditoria que só acrescenta
+- payments: guarda a chave da subconta no Vault (etapa 1)
+- clients: chamar ex-aluno de volta no Pro
+
 ## 2026.12.28 (2026-12-28)
 
 Desde v2026.12.26.
