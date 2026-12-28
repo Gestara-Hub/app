@@ -124,15 +124,15 @@ test("Comunicados: página 2, importância e público", async () => {
 });
 
 test("Respostas prontas: busca no título e no texto", async () => {
-  await page.goto("/support/macros");
-  await page.getByLabel("Buscar respostas prontas").fill(`Macro ${tag}`);
+  await page.goto("/ready-texts?tab=support_reply");
+  await page.getByLabel("Buscar textos prontos").fill(`Macro ${tag}`);
   await expect(page).toHaveURL(/q=/);
-  await expect(page.getByText(/3 respostas prontas/)).toBeVisible();
-  await page.getByLabel("Buscar respostas prontas").fill("estorno do valor");
+  await expect(page.getByText("3 respostas", { exact: true })).toBeVisible();
+  await page.getByLabel("Buscar textos prontos").fill("estorno do valor");
   await expect(page.getByText(`E2E Macro ${tag} reembolso`)).toBeVisible();
   await expect(page.getByText(`E2E Macro ${tag} senha`)).toHaveCount(0);
-  await page.getByLabel("Buscar respostas prontas").fill("zzzz-nada-assim");
-  await expect(page.getByText("Nenhuma resposta para esta busca")).toBeVisible();
+  await page.getByLabel("Buscar textos prontos").fill("zzzz-nada-assim");
+  await expect(page.getByText("Nenhum texto para esta busca")).toBeVisible();
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   await expect(page).not.toHaveURL(/q=/);
 });

@@ -2,6 +2,22 @@
 
 Gerado por `pnpm release:prepare` a partir dos commits (doc technical/27). As novidades para quem usa ficam em `apps/web/src/features/releases/release-notes.ts`.
 
+## 2026.12.28 (2026-12-28)
+
+Desde v2026.12.26.
+
+### Manutenção
+
+- deps: atualiza Next.js para 16.5.3 e demais dependências
+
+### Testes
+
+- e2e: alinha os testes às telas atuais e a ida e volta ao que o servidor grava
+
+### Outros
+
+- varredura semanal de falhas nas dependências
+
 ## 2026.12.26 (2026-12-26)
 
 Desde v2026.12.24.

@@ -1,5 +1,6 @@
 import { afterEach, expect } from "vitest";
 import { store } from "@/mocks/store";
+import { ONLINE_EDITABLE_KEYS } from "@/services/onlinePayments/onlineSettingsKeys";
 import { WORLD_SCHEMA } from "@/services/world/schema.generated";
 import { canonical, fromRow, SERVER_WRITTEN, toRow, WORLD_COLLECTIONS, type Row } from "@/services/world/tables";
 
@@ -10,19 +11,22 @@ import { canonical, fromRow, SERVER_WRITTEN, toRow, WORLD_COLLECTIONS, type Row 
  * roda), e esta conferencia garante que o banco guarda tudo o que eles criam.
  */
 
-/** As tarifas da subconta moram na coluna gateway_fees, gravada pela sincronizacao do gateway. */
-function withoutGatewayFees(value: unknown): unknown {
+/**
+ * Em `settings.onlinePayments` a porta geral so grava as escolhas da tela
+ * (onlineSettingsKeys.ts); conta, tarifas e encerramento sao gravados pelas
+ * actions do servidor. A ida e volta compara so o que passa pela porta.
+ */
+function withoutServerOnlineKeys(value: unknown): unknown {
   const settings = value as { onlinePayments?: Record<string, unknown> } | undefined;
-  if (!settings?.onlinePayments || !("gatewayFees" in settings.onlinePayments)) return value;
-  const online = { ...settings.onlinePayments };
-  delete online.gatewayFees;
-  return { ...settings, onlinePayments: online };
+  if (!settings?.onlinePayments) return value;
+  const editable = Object.entries(settings.onlinePayments).filter(([key]) => ONLINE_EDITABLE_KEYS.includes(key));
+  return { ...settings, onlinePayments: editable.length > 0 ? Object.fromEntries(editable) : undefined };
 }
 
 function sameValue(table: string, key: string, a: unknown, b: unknown): boolean {
   if (table === "organizations" && key === "settings") {
-    a = withoutGatewayFees(a);
-    b = withoutGatewayFees(b);
+    a = withoutServerOnlineKeys(a);
+    b = withoutServerOnlineKeys(b);
   }
   if (canonical(a) === canonical(b)) return true;
   // Data e hora: o banco devolve em ISO UTC; vale o mesmo instante.

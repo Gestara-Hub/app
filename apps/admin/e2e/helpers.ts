@@ -114,6 +114,8 @@ export function collectErrors(page: Page): string[] {
     const text = message.text();
     // Falha de rede de recurso externo (fonte, imagem) não é erro da tela.
     if (/Failed to load resource/.test(text) && !/50\d/.test(text)) return;
+    // A prévia do e-mail é um iframe isolado (sandbox): o navegador barra o script que o Playwright injeta para o trace.
+    if (/^Blocked script execution in 'about:srcdoc'/.test(text)) return;
     errors.push(`console: ${text.slice(0, 400)}`);
   });
   page.on("response", (response) => {
