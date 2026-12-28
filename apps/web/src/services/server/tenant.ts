@@ -7,6 +7,7 @@ import { resolveSpaceTimeZone, type SpaceTimeZone } from "@gestarahub/core/date"
 import { can } from "@/lib/permissions";
 import { logError } from "@/lib/log";
 import { setErrorScope } from "@/lib/log/server-sink";
+import { recordAccess } from "@/lib/security/access-log";
 import { isPlatformAdminUser } from "@/lib/security/platform-admin";
 import { secondFactorState } from "@/lib/security/second-factor";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -135,6 +136,8 @@ export async function requireTenant(): Promise<TenantContext> {
   // Erros registrados dentro desta requisicao saem com o espaco e o usuario da
   // sessao; o "hoje" da acao sai do fuso do espaco.
   setErrorScope({ organizationId: String(row.organization_id), userId: String(row.id), timeZone, profile, tier: organization?.subscription?.tier ?? "free", route: await requestRoute() });
+  // Registro de acesso (data, hora e IP): uma vez por hora, depois da resposta.
+  recordAccess({ kind: "use", userId: String(row.id), organizationId: String(row.organization_id) });
   return {
     client,
     organizationId: String(row.organization_id),

@@ -113,3 +113,16 @@ Falta: nada do levantamento de 25/10, além dos source maps (decididos fora acim
 - `services/server/__tests__/errorLogs.db.test.ts`: ação com erro (código na mensagem, espaço e usuário da sessão, o mesmo erro soma), erro de regra fora do registro, navegador sem sessão (não grava) e com sessão (espaço da sessão, mascarado), resumo diário; uma ocorrência por código com o contexto da hora (perfil, plano, tempo, causa do banco) e o teto de 20.
 
 **Ligação com a Auditoria (23/10/2026, doc 23):** quando uma tarefa em segundo plano falha num espaço, a Auditoria ganha uma linha "falhou" com o mesmo código (`audit_logs.error_reference`), e as execuções e os avisos do Asaas guardam os códigos (`job_runs.error_references`, `webhook_events.error_reference`).
+
+## Registros de acesso e auditoria protegida (28/12/2026)
+
+Data: 28/12/2026 · Status: no código, ainda não publicado · Código: migração 144, `lib/security/access-log.ts`, `lib/security/request-ip.ts` · Testes: `accessLogs.db.test.ts`
+
+**Por quê:** a Política de Privacidade diz que os registros de acesso ficam 6 meses com IP, data e hora (Marco Civil, art. 15). O sistema só tinha a marca do IP em `security_events`, por 90 dias.
+
+- **`public.access_logs`:** pessoa, espaço, IP, data e hora. Entrada e cadastro gravam sempre; o uso do app (`requireTenant`), uma vez por pessoa, IP e hora, porque a sessão dura dias sem nova entrada. A gravação acontece depois da resposta e nunca a derruba.
+- **Quem lê:** só quem administra o banco, para atender ordem judicial. O servidor do app só acrescenta (`record_access`) e o painel não tem acesso. O IP não vai para log.
+- **Prazo:** 6 meses, limpeza diária `access-logs-prune-daily` (04:00 de Brasília). `security_events` também passou para 6 meses. Registro já apagado não volta: os 6 meses completos se formam a partir da publicação.
+- **Sem chave estrangeira:** apagar a pessoa ou o espaço não apaga o registro antes do prazo.
+- **Auditoria dos espaços (`public.audit_logs`):** gatilho recusa editar, apagar e esvaziar, até para a chave de serviço, como em `platform.audit_logs`. Exceção: apagar a linha do próprio espaço (cadastro recusado no início) leva a auditoria junto. "Excluir de vez" mantém a linha do espaço e a auditoria.
+- **Limite:** quem administra o banco ainda pode desligar o gatilho. Só uma cópia fora do banco resolve isso (não feita).
