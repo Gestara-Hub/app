@@ -56,6 +56,7 @@ function SpaceDeletionBody({ organizationId, onClose }: { organizationId: string
       const res = await scheduleSpaceDeletionAction(organizationId, name, confirmation);
       if (res.success) {
         toast.success("Exclusão agendada.");
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa de propósito: limpa os dados da sessão em memória
         window.location.assign("/dashboard");
         return;
       }

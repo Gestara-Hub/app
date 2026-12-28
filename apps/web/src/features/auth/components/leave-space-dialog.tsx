@@ -48,6 +48,7 @@ function LeaveSpaceForm({ onClose }: { onClose: () => void }) {
         setError(res.message);
         return;
       }
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa de propósito: limpa os dados da sessão em memória
       window.location.assign(`/login?saiu=${res.loginDeleted ? "conta" : "espaco"}`);
     });
   };

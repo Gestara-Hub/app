@@ -16,7 +16,7 @@ describe("limpeza do arquivo enviado (22/12/2026)", () => {
   it("foto perde o GPS e os dados do aparelho", async () => {
     const photo = await sharp({ create: { width: 40, height: 30, channels: 3, background: "#c33" } })
       .jpeg()
-      .withExif({ IFD0: { Make: "Celular", Model: "X" }, GPS: { GPSLatitudeRef: "S" } } as never)
+      .withExif({ IFD0: { Make: "Celular", Model: "X" }, IFD3: { GPSLatitudeRef: "S", GPSLatitude: "23/1 33/1 0/1" } })
       .toBuffer();
     expect((await sharp(photo).metadata()).exif).toBeDefined();
     const clean = await sanitizeUpload(photo, "image/jpeg");

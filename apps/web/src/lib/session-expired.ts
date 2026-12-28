@@ -25,5 +25,6 @@ export function leaveExpiredSession(): void {
   if (typeof window === "undefined" || leaving || !inAppSession) return;
   leaving = true;
   const from = `${window.location.pathname}${window.location.search}`;
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa de propósito: limpa os dados da sessão em memória
   window.location.assign(`/session-expired?from=${encodeURIComponent(from)}`);
 }

@@ -83,10 +83,12 @@ test("equipe: convida uma pessoa, copia o link e desativa o acesso com confirma�
 
 test("respostas prontas: cria numa gaveta, edita e exclui com confirmação", async () => {
   const title = `Resposta ${tag}`;
+  // O endereço antigo leva para a aba das respostas.
   await page.goto("/support/macros");
-  await page.getByRole("button", { name: /Nova resposta pronta/ }).first().click();
+  await expect(page).toHaveURL(/\/ready-texts\?tab=support_reply/);
+  await page.getByRole("button", { name: /Nova resposta/ }).first().click();
   await drawer(page).getByLabel("Título").fill(title);
-  await drawer(page).getByLabel("Texto da resposta").fill("Oi! Pode me contar mais detalhes?");
+  await drawer(page).getByRole("textbox", { name: /^Texto/ }).fill("Oi! Pode me contar mais detalhes?");
   await drawer(page).getByRole("button", { name: "Adicionar" }).click();
   await expect(page.getByText(title).first()).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: `Ações de ${title}` }).click();

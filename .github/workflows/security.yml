@@ -1,0 +1,36 @@
+name: Segurança
+
+# Varredura de falhas conhecidas nas dependências: a cada envio e toda segunda.
+# O horário agendado só roda na branch padrão do GitHub (develop).
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 11 * * 1" # segunda, 8h de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Falhas conhecidas nas dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: O que vai para a produção (média ou mais grave)
+        run: pnpm audit --prod --audit-level=moderate
+
+      - name: Tudo, com as ferramentas de desenvolvimento (alta ou crítica)
+        if: always()
+        run: pnpm audit --audit-level=high
