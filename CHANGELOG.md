@@ -10,6 +10,14 @@ Desde v2026.12.26.
 
 - deps: atualiza Next.js para 16.5.3 e demais dependências
 
+### Testes
+
+- e2e: alinha os testes às telas atuais e a ida e volta ao que o servidor grava
+
+### Outros
+
+- varredura semanal de falhas nas dependências
+
 ## 2026.12.26 (2026-12-26)
 
 Desde v2026.12.24.
