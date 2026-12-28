@@ -22,6 +22,7 @@ import { getPaymentGateway } from "@/services/payments/registry";
 import { effectivePlatformSplitCents } from "@/services/payments/platformSplit";
 import { cancelGatewayPayment } from "@/services/onlinePayments/gatewayCleanup";
 import { realSubaccountKey } from "@/services/onlinePayments/gatewaySetup";
+import { readSubaccountKey } from "@/services/onlinePayments/subaccountKeyStore";
 import { newPublicCode } from "@/services/onlinePayments/onlinePaymentRules";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 
@@ -62,7 +63,7 @@ async function loadCharge(admin: SupabaseClient, chargeId: string) {
   if (error) throw error;
   if (!charge) return null;
   const [orgRes, clientRes] = await Promise.all([
-    admin.from("organizations").select("id, name, settings, subscription, gateway_api_key").eq("id", charge.organization_id).maybeSingle(),
+    admin.from("organizations").select("id, name, settings, subscription").eq("id", charge.organization_id).maybeSingle(),
     admin
       .from("clients")
       .select("id, name, cpf, phone, email, birth_date, guardians, address")
@@ -230,7 +231,7 @@ export async function createPublicChargePaymentAction(input: {
       fees: effectiveGatewayFees(onlineSettings.gatewayFees, todayISO()),
     });
 
-    const subaccountKey = realSubaccountKey(org?.gateway_api_key as string | null | undefined);
+    const subaccountKey = realSubaccountKey(await readSubaccountKey(createSupabaseAdminClient(), String(charge.organization_id)));
     const gateway = getPaymentGateway(undefined);
     const expiresInMinutes = onlineSettings.defaultExpiresInMinutes || 1440;
     const common = {

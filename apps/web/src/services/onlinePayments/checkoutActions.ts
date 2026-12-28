@@ -3,6 +3,7 @@
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import { API_KEY_INVALID_MESSAGE, isApiKeyInvalid } from "./apiKeyHealth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import {
   PIX_ACCOUNT_PENDING_MESSAGE,
   PIX_NOT_READY,
@@ -55,11 +56,10 @@ async function checkedInput<T extends CreatePixInput | CreateLinkInput>(
     return { error: "O valor não pode ser menor que o da cobrança." };
   }
 
-  const { data: org } = await admin
-    .from("organizations")
-    .select("gateway_api_key, subscription, settings")
-    .eq("id", ctx.organizationId)
-    .maybeSingle();
+  const [{ data: org }, key] = await Promise.all([
+    admin.from("organizations").select("subscription, settings").eq("id", ctx.organizationId).maybeSingle(),
+    readSubaccountKey(admin, ctx.organizationId),
+  ]);
   // Chave da subconta expirada ou desligada no Asaas (27/11/2026): nada sai ate a troca.
   if (realGateway && isApiKeyInvalid(org?.settings)) return { error: API_KEY_INVALID_MESSAGE };
   // Conta ainda em analise no Asaas (25/11/2026): o Asaas recusa a chave Pix ate a
@@ -71,7 +71,7 @@ async function checkedInput<T extends CreatePixInput | CreateLinkInput>(
     return { error: PIX_ACCOUNT_PENDING_MESSAGE, reason: PIX_NOT_READY };
   }
   const tier = (org?.subscription as { tier?: "free" | "pro" | "scale" } | null)?.tier;
-  const subaccountApiKey = (org?.gateway_api_key as string | null) ?? undefined;
+  const subaccountApiKey = key ?? undefined;
   if (realGateway && !subaccountApiKey) return { error: "Ative a conta de recebimento em Recebimentos online." };
   return {
     input: {

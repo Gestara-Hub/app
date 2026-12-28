@@ -5,6 +5,7 @@ import { getSubaccountBalance } from "@/lib/asaas";
 import { logError, withErrorScope } from "@/lib/log";
 import { selectAllRows } from "@/lib/supabase/select-all";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { recordServerAudit, userActor } from "../server/systemAudit";
 import { requireSameOrganization } from "../server/tenant";
 import { cancelGatewayPayment } from "./gatewayCleanup";
@@ -40,13 +41,16 @@ export interface GatewayClosureCheck {
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
 async function readState(admin: Admin, organizationId: string) {
-  const { data } = await admin.from("organizations").select("settings, gateway_api_key").eq("id", organizationId).maybeSingle();
+  const [{ data }, key] = await Promise.all([
+    admin.from("organizations").select("settings").eq("id", organizationId).maybeSingle(),
+    readSubaccountKey(admin, organizationId),
+  ]);
   const online = ((data?.settings as Record<string, unknown> | null)?.onlinePayments ?? {}) as Record<string, unknown>;
   return {
     settings: (data?.settings as Record<string, unknown> | null) ?? {},
     online,
     closure: online.closure as GatewayClosure | undefined,
-    key: realSubaccountKey(data?.gateway_api_key),
+    key: realSubaccountKey(key),
   };
 }
 

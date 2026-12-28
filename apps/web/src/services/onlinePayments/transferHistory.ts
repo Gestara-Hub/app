@@ -2,6 +2,7 @@ import { startOfDayInSpace } from "@gestarahub/core/date";
 import { listTransfers, type AsaasTransferResponse } from "@/lib/asaas";
 import { logError } from "@/lib/log";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { withdrawalValidationConfigured } from "./gatewayOutflows";
 import type { TransferMovement } from "./transferHistoryRules";
 
@@ -42,8 +43,7 @@ export async function loadTransferMovements(organizationId: string): Promise<Tra
   if (cached && Date.now() - cached.at < CACHE_MS) return { transfers: cached.transfers, unavailable: false };
 
   const admin = createSupabaseAdminClient();
-  const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", organizationId).maybeSingle();
-  const apiKey = typeof org?.gateway_api_key === "string" ? org.gateway_api_key : "";
+  const apiKey = await readSubaccountKey(admin, organizationId);
   if (!apiKey || apiKey.startsWith("mock_") || !process.env.ASAAS_API_KEY) return { transfers: [], unavailable: false };
 
   const raw: AsaasTransferResponse[] = [];

@@ -3,6 +3,7 @@ import type { GatewayApiKeyStatus } from "@gestarahub/contracts";
 import { AsaasApiError, getAccountStatus, type AsaasWebhookPayload } from "@/lib/asaas";
 import { logWarn, reportError } from "@/lib/log";
 import { realSubaccountKey } from "./gatewaySetup";
+import { readSubaccountKey } from "./subaccountKeyStore";
 
 /**
  * Chave de API da subconta (27/11/2026, doc product/19 "Chave de API da
@@ -139,12 +140,11 @@ export async function keepSpaceApiKeyAlive(
   organizationId: string,
   now = Date.now(),
 ): Promise<"alive" | "invalid" | "failed" | "skipped"> {
-  const { data: org } = await admin
-    .from("organizations")
-    .select("gateway_api_key, settings")
-    .eq("id", organizationId)
-    .maybeSingle();
-  const key = realSubaccountKey(org?.gateway_api_key);
+  const [{ data: org }, rawKey] = await Promise.all([
+    admin.from("organizations").select("settings").eq("id", organizationId).maybeSingle(),
+    readSubaccountKey(admin, organizationId),
+  ]);
+  const key = realSubaccountKey(rawKey);
   if (!key) return "skipped";
   const status = apiKeyStatusOf(org?.settings);
   if (status?.state === "invalid") return "skipped";
@@ -162,7 +162,7 @@ export async function recordApiKeyEvent(
 ): Promise<{ organizationId: string; outcome: string } | null> {
   const { data: org } = await admin
     .from("organizations")
-    .select("id, gateway_api_key")
+    .select("id")
     .eq("gateway_account_id", accountId)
     .maybeSingle();
   if (!org) return null;
@@ -172,7 +172,7 @@ export async function recordApiKeyEvent(
     case "ACCESS_TOKEN_EXPIRING_SOON": {
       // Usar agora renova o prazo de falta de uso.
       await saveApiKeyStatus(admin, organizationId, { expiringNoticeAt: new Date().toISOString() });
-      const key = realSubaccountKey(org.gateway_api_key);
+      const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
       const result = key ? await keepApiKeyAlive(admin, organizationId, key, "webhook.asaas") : "failed";
       return { organizationId, outcome: `chave da subconta: aviso de expiração, uso na hora ${result === "alive" ? "feito" : "falhou"}` };
     }
@@ -184,7 +184,7 @@ export async function recordApiKeyEvent(
       // So trava se a chave em uso for recusada agora.
       const reason: KeyReason =
         event === "ACCESS_TOKEN_EXPIRED" ? "expired" : event === "ACCESS_TOKEN_DISABLED" ? "disabled" : "deleted";
-      const key = realSubaccountKey(org.gateway_api_key);
+      const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
       if (!key) {
         await markInvalid(admin, organizationId, reason, "webhook.asaas");
         return { organizationId, outcome: `chave da subconta: ${reason}` };
@@ -203,7 +203,7 @@ export async function recordApiKeyEvent(
     }
     case "ACCESS_TOKEN_ENABLED": {
       // Religada no Asaas: confere com um uso antes de liberar o "Cobrar online".
-      const key = realSubaccountKey(org.gateway_api_key);
+      const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
       const result = key ? await keepApiKeyAlive(admin, organizationId, key, "webhook.asaas") : "failed";
       return { organizationId, outcome: `chave da subconta religada (${result === "alive" ? "conferida" : "não conferida"})` };
     }

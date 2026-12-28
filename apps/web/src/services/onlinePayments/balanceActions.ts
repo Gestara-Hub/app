@@ -3,6 +3,7 @@
 import { resetRateLimit } from "@/lib/security/rate-limit";
 import { selectAllRows } from "@/lib/supabase/select-all";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { getSubaccountBalance, createTransfer, listTransfers } from "@/lib/asaas";
 import { requireSameOrganization } from "../server/tenant";
 import { logError, withErrorScope } from "@/lib/log";
@@ -80,17 +81,13 @@ export async function getSubaccountBalanceAction(
   return withErrorScope(async () => {
     await requireSameOrganization(organizationId, { permissions: ["finance:view"] });
     const adminClient = createSupabaseAdminClient();
-    const { data: org } = await adminClient
-      .from("organizations")
-      .select("gateway_api_key")
-      .eq("id", organizationId)
-      .maybeSingle();
+    const apiKey = await readSubaccountKey(adminClient, organizationId);
 
     const pending = await pendingRelease(adminClient, organizationId);
 
-    if (org?.gateway_api_key && process.env.ASAAS_API_KEY) {
+    if (apiKey && process.env.ASAAS_API_KEY) {
       try {
-        const res = await getSubaccountBalance(org.gateway_api_key);
+        const res = await getSubaccountBalance(apiKey);
         const balanceCents = Math.round((res.balance || 0) * 100);
         return {
           balanceCents,
@@ -196,12 +193,8 @@ export async function requestSubaccountTransferAction(input: {
     }
 
     const adminClient = createSupabaseAdminClient();
-    const { data: org } = await adminClient
-      .from("organizations")
-      .select("gateway_api_key")
-      .eq("id", input.organizationId)
-      .maybeSingle();
-    const realTransfer = Boolean(org?.gateway_api_key && process.env.ASAAS_API_KEY);
+    const apiKey = await readSubaccountKey(adminClient, input.organizationId);
+    const realTransfer = Boolean(apiKey && process.env.ASAAS_API_KEY);
 
     // Codigo antes de tirar dinheiro (07/12/2026, doc technical/25 §9): confere
     // antes de reservar o pedido, para o codigo errado nao travar a nova tentativa.
@@ -238,7 +231,7 @@ export async function requestSubaccountTransferAction(input: {
       };
     }
 
-    if (realTransfer && org?.gateway_api_key) {
+    if (realTransfer && apiKey) {
       // Registro antes de pedir (07/12/2026): o webhook de validacao de saque so
       // aprova o que esta gravado aqui. Sem gravar, nao pede.
       const outflowId = await recordOutflowRequest(adminClient, {
@@ -262,7 +255,7 @@ export async function requestSubaccountTransferAction(input: {
             pixAddressKeyType: keyType,
             description: "Saque GestaraHub",
           },
-          org.gateway_api_key,
+          apiKey,
         );
         await attachOutflowOperation(adminClient, outflowId, res.id);
         forgetTransferMovements(input.organizationId);
@@ -322,15 +315,11 @@ export async function listSubaccountTransfersAction(
   return withErrorScope(async () => {
     await requireSameOrganization(organizationId, { permissions: ["finance:view"] });
     const adminClient = createSupabaseAdminClient();
-    const { data: org } = await adminClient
-      .from("organizations")
-      .select("gateway_api_key")
-      .eq("id", organizationId)
-      .maybeSingle();
+    const apiKey = await readSubaccountKey(adminClient, organizationId);
 
-    if (org?.gateway_api_key && process.env.ASAAS_API_KEY) {
+    if (apiKey && process.env.ASAAS_API_KEY) {
       try {
-        const res = await listTransfers(org.gateway_api_key);
+        const res = await listTransfers(apiKey);
         return (res.data || []).map((t) => ({
           id: t.id,
           dateCreated: t.dateCreated,

@@ -10,6 +10,7 @@ import { getAccountDocuments, getAccountStatus } from "@/lib/asaas";
 import { afterResponse } from "@/lib/after-response";
 import { logWarn } from "@/lib/log";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { ensureSubaccountPixKey, realSubaccountKey } from "./gatewaySetup";
 
 /**
@@ -141,8 +142,7 @@ function toDocument(raw: {
  */
 export async function loadSubaccountOnboarding(organizationId: string): Promise<SubaccountOnboardingView | null> {
   const admin = createSupabaseAdminClient();
-  const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", organizationId).maybeSingle();
-  const key = realSubaccountKey(org?.gateway_api_key);
+  const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
   if (!key) return null;
 
   const [rawStatus, rawDocuments] = await Promise.all([

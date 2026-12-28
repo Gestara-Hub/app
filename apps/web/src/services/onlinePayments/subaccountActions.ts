@@ -141,6 +141,7 @@ export async function setupSubaccountAction(
           gateway_provider: "asaas",
           gateway_account_id: accountId,
           gateway_wallet_id: walletId,
+          // Um gatilho copia para o Vault na mesma gravacao (migracao 143, subaccountKeyStore.ts).
           gateway_api_key: apiKey,
           gateway_status: "approved",
         })
@@ -416,7 +417,7 @@ export async function getOrganizationGatewayAction(organizationId: string) {
     const { data } = await adminClient
       .from("organizations")
       .select(
-        "id, gateway_provider, gateway_account_id, gateway_wallet_id, gateway_status, gateway_api_key, gateway_fees, gateway_webhook_url, settings, subscription",
+        "id, gateway_provider, gateway_account_id, gateway_wallet_id, gateway_status, gateway_fees, gateway_webhook_url, settings, subscription",
       )
       .eq("id", organizationId)
       .maybeSingle();

@@ -4,6 +4,7 @@ import type { Address } from "@gestarahub/contracts";
 import { getCommercialInfo, updateCommercialInfo } from "@/lib/asaas";
 import { logError, withErrorScope } from "@/lib/log";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { recordServerAudit, userActor } from "../server/systemAudit";
 import { requireTenant } from "../server/tenant";
 import { clearCommercialInfoExpiration } from "./accountNotices";
@@ -38,8 +39,8 @@ async function ownerContext() {
 
 async function spaceAccount(organizationId: string) {
   const admin = createSupabaseAdminClient();
-  const [{ data: org }, { data: unit }] = await Promise.all([
-    admin.from("organizations").select("gateway_api_key").eq("id", organizationId).maybeSingle(),
+  const [key, { data: unit }] = await Promise.all([
+    readSubaccountKey(admin, organizationId),
     admin
       .from("units")
       .select("phone, address")
@@ -50,7 +51,7 @@ async function spaceAccount(organizationId: string) {
   ]);
   return {
     admin,
-    apiKey: realSubaccountKey(org?.gateway_api_key),
+    apiKey: realSubaccountKey(key),
     contact: {
       phone: (unit?.phone as string | null | undefined) ?? undefined,
       address: (unit?.address as Partial<Address> | null | undefined) ?? undefined,

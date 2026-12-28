@@ -4,6 +4,7 @@ import { mapWithConcurrency } from "@/lib/concurrency";
 import { settleAsaasPayment } from "./asaasSettlement";
 import { auditOnlinePaymentConflict, auditOnlinePaymentPaid } from "./onlinePaymentAudit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey, readSubaccountKeys } from "./subaccountKeyStore";
 import { realSubaccountKey } from "./gatewaySetup";
 import { logError, logWarn } from "@/lib/log";
 
@@ -32,13 +33,7 @@ export type GatewayCancelResult = "canceled" | "paid" | "failed";
 
 /** Chave da subconta do espaco (so as de verdade). */
 export async function subaccountKeyOf(organizationId: string): Promise<string | null> {
-  const admin = createSupabaseAdminClient();
-  const { data } = await admin
-    .from("organizations")
-    .select("gateway_api_key")
-    .eq("id", organizationId)
-    .maybeSingle();
-  return realSubaccountKey(data?.gateway_api_key);
+  return realSubaccountKey(await readSubaccountKey(createSupabaseAdminClient(), organizationId));
 }
 
 /**
@@ -174,14 +169,9 @@ export async function expireDueOnlinePayments(organizationId: string): Promise<n
 /** Chaves das subcontas dos espacos informados, numa consulta so. */
 async function subaccountKeysOf(organizationIds: string[]): Promise<Map<string, string>> {
   const keys = new Map<string, string>();
-  if (organizationIds.length === 0) return keys;
-  const { data } = await createSupabaseAdminClient()
-    .from("organizations")
-    .select("id, gateway_api_key")
-    .in("id", organizationIds);
-  for (const org of data ?? []) {
-    const key = realSubaccountKey(org.gateway_api_key);
-    if (key) keys.set(String(org.id), key);
+  for (const [organizationId, raw] of await readSubaccountKeys(createSupabaseAdminClient(), organizationIds)) {
+    const key = realSubaccountKey(raw);
+    if (key) keys.set(organizationId, key);
   }
   return keys;
 }

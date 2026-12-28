@@ -6,6 +6,7 @@ import { sendSpaceNoticeEmail } from "@/lib/email/ses";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { checkMoneyOutCode, type MoneyOutConfirmation } from "../onlinePayments/moneyOutCode";
+import { readSubaccountKey } from "../onlinePayments/subaccountKeyStore";
 import { endPlanForDeletion } from "../server/subscriptionPlan";
 import { recordServerAudit, userActor } from "../server/systemAudit";
 import { requireSameOrganization, requireSpaceOwner } from "../server/tenant";
@@ -36,19 +37,18 @@ export interface SpaceDeletionCheck {
 const TIER_LABEL: Record<string, string> = { pro: "Pro", scale: "Expansão" };
 
 async function loadOrg(admin: Admin, organizationId: string) {
-  const { data } = await admin
-    .from("organizations")
-    .select("name, status, gateway_api_key, settings, subscription")
-    .eq("id", organizationId)
-    .maybeSingle();
-  return data;
+  const [{ data }, key] = await Promise.all([
+    admin.from("organizations").select("name, status, settings, subscription").eq("id", organizationId).maybeSingle(),
+    readSubaccountKey(admin, organizationId),
+  ]);
+  return data ? { ...data, hasGatewayKey: Boolean(key) } : null;
 }
 
 function checkFrom(org: NonNullable<Awaited<ReturnType<typeof loadOrg>>>): SpaceDeletionCheck {
   const settings = (org.settings ?? {}) as { onlinePayments?: { closure?: { status?: string } } };
   const subscription = (org.subscription ?? {}) as { tier?: string; renewsOn?: string; scheduledChange?: { tier?: string } };
   const paid = subscription.tier && subscription.tier !== "free";
-  const openAccount = Boolean(org.gateway_api_key) && !settings.onlinePayments?.closure;
+  const openAccount = org.hasGatewayKey && !settings.onlinePayments?.closure;
   return {
     spaceName: String(org.name ?? ""),
     paidPlan: paid ? { label: TIER_LABEL[subscription.tier!] ?? subscription.tier!, renewsOn: subscription.renewsOn } : null,

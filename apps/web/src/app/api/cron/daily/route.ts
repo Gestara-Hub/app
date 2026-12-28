@@ -78,7 +78,7 @@ export async function POST(req: Request) {
   // Asaas nao expirar a chave parada; recusada vira "chave invalida" e alerta.
   try {
     const { data: gatewayOrgs, error: gatewayError } = await selectAllRows(() =>
-      admin.from("organizations").select("id").eq("status", "active").not("gateway_api_key", "is", null),
+      admin.from("organizations").select("id").eq("status", "active").not("gateway_account_id", "is", null),
     );
     if (gatewayError) throw gatewayError;
     const keys = { alive: 0, invalid: 0, failed: 0, skipped: 0 };

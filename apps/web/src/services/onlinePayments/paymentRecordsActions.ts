@@ -3,6 +3,7 @@
 import { afterResponse } from "@/lib/after-response";
 import type { Id, MessageLogStatus, MessageTrigger, OnlinePayment } from "@gestarahub/contracts";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { forbiddenError, notFoundError } from "@gestarahub/core/api-error";
 import { dateInSpace } from "@gestarahub/core/date";
 import { cancelGatewayPayment, expireDueOnlinePayments, subaccountKeyOf } from "./gateway";
@@ -188,17 +189,13 @@ export async function simulateOnlinePaidAction(onlinePaymentId: string): Promise
 
     // 2. Asaas: a baixa no parceiro vem antes. Recusou, nada muda no app.
     if (row.gateway_payment_id && row.gateway_provider === "asaas") {
-      const { data: org } = await adminClient
-        .from("organizations")
-        .select("gateway_api_key")
-        .eq("id", ctx.organizationId)
-        .maybeSingle();
+      const subaccountKey = await readSubaccountKey(adminClient, ctx.organizationId);
       try {
         await receiveInCash(
           String(row.gateway_payment_id),
           notAfterAsaasToday(dateInSpace()),
           (Number(row.amount_cents) || 0) / 100,
-          org?.gateway_api_key ?? undefined,
+          subaccountKey ?? undefined,
         );
       } catch (asaasErr) {
         logWarn("[simulateOnlinePaidAction] O Asaas recusou a baixa; a cobrança continua em aberto:", asaasErr);
