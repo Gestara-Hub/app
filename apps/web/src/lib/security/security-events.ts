@@ -1,14 +1,16 @@
 import { createHmac } from "node:crypto";
-import { headers } from "next/headers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { keepRequestAlive, requestOrganizationId, requestUserId } from "@/lib/log/server-sink";
+import { recordAccess } from "./access-log";
+import { requestIp } from "./request-ip";
 
 /**
  * Eventos de seguranca (22/12/2026, migracao 138): pedido recusado, arquivo
  * recusado, cadastro barrado, limite estourado, cadastro e entrada. Alimentam a
  * tela Seguranca do painel e a aba Atividade do espaco. Nunca o e-mail inteiro
  * nem o endereco IP: so a marca do IP (HMAC), que agrupa contas da mesma
- * conexao sem guardar o endereco. Gravar nunca derruba a resposta.
+ * conexao sem guardar o endereco. O IP de quem entrou fica a parte, em
+ * `access-log.ts`, que o painel nao le. Gravar nunca derruba a resposta.
  */
 export type SecurityEventKind = "denied" | "upload_refused" | "signup_blocked" | "rate_limited" | "signup" | "login";
 
@@ -26,6 +28,9 @@ export interface SecurityEventInput {
 const FLOOD_LIMIT = 300;
 
 export function recordSecurityEvent(input: SecurityEventInput): void {
+  if ((input.kind === "login" || input.kind === "signup") && input.userId) {
+    recordAccess({ kind: input.kind, userId: input.userId, organizationId: input.organizationId });
+  }
   keepRequestAlive(
     writeSecurityEvent({
       ...input,
@@ -50,16 +55,6 @@ async function writeSecurityEvent(input: SecurityEventInput): Promise<void> {
       organization_id: input.organizationId ?? null,
       ip_mark: ipMark,
     });
-}
-
-async function requestIp(): Promise<string | undefined> {
-  try {
-    const list = await headers();
-    const raw = list.get("x-vercel-forwarded-for") ?? list.get("x-forwarded-for") ?? list.get("x-real-ip");
-    return raw?.split(",")[0]?.trim() || undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Marca do IP: HMAC com segredo do servidor, 16 caracteres. Mesma conexao, mesma marca; o endereco nao volta. */

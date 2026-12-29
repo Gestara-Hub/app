@@ -60,6 +60,7 @@ function fakeClient() {
   };
 }
 
+vi.mock("@/lib/security/access-log", () => ({ recordAccess: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => fakeClient() }));
 vi.mock("@/lib/security/second-factor", () => ({ secondFactorState: async () => "not_required" }));
 vi.mock("@/lib/security/platform-admin", () => ({ isPlatformAdminUser: () => false }));

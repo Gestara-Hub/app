@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { logError, withErrorScope } from "@/lib/log";
 import { requireSameOrganization, requireSpaceOwner, requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
@@ -38,13 +39,13 @@ async function realMoneyOut(target: MoneyOutCodeTarget): Promise<{ kind: MoneyOu
   }
   if (target.kind === "account_close") {
     await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
-    const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", target.organizationId).maybeSingle();
-    return realSubaccountKey(org?.gateway_api_key) ? { kind: "account_close", amountCents: 0 } : null;
+    const key = await readSubaccountKey(admin, target.organizationId);
+    return realSubaccountKey(key) ? { kind: "account_close", amountCents: 0 } : null;
   }
   if (target.kind === "transfer") {
     await requireSameOrganization(target.organizationId, { profiles: ["owner"] });
-    const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", target.organizationId).maybeSingle();
-    return org?.gateway_api_key && process.env.ASAAS_API_KEY ? { kind: "transfer", amountCents: target.amountCents } : null;
+    const key = await readSubaccountKey(admin, target.organizationId);
+    return key && process.env.ASAAS_API_KEY ? { kind: "transfer", amountCents: target.amountCents } : null;
   }
   const ctx = await requireTenant();
   ctx.require("billing:manage");
@@ -59,8 +60,8 @@ async function realMoneyOut(target: MoneyOutCodeTarget): Promise<{ kind: MoneyOu
     .limit(1);
   const payment = payments?.[0];
   if (!payment || payment.gateway_provider !== "asaas" || !payment.gateway_payment_id) return null;
-  const { data: org } = await admin.from("organizations").select("gateway_api_key").eq("id", ctx.organizationId).maybeSingle();
-  return realSubaccountKey(org?.gateway_api_key) ? { kind: "refund", amountCents: Number(payment.amount_cents) || 0 } : null;
+  const key = await readSubaccountKey(admin, ctx.organizationId);
+  return realSubaccountKey(key) ? { kind: "refund", amountCents: Number(payment.amount_cents) || 0 } : null;
 }
 
 /** Abre o passo do codigo: app autenticador se a pessoa tem, senao manda por e-mail. */

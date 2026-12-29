@@ -69,6 +69,7 @@ export const WORLD_COLLECTIONS: WorldCollection[] = [
   { key: "whatsAppConnection", table: "whatsapp_connections", kind: "single" },
   { key: "messageTemplates", table: "message_templates", kind: "list" },
   { key: "messageLogs", table: "message_logs", kind: "list" },
+  { key: "satisfactionSurveys", table: "satisfaction_surveys", kind: "list" },
   // So a dos lancamentos: "ja foi pago uma vez" vem dela (financeAudit.wasEverPaid).
   {
     key: "auditLog",

@@ -21,11 +21,13 @@ describe("modelos mestres do WhatsApp", () => {
       "billing_due_date",
       "charge_reminder",
       "payment_received",
+      "satisfaction_survey",
     ]);
     for (const t of Object.values(MASTER_TEMPLATES)) {
       expect(t!.library).toBeUndefined();
       expect(t!.metaName).toBe(`${t!.trigger}_v5`);
-      if (t!.button) expect(t!.category).toBe("UTILITY");
+      // Botao de cobranca e de pagamento: utilidade. A pesquisa de satisfacao e marketing na Meta.
+      if (t!.button) expect(t!.category).toBe(t!.trigger === "satisfaction_survey" ? "MARKETING" : "UTILITY");
       expect(t!.body.match(/\{\{\d+\}\}/g)?.length ?? 0).toBe(t!.params.length);
       // A Meta recusa modelo que começa ou termina com variável.
       expect(t!.body.trim()).not.toMatch(/^\{\{|\}\}$/);
@@ -41,7 +43,7 @@ describe("modelos mestres do WhatsApp", () => {
     expect(LEGACY_META_NAMES).not.toContain("charge_reminder_v5");
     // Assunto nunca e so variavel: a Meta trata como marketing (charge_reminder_v3, 10/12/2026).
     expect(MASTER_TEMPLATES.charge_reminder!.body).not.toContain("{referencia}");
-    expect(Object.keys(MASTER_TEMPLATES)).toHaveLength(16);
+    expect(Object.keys(MASTER_TEMPLATES)).toHaveLength(18);
   });
 
   it("nenhum artigo antes de variável: o gênero do nome do espaço é desconhecido (v5)", () => {

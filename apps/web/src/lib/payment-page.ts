@@ -28,3 +28,9 @@ export function studentSignupPageUrl(code: string): string {
   const base = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
   return `${base.replace(/\/+$/, "")}/p/a/${code}`;
 }
+
+/** Endereço público da pesquisa de satisfação (/p/s/<código>, doc product/37). */
+export function surveyPageUrl(code: string): string {
+  const base = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
+  return `${base.replace(/\/+$/, "")}/p/s/${code}`;
+}

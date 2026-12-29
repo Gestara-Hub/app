@@ -2332,6 +2332,76 @@ export const WORLD_SCHEMA: Record<string, WorldTableSchema> = {
       }
     }
   },
+  "satisfaction_surveys": {
+    "primaryKey": "id",
+    "columns": {
+      "id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "organization_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "round_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "student_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "code": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "recipient": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "sent_by": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "expires_at": {
+        "type": "timestamptz",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "answered_at": {
+        "type": "timestamptz",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "score": {
+        "type": "smallint",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "comment": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamptz",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "updated_at": {
+        "type": "timestamptz",
+        "nullable": false,
+        "hasDefault": true
+      }
+    }
+  },
   "schedule_exceptions": {
     "primaryKey": "id",
     "columns": {

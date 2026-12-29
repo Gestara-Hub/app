@@ -47,7 +47,7 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
     load: async () => (await import("../clients")).clientsServiceImpl as unknown as ServiceObject,
     slices: async () => (await import("../clients/clientSlices")).clientSlices,
     permissions: {
-      ...all(["list", "listOptions", "listByIds", "listPaginated", "listVisitorIds", "listAtRisk", "listTrials", "getById"], VIEW_CLIENTS),
+      ...all(["list", "listOptions", "listByIds", "listPaginated", "listVisitorIds", "listAtRisk", "listFormer", "listTrials", "getById"], VIEW_CLIENTS),
       getProgressionOverview: ["clients:view", "clients:view_own", "progression:manage"],
       listGraduations: ["progression:manage", "classes:manage", "clients:view", "clients:view_own"],
       previewGraduationCertificate: ["progression:manage", "classes:manage"],
@@ -217,8 +217,10 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
         ["connectOfficial", "disconnectOfficial", "refreshMetaHealth", "updateConnectionSettings", "updateTemplate"],
         MANAGE_COMMUNICATION,
       ),
+      // Pesquisa de satisfacao (doc product/37): proprietario e gerente.
+      ...all(["previewSatisfactionRound", "startSatisfactionRound", "listSatisfactionRounds"], MANAGE_COMMUNICATION),
     },
-    noRetry: ["sendMessage", "retryFailedMessage", "connectOfficial", "disconnectOfficial"],
+    noRetry: ["sendMessage", "retryFailedMessage", "connectOfficial", "disconnectOfficial", "startSatisfactionRound"],
   },
   reports: {
     load: async () => (await import("../reports")).reportsServiceImpl as unknown as ServiceObject,

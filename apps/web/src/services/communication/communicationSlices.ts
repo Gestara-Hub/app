@@ -36,9 +36,13 @@ const reminderSources: MethodSlice = async (_args, load) => {
     format(subDays(today, STREAK_WINDOW_DAYS), "yyyy-MM-dd"),
     format(addDays(today, 1), "yyyy-MM-dd"),
   );
+  // Pesquisa de satisfacao (doc product/37): os convites e as mensagens de quem deu nota baixa.
+  const surveys = await load.all("satisfactionSurveys");
+  const lowScore = [...new Set(surveys.filter((s) => typeof s.score === "number" && s.score <= 6).map((s) => String(s.studentId)))];
   await Promise.all([
     load.where("attendances", "sessionId", ids),
     load.where("messageLogs", "trigger", REMINDER_TRIGGERS),
+    load.where("messageLogs", "clientId", lowScore),
     load.all("messageTemplates"),
     load.all("scheduleExceptions"),
     // Experimentais sem voltar: as reservas `trial` (matriculas e pacotes ja vem com o resto).
@@ -86,7 +90,25 @@ const composerContext: MethodSlice = async (_args, load) => {
   ]);
 };
 
+/** Pesquisa de satisfacao (doc product/37): alunos, matriculas, convites e o modelo. */
+const satisfactionRound: MethodSlice = async (_args, load) => {
+  await Promise.all([
+    load.all("clients"),
+    load.all("enrollments"),
+    load.all("satisfactionSurveys"),
+    load.all("messageTemplates"),
+  ]);
+  load.none("messageLogs");
+};
+
+const satisfactionResults: MethodSlice = async (_args, load) => {
+  await Promise.all([load.all("clients"), load.all("satisfactionSurveys")]);
+};
+
 export const communicationSlices: Record<string, MethodSlice> = {
+  previewSatisfactionRound: satisfactionRound,
+  startSatisfactionRound: satisfactionRound,
+  listSatisfactionRounds: satisfactionResults,
   getProImpact: proImpact,
   // Sino e topo (toda pagina): a conexao e a organizacao sao de uma linha so.
   getConnection: async () => undefined,

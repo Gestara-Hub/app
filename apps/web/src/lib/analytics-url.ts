@@ -14,7 +14,10 @@ const PUBLIC_PATHS: [RegExp, string][] = [
   // Inscricao em evento e ingresso (doc product/29): o codigo nao vai para a analise.
   [/^\/p\/e\/[^/?#]+/, "/p/e/:code"],
   [/^\/p\/i\/[^/?#]+/, "/p/i/:code"],
-  [/^\/p\/(?!(?:c|e|i)\/)[^/?#]+/, "/p/:code"],
+  // Cadastro pelo link (doc product/34) e pesquisa de satisfacao (doc product/37).
+  [/^\/p\/a\/[^/?#]+/, "/p/a/:code"],
+  [/^\/p\/s\/[^/?#]+/, "/p/s/:code"],
+  [/^\/p\/(?!(?:c|e|i|a|s)\/)[^/?#]+/, "/p/:code"],
 ];
 
 export function scrubAnalyticsUrl(value: string): string {

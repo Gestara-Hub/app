@@ -11,6 +11,9 @@ import {
   Cake,
   CalendarClock,
   CalendarOff,
+  DoorOpen,
+  Star,
+  MessageCircleWarning,
   ChevronDown,
   ClipboardList,
   Clock,
@@ -236,6 +239,9 @@ const GROUP_LOOK: Record<ReminderGroup["key"], { icon: ReactNode; tone: string }
   event_certificates: { icon: <Award className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_spot_open: { icon: <Ticket className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   event_new_signups: { icon: <Ticket className="size-4" />, tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  survey_send: { icon: <Star className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  survey_low_score: { icon: <MessageCircleWarning className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  win_back: { icon: <DoorOpen className="size-4" />, tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
   student_risk: { icon: <UserRoundSearch className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   signup_link: { icon: <UserPlus className="size-4" />, tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
   holiday: { icon: <CalendarOff className="size-4" />, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
@@ -247,6 +253,13 @@ const ALERT_TONE: Record<BellAlert["tone"], string> = {
   danger: "bg-destructive/15 text-destructive",
 };
 
+/** Nome da tela que o "Abrir em" do grupo abre. */
+function groupLinkLabel(href: string): string {
+  if (href.startsWith("/clients")) return "Abrir em Alunos";
+  if (href.startsWith("/reports/satisfaction")) return "Ver respostas";
+  return "Abrir em Cobranças";
+}
+
 /** Rotulo do botao do WhatsApp pelo tipo de lembrete. */
 function whatsAppLabel(item: ReminderItem): string {
   if (item.trigger === "birthday_greeting") return `Mandar parabéns para ${item.studentName} no WhatsApp`;
@@ -254,7 +267,9 @@ function whatsAppLabel(item: ReminderItem): string {
   if (item.trigger === "payment_received") return `Agradecer ${item.studentName} no WhatsApp`;
   if (item.trigger === "level_up") return `Parabenizar ${item.studentName} pelo avanço no WhatsApp`;
   if (item.trigger === "welcome_student") return `Dar boas-vindas a ${item.studentName} no WhatsApp`;
-  if (item.trigger === "trial_follow_up") return `Chamar ${item.studentName} de volta no WhatsApp`;
+  if (item.trigger === "satisfaction_survey") return `Enviar a pesquisa para ${item.studentName} no WhatsApp`;
+  if (item.key.startsWith("survey_low_score:")) return `Conversar com ${item.studentName} no WhatsApp`;
+  if (item.trigger === "trial_follow_up" || item.trigger === "win_back") return `Chamar ${item.studentName} de volta no WhatsApp`;
   if (item.key.startsWith("student_risk:")) return `Chamar ${item.studentName} no WhatsApp`;
   if (item.trigger === "event_reminder") return `Avisar ${item.studentName} do evento de amanhã no WhatsApp`;
   if (item.chargeId) return `Cobrar ${item.studentName} no WhatsApp`;
@@ -366,7 +381,7 @@ export function DashboardTodo({
                   ) : null}
                   {group.href ? (
                     <Link href={group.href} className="inline-flex items-center gap-1 font-medium text-primary">
-                      Abrir em Cobranças
+                      {groupLinkLabel(group.href)}
                       <ArrowUpRight className="size-3.5" />
                     </Link>
                   ) : null}

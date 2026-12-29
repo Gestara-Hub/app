@@ -363,3 +363,39 @@ export function useWhatsAppSend() {
     sendOfficialDirect: (payload: SendMessagePayload) => send.mutateAsync(payload),
   };
 }
+
+/** Pesquisa de satisfacao (doc product/37): rodadas com o NPS e as respostas. */
+export function useSatisfactionRounds(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.communication.satisfaction,
+    queryFn: () => communicationService.listSatisfactionRounds(),
+    enabled,
+  });
+}
+
+/** Quantos recebem a pesquisa agora (abre com o dialogo de envio). */
+export function useSatisfactionPreview(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.communication.satisfactionPreview,
+    queryFn: () => communicationService.previewSatisfactionRound(),
+    enabled,
+  });
+}
+
+export function useStartSatisfactionRound() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => communicationService.startSatisfactionRound(),
+    onSuccess: (result) => {
+      // Rodadas, lembretes (envio assistido) e historico de mensagens.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.communication.all });
+      const assisted = result.invited - result.queued;
+      toast.success(
+        assisted > 0
+          ? `Pesquisa criada para ${result.invited} ${result.invited === 1 ? "aluno" : "alunos"}. Envie pelos Lembretes do Painel.`
+          : `Pesquisa enviada para ${result.invited} ${result.invited === 1 ? "aluno" : "alunos"}.`,
+      );
+    },
+    onError: (error) => toast.error(getErrorMessage(error, "Não foi possível enviar a pesquisa.")),
+  });
+}

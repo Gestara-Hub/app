@@ -4,6 +4,7 @@ import type { Address } from "@gestarahub/contracts";
 import { getCommercialInfo, updateCommercialInfo } from "@/lib/asaas";
 import { logError, withErrorScope } from "@/lib/log";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { requireTenant } from "../server/tenant";
 import { buildCommercialInfoUpdate } from "./subaccountContact";
 
@@ -25,8 +26,8 @@ export async function syncSubaccountContactAction(): Promise<SubaccountContactSy
     const tenant = await requireTenant();
     tenant.require("settings:view");
     const admin = createSupabaseAdminClient();
-    const [{ data: org }, { data: unit }] = await Promise.all([
-      admin.from("organizations").select("gateway_api_key").eq("id", tenant.organizationId).maybeSingle(),
+    const [apiKey, { data: unit }] = await Promise.all([
+      readSubaccountKey(admin, tenant.organizationId),
       admin
         .from("units")
         .select("phone, address")
@@ -35,7 +36,6 @@ export async function syncSubaccountContactAction(): Promise<SubaccountContactSy
         .limit(1)
         .maybeSingle(),
     ]);
-    const apiKey = (org?.gateway_api_key as string | null | undefined) ?? undefined;
     if (!apiKey || !process.env.ASAAS_API_KEY) return { status: "skipped" };
 
     try {

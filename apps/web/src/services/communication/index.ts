@@ -5,6 +5,7 @@ import { connectionService } from "./connectionService";
 import { templatesService } from "./templatesService";
 import { messagesService } from "./messagesService";
 import { remindersService } from "./remindersService";
+import { satisfactionService } from "./satisfactionService";
 
 export { connectionService, templatesService, messagesService };
 export { whatsappClient } from "./whatsappClient";
@@ -18,6 +19,7 @@ export const communicationServiceImpl = {
   ...templatesService,
   ...messagesService,
   ...remindersService,
+  ...satisfactionService,
 };
 
 /** Conta real no navegador: roda no servidor sobre o banco (doc 15, fatia 2). */

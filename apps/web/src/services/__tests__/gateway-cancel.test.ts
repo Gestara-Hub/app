@@ -29,11 +29,11 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
-    from: (table: string) => {
-      if (table === "organizations") {
-        const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { gateway_api_key: "$aact_sub" } }) };
-        return q;
-      }
+    rpc: async (_fn: string, args: { p_organization_ids: string[] }) => ({
+      data: args.p_organization_ids.map((id) => ({ organization_id: id, api_key: "$aact_sub", source: "vault" })),
+      error: null,
+    }),
+    from: () => {
       const select = {
         eq: () => select,
         lte: () => select,

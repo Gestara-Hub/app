@@ -11,6 +11,7 @@ import {
   CalendarX,
   Cake,
   CircleCheck,
+  DoorOpen,
   Clock,
   HandHeart,
   type LucideIcon,
@@ -20,6 +21,7 @@ import {
   Receipt,
   Repeat,
   Siren,
+  Star,
   Ticket,
   TrendingUp,
 } from "lucide-react";
@@ -67,6 +69,8 @@ const TRIGGER_ICON: Partial<Record<MessageTrigger, { icon: LucideIcon; color: st
   package_ending: { icon: Package, color: "text-orange-500" },
   level_up: { icon: TrendingUp, color: "text-teal-500" },
   trial_follow_up: { icon: Repeat, color: "text-sky-500" },
+  win_back: { icon: DoorOpen, color: "text-sky-500" },
+  satisfaction_survey: { icon: Star, color: "text-amber-500" },
   event_reminder: { icon: Ticket, color: "text-orange-500" },
   class_canceled: { icon: Ban, color: "text-rose-500" },
   schedule_change: { icon: CalendarX, color: "text-indigo-500" },
@@ -94,7 +98,7 @@ function TemplateCard({
   const updateMut = useUpdateTemplate();
   const meta = TRIGGER_META[template.trigger];
   const { icon: Icon, color: iconColor } = TRIGGER_ICON[template.trigger] ?? { icon: MessageSquare, color: "text-primary" };
-  const preview = templatePreview(template.trigger, fillMessage(template.content, sampleValues(orgName, withPaymentLink)));
+  const preview = templatePreview(template.trigger, fillMessage(template.content, sampleValues(orgName, withPaymentLink || template.trigger === "satisfaction_survey")));
   // Modelo so de envio manual: sem interruptor nem prazo, nem no oficial.
   const manual = isManualTrigger(template.trigger);
   const automatic = official && !manual;

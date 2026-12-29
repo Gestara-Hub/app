@@ -1,7 +1,7 @@
 import type { ChargeView } from "./billing";
 import type { ProgressionTrackStyle } from "./category";
 import type { AbsenceStreakView } from "./class";
-import type { StudentRiskView } from "./client";
+import type { FormerStudentView, StudentRiskView } from "./client";
 import type { DateISO, DateTimeISO, Id, TimeISO } from "./common";
 import type { ExpiringPersonDocument } from "./person-document";
 import type { MessageTrigger } from "./communication";
@@ -132,6 +132,42 @@ export interface ReminderHoliday {
   sessionsCount: number;
 }
 
+/** Ex-aluno para chamar de volta: com nome e contato, porque pode estar inativo. */
+export interface ReminderFormerStudent extends FormerStudentView {
+  name: string;
+  phone?: string;
+  guardian?: { name: string; phone: string };
+}
+
+/** Convite da pesquisa ainda sem envio (modo assistido, doc product/37). */
+export interface ReminderSurveyInvite {
+  surveyId: Id;
+  studentId: Id;
+  studentName: string;
+  code: string;
+  createdAt: DateTimeISO;
+  expiresAt: DateTimeISO;
+  phone?: string;
+  /** Aluno menor: vai para o responsavel. */
+  guardian?: { name: string; phone: string };
+  /** Ja saiu mensagem da pesquisa para ele nesta rodada. */
+  sentAt?: DateTimeISO;
+}
+
+/** Nota de 0 a 6 na pesquisa, para a equipe conversar (doc product/37). */
+export interface ReminderLowScore {
+  surveyId: Id;
+  studentId: Id;
+  studentName: string;
+  score: number;
+  comment?: string;
+  answeredAt: DateTimeISO;
+  phone?: string;
+  guardian?: { name: string; phone: string };
+  /** Primeira mensagem para o aluno depois da resposta. */
+  contactedAt?: DateTimeISO;
+}
+
 export interface ReminderSources {
   /** Quem le pode ver cobrancas (senao, `charges` e `packages` vem vazios). */
   canBilling: boolean;
@@ -158,6 +194,11 @@ export interface ReminderSources {
   eventSignups?: ReminderEventSignups[];
   /** Alunos em risco (doc product/35, Pro): 2 sinais ou mais, ou sumiu. */
   atRiskStudents?: StudentRiskView[];
+  /** Ex-alunos para chamar de volta (doc product/36, Pro), com o contato (podem estar inativos). */
+  formerStudents?: ReminderFormerStudent[];
+  /** Pesquisa de satisfacao (doc product/37): convites a enviar e notas baixas (proprietario e gerente). */
+  surveyInvites?: ReminderSurveyInvite[];
+  lowScores?: ReminderLowScore[];
   /** Cadastros novos pelo link (doc product/34, 26/12/2026). */
   signupLinkStudents?: ReminderSignupLinkStudent[];
   /** Feriados chegando com aula marcada (so quem gerencia turmas). */

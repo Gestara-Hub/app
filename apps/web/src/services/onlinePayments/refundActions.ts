@@ -4,6 +4,7 @@ import { getSubaccountBalance, refundPayment } from "@/lib/asaas";
 import { markOutflowFailed, recordOutflowRequest } from "./gatewayOutflows";
 import { SWITCH_OFF_MESSAGE, platformSwitchOn } from "../server/platformSwitches";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { logError, logWarn, withErrorScope } from "@/lib/log";
 import { requireTenant } from "../server/tenant";
 import { realSubaccountKey } from "./gatewaySetup";
@@ -91,12 +92,7 @@ export async function refundOnlinePaymentAction(
       return { ok: true };
     }
 
-    const { data: org } = await admin
-      .from("organizations")
-      .select("gateway_api_key")
-      .eq("id", ctx.organizationId)
-      .maybeSingle();
-    const apiKey = realSubaccountKey(org?.gateway_api_key);
+    const apiKey = realSubaccountKey(await readSubaccountKey(admin, ctx.organizationId));
     if (!apiKey) return { ok: false, error: "A conta de recebimento não está ativa." };
     // Interruptor de emergencia da plataforma (07/12/2026).
     if (!(await platformSwitchOn("online_payments.withdrawals_enabled"))) return { ok: false, error: SWITCH_OFF_MESSAGE.withdrawals };

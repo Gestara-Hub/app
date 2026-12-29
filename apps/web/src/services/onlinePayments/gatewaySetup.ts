@@ -9,6 +9,7 @@ import {
 import { AsaasApiError, asaasToday, createPixAddressKey, createWebhook, getAccountFees, getAccountInfo, listPixAddressKeys, listWebhooks, updateWebhook } from "@/lib/asaas";
 import type { AsaasWebhookConfig } from "@/lib/asaas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readSubaccountKey } from "./subaccountKeyStore";
 import { logError, logWarn } from "@/lib/log";
 import { asaasSubaccountWebhookToken, asaasSubaccountWebhookUrl } from "@/lib/security/webhook-signature";
 
@@ -156,12 +157,7 @@ export function realSubaccountKey(key: unknown): string | null {
  */
 export async function ensureSubaccountPixKey(organizationId: string): Promise<boolean> {
   const admin = createSupabaseAdminClient();
-  const { data: org } = await admin
-    .from("organizations")
-    .select("gateway_api_key")
-    .eq("id", organizationId)
-    .maybeSingle();
-  const key = realSubaccountKey(org?.gateway_api_key);
+  const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
   if (!key || !process.env.ASAAS_API_KEY) return false;
   try {
     const keys = await listPixAddressKeys(key);
@@ -177,12 +173,7 @@ export async function ensureSubaccountPixKey(organizationId: string): Promise<bo
 /** Busca as tarifas da subconta no Asaas e grava em organizations.gateway_fees. */
 export async function syncGatewayFees(organizationId: string): Promise<GatewayAccountFees | null> {
   const admin = createSupabaseAdminClient();
-  const { data: org } = await admin
-    .from("organizations")
-    .select("gateway_api_key")
-    .eq("id", organizationId)
-    .maybeSingle();
-  const key = realSubaccountKey(org?.gateway_api_key);
+  const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
   if (!key || !process.env.ASAAS_API_KEY) return null;
 
   try {
@@ -231,12 +222,7 @@ export async function ensureSubaccountWebhook(
   }
 
   const admin = createSupabaseAdminClient();
-  const { data: org } = await admin
-    .from("organizations")
-    .select("gateway_api_key")
-    .eq("id", organizationId)
-    .maybeSingle();
-  const key = realSubaccountKey(org?.gateway_api_key);
+  const key = realSubaccountKey(await readSubaccountKey(admin, organizationId));
   if (!key) return { configured: false, reason: "Organização sem subconta no Asaas." };
 
   // O Asaas exige e-mail (avisa nele se o webhook falhar). Sem ASAAS_WEBHOOK_EMAIL,
@@ -296,11 +282,10 @@ export async function ensureSubaccountWebhook(
  */
 export async function refreshGatewayIfNeeded(row: {
   id: string;
-  gateway_api_key?: unknown;
   gateway_fees?: unknown;
   gateway_webhook_url?: unknown;
 }): Promise<void> {
-  if (!realSubaccountKey(row.gateway_api_key)) return;
+  if (!realSubaccountKey(await readSubaccountKey(createSupabaseAdminClient(), row.id))) return;
   // Vencidos e cancelamentos pendentes ficam com o cron de hora em hora
   // (/api/cron/online-payments): aqui rodavam a cada leitura da organizacao.
   const fees = (row.gateway_fees ?? undefined) as GatewayAccountFees | undefined;

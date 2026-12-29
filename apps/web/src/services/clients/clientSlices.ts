@@ -81,13 +81,19 @@ const riskWorld: MethodSlice = async (_args, load) => {
   );
 };
 
-/** A lista com o filtro de experimental, de visitante ou de risco precisa do mesmo recorte. */
+/** Ex-aluno (doc product/36): matriculas e pacotes (e o recorte do professor). */
+const formerWorld: MethodSlice = async (_args, load) => {
+  await Promise.all([load.all("clients"), load.all("enrollments"), load.all("studentPackages"), teacherRoster(load)]);
+};
+
+/** A lista com o filtro de experimental, de visitante, de risco ou de ex-aluno precisa do mesmo recorte. */
 const clientsList: MethodSlice = async (args, load) => {
-  const filter = args[0] as { trial?: string; visitor?: boolean; risk?: boolean } | undefined;
+  const filter = args[0] as { trial?: string; visitor?: boolean; risk?: boolean; former?: boolean } | undefined;
   if (filter?.trial) await trialsWorld(args, load);
   if (filter?.visitor) await visitorsWorld(args, load);
   if (filter?.risk) await riskWorld(args, load);
-  if (!filter?.trial && !filter?.visitor && !filter?.risk) await clientsOnly(args, load);
+  if (filter?.former) await formerWorld(args, load);
+  if (!filter?.trial && !filter?.visitor && !filter?.risk && !filter?.former) await clientsOnly(args, load);
 };
 
 /** Tudo de um aluno: cadastro, matriculas, presencas, cobrancas, pacotes, mensagens e reservas. */
@@ -136,6 +142,7 @@ export const clientSlices: Record<string, MethodSlice> = {
   listTrials: trialsWorld,
   listVisitorIds: visitorsWorld,
   listAtRisk: riskWorld,
+  listFormer: formerWorld,
   // Previa do editor com uma graduacao real: todos os alunos (historico), turmas e matriculas (recorte do professor).
   listGraduations: async (_args, load) => {
     await Promise.all([load.all("clients"), load.all("categories"), load.all("classGroups"), load.all("enrollments")]);

@@ -30,6 +30,7 @@ import type {
   RecurrenceSeries,
   RecurringAuthorization,
   Role,
+  SatisfactionSurvey,
   ScheduleException,
   Service,
   StudentPackage,
@@ -79,6 +80,7 @@ export interface TenantWorld {
   reservations: ClassReservation[];
   // Excecoes de calendario (doc product/32): aula cancelada, feriado, recesso. Opcional como as avaliacoes.
   scheduleExceptions?: ScheduleException[];
+  satisfactionSurveys?: SatisfactionSurvey[];
   // Avaliacoes e notas (doc 21 §2.1). Opcional: nasce vazio no 1o lancamento,
   // sem migracao (ver gradesService.assessmentsStore).
   assessments?: Assessment[];

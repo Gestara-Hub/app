@@ -37,6 +37,8 @@ const FEATURE_DESCRIPTION: Record<PaidFeature, string> = {
   event_signup: "Inscrição em evento por link, com ingresso e leitura na entrada.",
   student_signup: "O aluno ou o responsável preenche o cadastro pelo link, pronto para cobrar.",
   student_risk: "Mostra quem está sumindo ou parou de pagar, para você agir antes.",
+  win_back: "Lembra de chamar quem saiu há 1 a 6 meses, com o motivo da saída.",
+  satisfaction_survey: "Pergunte aos alunos o que acham e veja a nota do espaço (NPS).",
   bi: "Inteligência analítica preditiva e mapas de ocupação avançados.",
 };
 

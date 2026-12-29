@@ -20,6 +20,11 @@ function LegalChangelog() {
     <LegalSection title="Histórico de versões">
       <ul>
         <li>
+          <strong>Atualização de 28/12/2026 (só a Privacidade):</strong> a lista
+          de fornecedores passa a citar o assistente de ajuda, a proteção contra
+          robôs e a busca de endereço.
+        </li>
+        <li>
           <strong>v1.4 ({LEGAL_UPDATED_AT}):</strong> serviços financeiros da
           conta de recebimento prestados pelo Asaas, papel do GestaraHub como
           integrador tecnológico, taxa de uso da plataforma separada das tarifas
@@ -579,6 +584,20 @@ export function PrivacyPolicy() {
           <li>
             <strong>Análise de uso:</strong> PostHog, somente quando autorizado
             no aviso de cookies (seção 7).
+          </li>
+          <li>
+            <strong>Assistente de ajuda:</strong> Anthropic, quando o assistente
+            automático está ativo no &ldquo;Fale com a gente&rdquo;. Recebe o texto
+            da pergunta, com os dados pessoais reconhecidos ocultados antes do
+            envio.
+          </li>
+          <li>
+            <strong>Proteção contra robôs:</strong> Cloudflare (Turnstile), quando
+            ativa no cadastro, com o endereço IP e dados técnicos do navegador.
+          </li>
+          <li>
+            <strong>Busca de endereço:</strong> ViaCEP, que recebe o CEP digitado
+            e o endereço IP para preencher o endereço.
           </li>
           <li>
             <strong>Determinação Judicial ou Fiscal:</strong> Em caso de ordem

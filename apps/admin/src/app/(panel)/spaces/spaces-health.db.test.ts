@@ -389,7 +389,12 @@ describe("saúde", () => {
     } finally {
       await owner`delete from platform.support_threads where id = ${thread.id}`;
       await owner`delete from public.error_occurrences where error_id = ${errorId}`;
-      await owner`delete from public.audit_logs where organization_id = ${org.livre} and actor ->> 'userId' in (${user}, 'system')`;
+      // A auditoria do espaço só acrescenta (migração 144): a limpeza do teste desliga o gatilho.
+      await owner.begin(async (tx) => {
+        await tx.unsafe("alter table public.audit_logs disable trigger audit_logs_no_update");
+        await tx`delete from public.audit_logs where organization_id = ${org.livre} and actor ->> 'userId' in (${user}, 'system')`;
+        await tx.unsafe("alter table public.audit_logs enable trigger audit_logs_no_update");
+      });
     }
   });
 

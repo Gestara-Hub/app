@@ -18,6 +18,8 @@ export type PaidFeature =
   | "event_signup" // Inscricao em evento por link e ingresso com QR code (doc product/29)
   | "student_signup" // Cadastro do aluno pelo link, com os filhos (doc product/34)
   | "student_risk" // Aluno em risco: filtro, selo e lembrete (doc product/35)
+  | "win_back" // Chamar ex-aluno de volta: filtro e lembrete (doc product/36)
+  | "satisfaction_survey" // Pesquisa de satisfacao com NPS (doc product/37)
   | "bi"; // Inteligencia e analytics preditivos (nivel Scale)
 
 /** Situacao da autorizacao de Pix Automatico no Asaas (oferta na assinatura com Pix). */

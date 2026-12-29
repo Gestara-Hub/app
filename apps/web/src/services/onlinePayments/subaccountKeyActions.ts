@@ -6,6 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordServerAudit, userActor } from "../server/systemAudit";
 import { requireTenant } from "../server/tenant";
 import { markApiKeyReplaced } from "./apiKeyHealth";
+import { saveSubaccountKey } from "./subaccountKeyStore";
 
 /**
  * Ultimo recurso quando a chave da subconta deixou de valer (27/11/2026, doc
@@ -51,7 +52,7 @@ export async function replaceSubaccountApiKeyAction(apiKey: string): Promise<Rep
       return { ok: false, message: "Esta chave é de outra conta do Asaas. Gere a chave na conta de recebimento deste espaço." };
     }
 
-    await admin.from("organizations").update({ gateway_api_key: key }).eq("id", ctx.organizationId).throwOnError();
+    await saveSubaccountKey(admin, ctx.organizationId, key);
     await markApiKeyReplaced(admin, ctx.organizationId);
     await recordServerAudit(admin, {
       organizationId: ctx.organizationId,

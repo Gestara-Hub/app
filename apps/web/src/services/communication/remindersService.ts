@@ -12,6 +12,9 @@ import type {
   ReminderSignupLinkStudent,
   ReminderSources,
   ReminderSummary,
+  ReminderFormerStudent,
+  ReminderLowScore,
+  ReminderSurveyInvite,
   ReminderVisitor,
 } from "@gestarahub/contracts";
 import { addDays, format, subDays } from "date-fns";
@@ -39,6 +42,10 @@ import { addressState, upcomingBrazilHolidays } from "@gestarahub/core/schedule-
 import { attentionReminderKeys, buildReminders, pendingReminders } from "@/lib/messages/reminders";
 import { messageGuardian } from "@gestarahub/core/payer";
 import { studentRisks } from "../clients/studentRisk";
+import { formerStudents } from "../clients/formerStudents";
+import { surveyRecipientOf, surveysStore } from "./satisfactionService";
+import { lowScoreSince, surveyStatus } from "./satisfactionRules";
+import { whatsappConsentGranted } from "../clients/clientConsentRules";
 
 /**
  * Dados dos lembretes (doc product/25) numa leitura so: alunos ativos,
@@ -60,6 +67,8 @@ export const REMINDER_TRIGGERS: MessageTrigger[] = [
   "level_up",
   "payment_received",
   "trial_follow_up",
+  "win_back",
+  "satisfaction_survey",
   "event_reminder",
 ];
 
@@ -198,6 +207,8 @@ export const remindersService = {
         eventSignups: eventSignupsOf(today, actor?.profile),
         signupLinkStudents: signupLinkStudentsOf(actor?.profile),
         atRiskStudents: studentRisks(active, today),
+        formerStudents: formerStudentsOf(today, visible),
+        ...surveySourcesOf(today, actor?.profile),
         holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),
@@ -330,6 +341,72 @@ function hasOngoingTie(studentId: Id): boolean {
   const client = store.clients.find((c) => c.id === studentId);
   if (client?.planId) return true;
   return (store.studentPackages ?? []).some((p) => p.studentId === studentId && p.status === "active");
+}
+
+/**
+ * Pesquisa de satisfacao (doc product/37), so para proprietario e gerente no Pro:
+ * convites abertos (envio assistido) e notas de 0 a 6 dos ultimos 14 dias.
+ */
+function surveySourcesOf(
+  today: string,
+  profile: Parameters<typeof can>[0] | undefined,
+): { surveyInvites?: ReminderSurveyInvite[]; lowScores?: ReminderLowScore[] } {
+  if (!tenantHasFeature("satisfaction_survey") || (profile && !can(profile, "communication:manage"))) return {};
+  const byId = new Map(store.clients.map((c) => [c.id, c]));
+  const logs = store.messageLogs ?? [];
+  const now = new Date();
+  const contactOf = (studentId: Id) => {
+    const c = byId.get(studentId);
+    if (!c) return undefined;
+    const r = surveyRecipientOf(c, today);
+    return { studentName: c.name, ...(r?.guardian ? { guardian: { name: r.name, phone: r.phone } } : r ? { phone: r.phone } : {}) };
+  };
+  const surveyInvites: ReminderSurveyInvite[] = [];
+  const lowScores: ReminderLowScore[] = [];
+  const since = lowScoreSince(today);
+  for (const s of surveysStore()) {
+    const contact = contactOf(s.studentId);
+    if (!contact) continue;
+    if (surveyStatus(s, now) === "open") {
+      const sent = logs.find((l) => l.trigger === "satisfaction_survey" && l.clientId === s.studentId && l.sentAt >= s.createdAt);
+      surveyInvites.push({
+        surveyId: s.id,
+        studentId: s.studentId,
+        code: s.code,
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        ...contact,
+        ...(sent ? { sentAt: sent.sentAt } : {}),
+      });
+    } else if (s.answeredAt && s.score !== undefined && s.score <= 6 && dateInSpace(s.answeredAt) >= since) {
+      const answeredAt = s.answeredAt;
+      const contacted = logs
+        .filter((l) => l.clientId === s.studentId && l.sentAt >= answeredAt && l.trigger !== "satisfaction_survey")
+        .map((l) => l.sentAt)
+        .sort()[0];
+      lowScores.push({
+        surveyId: s.id,
+        studentId: s.studentId,
+        score: s.score,
+        ...(s.comment ? { comment: s.comment } : {}),
+        answeredAt,
+        ...contact,
+        ...(contacted ? { contactedAt: contacted } : {}),
+      });
+    }
+  }
+  return { surveyInvites, lowScores };
+}
+
+/** Ex-alunos (doc product/36): so quem autorizou mensagem no WhatsApp; menor vai para o responsavel. */
+function formerStudentsOf(today: string, visible: (id: Id) => boolean): ReminderFormerStudent[] {
+  const byId = new Map(store.clients.map((c) => [c.id, c]));
+  const ids = new Set(store.clients.filter((c) => visible(c.id) && whatsappConsentGranted(c)).map((c) => c.id));
+  return formerStudents(ids, today).map((f) => {
+    const c = byId.get(f.studentId)!;
+    const guardian = messageGuardian(c, today);
+    return { ...f, name: c.name, ...(c.phone ? { phone: c.phone } : {}), ...(guardian ? { guardian } : {}) };
+  });
 }
 
 /**

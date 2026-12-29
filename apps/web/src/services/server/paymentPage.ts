@@ -256,7 +256,7 @@ export async function loadChargeInvoice(
       const [orgRes, clientRes, unitsRes, registrationRes] = await Promise.all([
         admin
           .from("organizations")
-          .select("id, name, settings, subscription, gateway_api_key")
+          .select("id, name, settings, subscription")
           .eq("id", charge.organization_id)
           .maybeSingle(),
         admin
