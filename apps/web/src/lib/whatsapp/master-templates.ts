@@ -71,6 +71,9 @@ export const CHARGE_BUTTON = { label: "Ver cobrança", linkSentence: "Veja a cob
 /** Botao do pagamento recebido: a confirmacao (e o comprovante, quando pago online). */
 export const PAYMENT_BUTTON = { label: "Ver pagamento", linkSentence: "Veja o pagamento: {link_pagamento}" } as const;
 
+/** Botao da pesquisa de satisfacao: a pagina da resposta (doc product/37). */
+export const SURVEY_BUTTON = { label: "Responder", linkSentence: "Responda aqui: {link_pagamento}" } as const;
+
 /** Modelo proprio: texto com as variaveis do GestaraHub; vira {{n}} na ordem em que aparecem. */
 function own(
   trigger: MessageTrigger,
@@ -195,6 +198,12 @@ const LIST: MasterTemplate[] = [
     "win_back",
     "MARKETING",
     "Oi, {aluno}! Aqui é da equipe {empresa}. Sentimos sua falta por aqui. Que tal voltar? Responda esta mensagem que te ajudamos a achar a turma e o horário que cabem na sua rotina.",
+  ),
+  own(
+    "satisfaction_survey",
+    "MARKETING",
+    "Oi, {aluno}! Aqui é da equipe {empresa}. Queremos saber como está sua experiência com a gente. São 2 perguntas rápidas, leva menos de 1 minuto.",
+    SURVEY_BUTTON,
   ),
 ];
 

@@ -39,6 +39,7 @@ export const SCOPE_FIELDS: Record<string, readonly string[]> = {
   studentPackages: ["status", "studentId"],
   waitlist: ["id", "classGroupId"],
   messageLogs: ["clientId", "trigger", "category"],
+  satisfactionSurveys: ["code", "studentId", "roundId"],
   onlinePayments: ["chargeId"],
   assessments: ["classGroupId"],
   studentMeasurements: ["studentId"],

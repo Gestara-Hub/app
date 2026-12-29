@@ -25,5 +25,6 @@ export {
 } from "./message-values";
 export { useReminders, useReminderSummary } from "./hooks/use-reminders";
 export { ProImpactCard } from "./components/pro-impact-card";
+export { SatisfactionView } from "./components/satisfaction-view";
 export { attentionReminderKeys, buildReminders, pendingReminders, type ReminderGroup, type ReminderItem, type ReminderLevel } from "./reminders";
 export { ReminderSequenceDialog } from "./components/reminder-sequence-dialog";

@@ -130,6 +130,7 @@ export const TRIGGER_CATEGORY: Record<MessageTrigger, MessageCategory> = {
   level_up: "retention",
   trial_follow_up: "retention",
   win_back: "retention",
+  satisfaction_survey: "retention",
   event_reminder: "administrative",
   class_canceled: "administrative",
   schedule_change: "administrative",

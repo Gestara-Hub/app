@@ -255,6 +255,9 @@ export const queryKeys = {
     metrics: ["communication", "metrics"] as const,
     /** Cartao "O Pro trabalhou por voce" do Inicio. */
     proImpact: ["communication", "pro-impact"] as const,
+    /** Pesquisa de satisfacao (doc product/37): rodadas e a previa do envio. */
+    satisfaction: ["communication", "satisfaction"] as const,
+    satisfactionPreview: ["communication", "satisfaction", "preview"] as const,
     // Lembretes (doc product/25): mudam com mensagens, cobrancas e presencas.
     reminders: ["communication", "reminders"] as const,
     // So o numero e as chaves de atencao do sino (dentro de `reminders`: invalida junto).

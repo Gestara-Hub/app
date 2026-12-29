@@ -217,8 +217,10 @@ export const SERVICE_NAMESPACES: Record<string, ServiceNamespace> = {
         ["connectOfficial", "disconnectOfficial", "refreshMetaHealth", "updateConnectionSettings", "updateTemplate"],
         MANAGE_COMMUNICATION,
       ),
+      // Pesquisa de satisfacao (doc product/37): proprietario e gerente.
+      ...all(["previewSatisfactionRound", "startSatisfactionRound", "listSatisfactionRounds"], MANAGE_COMMUNICATION),
     },
-    noRetry: ["sendMessage", "retryFailedMessage", "connectOfficial", "disconnectOfficial"],
+    noRetry: ["sendMessage", "retryFailedMessage", "connectOfficial", "disconnectOfficial", "startSatisfactionRound"],
   },
   reports: {
     load: async () => (await import("../reports")).reportsServiceImpl as unknown as ServiceObject,

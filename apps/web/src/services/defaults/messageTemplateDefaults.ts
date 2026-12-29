@@ -189,6 +189,12 @@ function manualMessageTemplates(organizationId: Id, ts: ReturnType<typeof timest
       title: "Chamar ex-aluno de volta",
       description: "Para quem saiu há 1 a 6 meses",
     }),
+    manual("satisfaction-survey", {
+      trigger: "satisfaction_survey",
+      category: "retention",
+      title: "Pesquisa de satisfação",
+      description: "O link da pesquisa, enviado em Relatórios",
+    }),
     manual("payment-received", {
       trigger: "payment_received",
       category: "billing",

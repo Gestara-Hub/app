@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Star,
   Ticket,
   UserPlus,
   UserRoundSearch,
@@ -430,6 +431,7 @@ export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?
                 { icon: UserPlus, tone: "text-sky-600 dark:text-sky-400", title: "Cadastro do aluno pelo link", text: "O aluno ou o responsável preenche, já com os dados para cobrar." },
                 { icon: UserRoundSearch, tone: "text-amber-600 dark:text-amber-400", title: "Aluno em risco", text: "Mostra quem está sumindo ou parou de pagar." },
                 { icon: Repeat, tone: "text-sky-600 dark:text-sky-400", title: "Chamar ex-aluno de volta", text: "Lembra de chamar quem saiu há 1 a 6 meses." },
+                { icon: Star, tone: "text-amber-600 dark:text-amber-400", title: "Pesquisa de satisfação", text: "Pergunte aos alunos e veja a nota do espaço." },
               ].map(({ icon: Icon, tone, title, text }) => (
                 <li key={title} className="flex items-start gap-3 py-3">
                   <Icon className={`mt-0.5 size-4 shrink-0 ${tone}`} />
@@ -1275,6 +1277,10 @@ export function SubscriptionCheckoutView({ scaleOnSale = false }: { scaleOnSale?
                       <li className="flex items-start gap-2">
                         <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                         <span>Chamar ex-aluno de volta</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                        <span>Pesquisa de satisfação</span>
                       </li>
                     </>
                   ) : (

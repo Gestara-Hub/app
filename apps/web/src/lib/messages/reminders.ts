@@ -6,6 +6,8 @@ import { formatCents, formatDayMonth, plural } from "@gestarahub/core/format";
 import { ageTurningThisYear, daysUntilBirthday } from "@/lib/birthdays";
 import { selectEndingPackages } from "@/lib/package-ending";
 import { riskReasonsText } from "@/lib/student-risk";
+import { surveyPageUrl } from "@/lib/payment-page";
+import { wordPreview } from "@/lib/text";
 import { chargeReminder, packageRemainingText } from "./message-values";
 import { chargeInvoiceUrl } from "@/lib/payment-page";
 import { levelWithSubLevel } from "@/lib/progression-tracks";
@@ -53,6 +55,9 @@ export type ReminderGroupKey =
   | "student_risk"
   /** Ex-aluno que saiu ha 30 a 180 dias (doc product/36, Pro). */
   | "win_back"
+  /** Pesquisa de satisfacao (doc product/37): convites a enviar (assistido) e notas baixas. */
+  | "survey_send"
+  | "survey_low_score"
   /** Feriado nos proximos dias com aula marcada: fechar o espaco ou manter (19/12/2026). */
   | "holiday"
   /** Falar com alguem (09/11/2026, fase 3). */
@@ -89,6 +94,8 @@ export const GROUP_LEVEL: Record<ReminderGroupKey, ReminderLevel> = {
   signup_link: "warning",
   student_risk: "warning",
   win_back: "info",
+  survey_send: "info",
+  survey_low_score: "warning",
   holiday: "warning",
   event_tomorrow: "info",
   visitor_follow_up: "warning",
@@ -539,6 +546,42 @@ export function buildReminders(
     )
     .filter(keep);
 
+  // --- Pesquisa de satisfacao (doc product/37, Pro) --------------------------
+  // Convite aberto sem mensagem (envio assistido): vira "Enviar a pesquisa".
+  const surveySend = (src.surveyInvites ?? [])
+    .map((s): ReminderItem => {
+      const item: ReminderItem = {
+        key: `survey_send:${s.surveyId}`,
+        studentId: s.studentId,
+        studentName: s.studentName,
+        trigger: "satisfaction_survey",
+        values: { link_pagamento: surveyPageUrl(s.code) },
+        detail: `Link vale até ${formatDayMonth(localDay(s.expiresAt))}`,
+        ...doneFields(s.sentAt ? localDay(s.sentAt) : undefined, today, "Enviada"),
+      };
+      if (s.guardian) return { ...item, phone: s.guardian.phone, recipientName: s.guardian.name, aboutStudent: s.studentName };
+      return s.phone ? { ...item, phone: s.phone } : item;
+    })
+    .filter(keep);
+  // Nota de 0 a 6: conversar com o aluno (o comentario aparece na linha).
+  const lowScore = (src.lowScores ?? [])
+    .sort((a, b) => a.score - b.score)
+    .map((s): ReminderItem => {
+      const item: ReminderItem = {
+        key: `survey_low_score:${s.surveyId}`,
+        studentId: s.studentId,
+        studentName: s.studentName,
+        trigger: "manual_broadcast",
+        values: {},
+        content: `Oi, ${s.guardian?.name ?? s.studentName}! Obrigado por responder a nossa pesquisa. Queremos entender melhor o que podemos melhorar. Podemos conversar?`,
+        detail: [`Nota ${s.score}`, s.comment ? `"${wordPreview(s.comment, 80)}"` : ""].filter(Boolean).join(" · "),
+        ...doneFields(s.contactedAt ? localDay(s.contactedAt) : undefined, today, "Conversado"),
+      };
+      if (s.guardian) return { ...item, phone: s.guardian.phone, recipientName: s.guardian.name, aboutStudent: s.studentName };
+      return s.phone ? { ...item, phone: s.phone } : item;
+    })
+    .filter(keep);
+
   // --- Ex-aluno para chamar de volta (doc product/36, Pro) -------------------
   // Uma vez por saida: depois de chamado, fica "Chamado" e nao volta.
   const winBack = (src.formerStudents ?? [])
@@ -731,6 +774,8 @@ export function buildReminders(
     group("event_certificates", "task", eventCertificates, (n) => plural(n, "evento com presentes sem certificado", "eventos com presentes sem certificado"), names),
     group("event_spot_open", "task", eventSpotOpen, (n) => plural(n, "evento com vaga aberta e lista de espera", "eventos com vaga aberta e lista de espera"), names),
     group("event_new_signups", "notice", eventNewSignups, (n) => plural(n, "evento com inscrição nova pelo link", "eventos com inscrição nova pelo link"), names),
+    group("survey_low_score", "relationship", lowScore, (n) => plural(n, "nota baixa para conversar", "notas baixas para conversar"), names, "/reports/satisfaction"),
+    group("survey_send", "relationship", surveySend, (n) => plural(n, "pesquisa para enviar", "pesquisas para enviar"), names),
     group("win_back", "relationship", winBack, (n) => plural(n, "ex-aluno para chamar de volta", "ex-alunos para chamar de volta"), names, "/clients?former=1"),
     group("student_risk", "relationship", risk, (n) => plural(n, "aluno em risco", "alunos em risco"), names, "/clients?risk=1"),
     group("signup_link", "notice", signupLink, (n) => plural(n, "cadastro novo pelo link", "cadastros novos pelo link"), names),

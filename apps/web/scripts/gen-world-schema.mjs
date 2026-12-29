@@ -22,7 +22,7 @@ const TABLES = [
   "issued_certificates", "person_documents", "events", "event_sessions", "event_registrations", "event_attendances",
   "financial_categories",
   "financial_recurrences", "financial_entries", "teacher_pay_rules", "teacher_payouts", "online_payments",
-  "whatsapp_connections", "message_templates", "message_logs", "audit_logs",
+  "whatsapp_connections", "message_templates", "message_logs", "satisfaction_surveys", "audit_logs",
 ];
 
 const sql = `

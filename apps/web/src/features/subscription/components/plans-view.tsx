@@ -410,6 +410,7 @@ const PRO_FEATURES = [
   "Cadastro do aluno pelo link",
   "Aluno em risco",
   "Chamar ex-aluno de volta",
+  "Pesquisa de satisfação",
   proPlatformFeeLabel(),
 ];
 

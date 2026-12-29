@@ -17,6 +17,7 @@ export const MANUAL_MESSAGE_TRIGGERS: readonly MessageTrigger[] = [
   "level_up",
   "trial_follow_up",
   "win_back",
+  "satisfaction_survey",
   "class_canceled",
   "schedule_change",
   "holiday_notice",

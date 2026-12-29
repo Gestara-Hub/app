@@ -102,7 +102,8 @@ function TemplateConfigForm({
     hasFeature("online_payments") && Boolean(organization?.settings?.onlinePayments?.enabled);
   const preview = templatePreview(
     template.trigger,
-    fillMessage(template.content, sampleValues(organization?.name, withPaymentLink)),
+    // A pesquisa sempre leva o link dela (doc product/37), com ou sem recebimentos online.
+    fillMessage(template.content, sampleValues(organization?.name, withPaymentLink || template.trigger === "satisfaction_survey")),
   );
 
   return (

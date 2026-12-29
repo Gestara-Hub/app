@@ -165,6 +165,7 @@ const PAID_FEATURE_LABEL: Record<PaidFeature, string> = {
   student_signup: "Cadastro do aluno pelo link",
   student_risk: "Aluno em risco",
   win_back: "Chamar ex-aluno de volta",
+  satisfaction_survey: "Pesquisa de satisfação",
   bi: "BI & Analytics",
 };
 

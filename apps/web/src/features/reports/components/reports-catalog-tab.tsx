@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   GraduationCap,
   Lock,
+  Star,
   Ticket,
   TrendingUp,
   UserRoundSearch,
@@ -17,7 +18,18 @@ import {
 import { ListContainer, ListRow } from "@/components/shared/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCan, useHasFeature } from "@/features/auth";
+import { useAppRouter } from "@/lib/use-app-router";
 import { useReportsCatalog } from "../hooks/use-reports";
+
+/** Linha da tela de satisfacao no catalogo (nao e um relatorio em PDF). */
+const SATISFACTION_ROW = {
+  type: "satisfaction" as ReportType,
+  title: "Satisfação dos alunos",
+  description: "Nota do espaço (NPS) e o que os alunos pedem para melhorar.",
+  category: "retention",
+  iconName: "Star",
+  tierRequired: "pro",
+} as ReportMetadata;
 
 interface ReportsCatalogTabProps {
   onSelectReport: (reportType: ReportType) => void;
@@ -51,6 +63,8 @@ function ReportIcon({ name }: { name: string }) {
       return <TrendingUp className={`${className} text-rose-500`} />;
     case "UserRoundSearch":
       return <UserRoundSearch className={`${className} text-sky-500`} />;
+    case "Star":
+      return <Star className={`${className} text-amber-500`} />;
     default:
       return <FileSpreadsheet className={`${className} text-primary`} />;
   }
@@ -66,6 +80,8 @@ export function ReportsCatalogTab({ onSelectReport }: ReportsCatalogTabProps) {
   const { data: catalog = [], isLoading } = useReportsCatalog();
   const hasFeature = useHasFeature();
   const hasAdvancedReports = hasFeature("reports_advanced");
+  const hasSurvey = hasFeature("satisfaction_survey");
+  const router = useAppRouter();
   const can = useCan();
 
   if (isLoading) {
@@ -95,10 +111,12 @@ export function ReportsCatalogTab({ onSelectReport }: ReportsCatalogTabProps) {
     (r) => !r.permissionRequired || can(r.permissionRequired),
   );
 
+  // Satisfacao dos alunos (doc product/37): tela propria, no grupo Retencao.
+  const canSurvey = can("communication:manage");
   const groups = CATEGORIES.map((category) => ({
     ...category,
     reports: visibleCatalog.filter((r) => r.category === category.value),
-  })).filter((g) => g.reports.length > 0);
+  })).filter((g) => g.reports.length > 0 || (g.value === "retention" && canSurvey));
 
   return (
     <div className="space-y-6" data-testid="reports-catalog">
@@ -116,6 +134,9 @@ export function ReportsCatalogTab({ onSelectReport }: ReportsCatalogTabProps) {
                 onOpen={() => onSelectReport(report.type)}
               />
             ))}
+            {group.value === "retention" && canSurvey ? (
+              <ReportRow report={SATISFACTION_ROW} locked={!hasSurvey} onOpen={() => router.push("/reports/satisfaction")} />
+            ) : null}
           </ListContainer>
         </section>
       ))}

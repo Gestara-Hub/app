@@ -13,6 +13,8 @@ import type {
   ReminderSources,
   ReminderSummary,
   ReminderFormerStudent,
+  ReminderLowScore,
+  ReminderSurveyInvite,
   ReminderVisitor,
 } from "@gestarahub/contracts";
 import { addDays, format, subDays } from "date-fns";
@@ -41,6 +43,8 @@ import { attentionReminderKeys, buildReminders, pendingReminders } from "@/lib/m
 import { messageGuardian } from "@gestarahub/core/payer";
 import { studentRisks } from "../clients/studentRisk";
 import { formerStudents } from "../clients/formerStudents";
+import { surveyRecipientOf, surveysStore } from "./satisfactionService";
+import { lowScoreSince, surveyStatus } from "./satisfactionRules";
 import { whatsappConsentGranted } from "../clients/clientConsentRules";
 
 /**
@@ -64,6 +68,7 @@ export const REMINDER_TRIGGERS: MessageTrigger[] = [
   "payment_received",
   "trial_follow_up",
   "win_back",
+  "satisfaction_survey",
   "event_reminder",
 ];
 
@@ -203,6 +208,7 @@ export const remindersService = {
         signupLinkStudents: signupLinkStudentsOf(actor?.profile),
         atRiskStudents: studentRisks(active, today),
         formerStudents: formerStudentsOf(today, visible),
+        ...surveySourcesOf(today, actor?.profile),
         holidays: teacherId === undefined && (!actor || can(actor.profile, "classes:manage")) ? holidaysOf(today) : [],
         eventsTomorrow: eventsTomorrowOf(today, teacherId, visible),
         visitors: visitorsOf(today, visible),
@@ -338,10 +344,60 @@ function hasOngoingTie(studentId: Id): boolean {
 }
 
 /**
- * Visitantes para virar aluno (doc product/25, fase 3; decisao 2 do doc 29):
- * aluno ativo sem matricula, plano ou pacote, com inscricao confirmada em evento
- * ja terminado ha 7 dias ou mais. O motor decide quando lembrar e se ja chamou.
+ * Pesquisa de satisfacao (doc product/37), so para proprietario e gerente no Pro:
+ * convites abertos (envio assistido) e notas de 0 a 6 dos ultimos 14 dias.
  */
+function surveySourcesOf(
+  today: string,
+  profile: Parameters<typeof can>[0] | undefined,
+): { surveyInvites?: ReminderSurveyInvite[]; lowScores?: ReminderLowScore[] } {
+  if (!tenantHasFeature("satisfaction_survey") || (profile && !can(profile, "communication:manage"))) return {};
+  const byId = new Map(store.clients.map((c) => [c.id, c]));
+  const logs = store.messageLogs ?? [];
+  const now = new Date();
+  const contactOf = (studentId: Id) => {
+    const c = byId.get(studentId);
+    if (!c) return undefined;
+    const r = surveyRecipientOf(c, today);
+    return { studentName: c.name, ...(r?.guardian ? { guardian: { name: r.name, phone: r.phone } } : r ? { phone: r.phone } : {}) };
+  };
+  const surveyInvites: ReminderSurveyInvite[] = [];
+  const lowScores: ReminderLowScore[] = [];
+  const since = lowScoreSince(today);
+  for (const s of surveysStore()) {
+    const contact = contactOf(s.studentId);
+    if (!contact) continue;
+    if (surveyStatus(s, now) === "open") {
+      const sent = logs.find((l) => l.trigger === "satisfaction_survey" && l.clientId === s.studentId && l.sentAt >= s.createdAt);
+      surveyInvites.push({
+        surveyId: s.id,
+        studentId: s.studentId,
+        code: s.code,
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        ...contact,
+        ...(sent ? { sentAt: sent.sentAt } : {}),
+      });
+    } else if (s.answeredAt && s.score !== undefined && s.score <= 6 && dateInSpace(s.answeredAt) >= since) {
+      const answeredAt = s.answeredAt;
+      const contacted = logs
+        .filter((l) => l.clientId === s.studentId && l.sentAt >= answeredAt && l.trigger !== "satisfaction_survey")
+        .map((l) => l.sentAt)
+        .sort()[0];
+      lowScores.push({
+        surveyId: s.id,
+        studentId: s.studentId,
+        score: s.score,
+        ...(s.comment ? { comment: s.comment } : {}),
+        answeredAt,
+        ...contact,
+        ...(contacted ? { contactedAt: contacted } : {}),
+      });
+    }
+  }
+  return { surveyInvites, lowScores };
+}
+
 /** Ex-alunos (doc product/36): so quem autorizou mensagem no WhatsApp; menor vai para o responsavel. */
 function formerStudentsOf(today: string, visible: (id: Id) => boolean): ReminderFormerStudent[] {
   const byId = new Map(store.clients.map((c) => [c.id, c]));
@@ -353,6 +409,11 @@ function formerStudentsOf(today: string, visible: (id: Id) => boolean): Reminder
   });
 }
 
+/**
+ * Visitantes para virar aluno (doc product/25, fase 3; decisao 2 do doc 29):
+ * aluno ativo sem matricula, plano ou pacote, com inscricao confirmada em evento
+ * ja terminado ha 7 dias ou mais. O motor decide quando lembrar e se ja chamou.
+ */
 function visitorsOf(today: string, visible: (id: Id) => boolean): ReminderVisitor[] {
   const out = new Map<Id, ReminderVisitor>();
   for (const event of eventsStore()) {

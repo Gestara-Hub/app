@@ -140,6 +140,8 @@ export type MessageTrigger =
   | "trial_follow_up"
   /** Ex-aluno que saiu ha 30 a 180 dias: chamar de volta (doc product/36). */
   | "win_back"
+  /** Pesquisa de satisfacao: o link da resposta (doc product/37). */
+  | "satisfaction_survey"
   /** Inscrito num evento que acontece amanha (doc product/29 e 25, 09/11/2026). */
   | "event_reminder"
   | "class_canceled"
