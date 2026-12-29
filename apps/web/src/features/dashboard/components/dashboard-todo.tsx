@@ -253,6 +253,13 @@ const ALERT_TONE: Record<BellAlert["tone"], string> = {
   danger: "bg-destructive/15 text-destructive",
 };
 
+/** Nome da tela que o "Abrir em" do grupo abre. */
+function groupLinkLabel(href: string): string {
+  if (href.startsWith("/clients")) return "Abrir em Alunos";
+  if (href.startsWith("/reports/satisfaction")) return "Ver respostas";
+  return "Abrir em Cobranças";
+}
+
 /** Rotulo do botao do WhatsApp pelo tipo de lembrete. */
 function whatsAppLabel(item: ReminderItem): string {
   if (item.trigger === "birthday_greeting") return `Mandar parabéns para ${item.studentName} no WhatsApp`;
@@ -374,7 +381,7 @@ export function DashboardTodo({
                   ) : null}
                   {group.href ? (
                     <Link href={group.href} className="inline-flex items-center gap-1 font-medium text-primary">
-                      Abrir em Cobranças
+                      {groupLinkLabel(group.href)}
                       <ArrowUpRight className="size-3.5" />
                     </Link>
                   ) : null}
