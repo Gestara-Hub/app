@@ -95,10 +95,12 @@ describe("espaço", () => {
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("chave-secreta-de-teste");
-    const data = JSON.parse(text) as { organization: { id: string; gateway_api_key?: string }; users: unknown[] };
+    const data = JSON.parse(text) as { organization: { id: string; gateway_api_key?: string }; users: unknown[]; satisfaction_surveys?: unknown[] };
     expect(data.organization.id).toBe(orgId);
     expect(data.organization.gateway_api_key).toBeUndefined();
     expect(Array.isArray(data.users)).toBe(true);
+    // Pesquisa de satisfacao (doc product/37, migracao 145).
+    expect(data.satisfaction_surveys).toEqual([]);
     expect(await owner`select 1 from platform.audit_logs where action = 'space.data_export' and organization_id = ${orgId}`).toHaveLength(1);
     expect(await owner`select 1 from public.audit_logs where organization_id = ${orgId} and source = 'platform' and summary like '%exportou%'`).toHaveLength(1);
   });
